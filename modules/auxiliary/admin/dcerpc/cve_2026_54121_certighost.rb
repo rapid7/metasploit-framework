@@ -40,13 +40,14 @@ class MetasploitModule < Msf::Auxiliary
         },
         'License' => MSF_LICENSE,
         'Author' => [
-          'Aniq Fakhrul', # Discovery (Kudelski Security)
-          'Muhammad Ali', # Discovery (Kudelski Security)
+          'Aniq Fakhrul', # Discovery / original PoC
+          'h0j3n', # Discovery / technical analysis
           'enp7s0d' # MSF module
         ],
         'References' => [
           ['CVE', '2026-54121'],
-          ['URL', 'https://kudelskisecurity.com/research/certighost']
+          ['URL', 'https://github.com/aniqfakhrul/CVE-2026-54121'],
+          ['URL', 'https://gist.github.com/H0j3n/a5ef2609b5f2944ac2390a191a534c26']
         ],
         'Notes' => {
           'AKA' => [ 'Certighost' ],
