@@ -147,7 +147,12 @@ def db_harvest(base):
         with _tf.NamedTemporaryFile(suffix='.sqlite', delete=False) as f:
             f.write(mk_pt)
             t = f.name
-        secret = _sq.connect(t).execute('select passwd from PASSWD').fetchone()[0]
+        try:
+            secret = _sq.connect(t).execute('select passwd from PASSWD').fetchone()[0]
+        finally:
+            # the plaintext master-key database is the most sensitive
+            # artifact here - drop it as soon as the secret is read
+            os.unlink(t)
         res['passwd_secret'] = secret
         k16 = _rc4_ks(secret.encode())[0::8][:16]
         res['db_file_key'] = k16.hex()
@@ -155,6 +160,9 @@ def db_harvest(base):
         # global.db -> real temp file (+ decrypted WAL beside it so sqlite
         # replays the newest rows on open)
         tdir = _tf.mkdtemp()
+        # surfaced so the caller wipes the decrypted artifacts once every
+        # lane that reads them has finished
+        res['tmp_dir'] = tdir
         gpath = None
         gd = os.path.join(base, 'var/nessus/global.db')
         if os.path.exists(gd):

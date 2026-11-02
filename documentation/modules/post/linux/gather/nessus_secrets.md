@@ -56,10 +56,15 @@ leaks), verified offline with no API traffic.
 
 Tested against Nessus 10.12.0 (Nessus Professional, Ubuntu).
 
-A lab environment can be started with Docker:
+This is a post-exploitation module: it reads local Nessus artifacts over
+an existing session and exploits no Nessus vulnerability, so no fixed
+Nessus version applies - 10.12.0 is simply the tested one.
+
+A lab environment can be started with Docker (the digest pins the tested
+10.12.0 build; Tenable prunes old version tags from the Hub):
 
 ```
-docker run -d --name nessus -p 8834:8834 tenable/nessus:latest-ubuntu
+docker run -d --name nessus -p 8834:8834 tenable/nessus@sha256:3cf2ce541b4172faaeebd3304560d01a8ecfb35860a2464278f766af08161f73
 ```
 
 Then finish setup at `https://127.0.0.1:8834` (create the initial admin user,
@@ -71,7 +76,7 @@ to register a license, a free one will suffice.
 
 This module has been tested against the following versions:
 
-* Nessus 10.12.0 (Professional, Docker `tenable/nessus:latest-ubuntu`)
+* Nessus 10.12.0 (Professional, Docker `tenable/nessus@sha256:3cf2ce54...`)
 
 ## Background
 
@@ -153,7 +158,9 @@ Pull decrypted scans back as `.nessus` XML loot (ALL action only). The
 extractor rebuilds the NessusClientData_v2 XML on the target from each
 decrypted report database, verified semantically against the live export
 API. `-1` (default) pulls all, `0` disables, `N` pulls only the N most
-recently modified source reports.
+recently modified source reports. Whatever the setting, the temp
+directory of decrypted copies the extractor staged on the target is
+wiped when the run finishes.
 
 ### IMPORT_SCANS
 
