@@ -50309,7 +50309,7 @@
       "Basim Alabdullah",
       "Dhiraj Mishra"
     ],
-    "description": "This module exploits a authenticated directory traversal vulnerability in Zen Load\n          Balancer `v3.10.1`. The flaw exists in 'index.cgi' not properly handling 'filelog='\n          parameter which allows a malicious actor to load arbitrary file path.",
+    "description": "This module exploits an authenticated directory traversal vulnerability in Zen Load\n          Balancer `v3.10.1`. The flaw exists in 'index.cgi' not properly handling 'filelog='\n          parameter which allows a malicious actor to load arbitrary file path.",
     "references": [
       "CVE-2020-11491",
       "EDB-48308"
@@ -50333,7 +50333,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/auxiliary/scanner/http/zenload_balancer_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/zenload_balancer_traversal",
@@ -56951,7 +56951,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/auxiliary/scanner/sap/sap_router_portscanner.rb",
     "is_install_path": true,
     "ref_name": "scanner/sap/sap_router_portscanner",
@@ -67392,7 +67392,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-03 00:09:57 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/auxiliary/vsploit/pii/web_pii.rb",
     "is_install_path": true,
     "ref_name": "vsploit/pii/web_pii",
@@ -74446,7 +74446,7 @@
     "author": [
       "h00die-gr3y <h00die.gr3y@gmail.com>"
     ],
-    "description": "Centreon is a platform designed to monitor your cloud and on-premises infrastructure.\n          This module exploits an command injection vulnerability using the `broker engine reload` setting\n          on the poller configuration page of the Centreon web application. Injecting a malcious payload\n          at the `broker engine reload` parameter and restarting the poller triggers this vulnerability.\n          You need have admin access at the Centreon Web application in order to execute this RCE.\n          This issue affects all Centreon editions >= `19.10.0` and it is fixed in Centreon Web versions\n          `24.10.13`, `24.04.18` and `23.10.28`.",
+    "description": "Centreon is a platform designed to monitor your cloud and on-premises infrastructure.\n          This module exploits a command injection vulnerability using the `broker engine reload` setting\n          on the poller configuration page of the Centreon web application. Injecting a malcious payload\n          at the `broker engine reload` parameter and restarting the poller triggers this vulnerability.\n          You need have admin access at the Centreon Web application in order to execute this RCE.\n          This issue affects all Centreon editions >= `19.10.0` and it is fixed in Centreon Web versions\n          `24.10.13`, `24.04.18` and `23.10.28`.",
     "references": [
       "CVE-2025-5946",
       "URL-https://thewatch.centreon.com/latest-security-bulletins-64/cve-2025-5946-centreon-web-all-versions-high-severity-5104",
@@ -74473,7 +74473,7 @@
     "targets": [
       "Unix/Linux Command"
     ],
-    "mod_time": "2026-07-29 21:22:27 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/centreon_auth_rce_cve_2025_5946.rb",
     "is_install_path": true,
     "ref_name": "linux/http/centreon_auth_rce_cve_2025_5946",
@@ -82247,7 +82247,7 @@
       "Zach Hanley",
       "jheysel-r7"
     ],
-    "description": "A unauthenticated Remote Code Execution vulnerability exists in the embedded webserver in certain Lexmark devices through 2023-02-19.\n          The vulnerability is only exposed if, when setting up the printer or device, the user selects \"Set up Later\" when asked\n          if they would like to add an Admin user. If no Admin user is created the endpoint `/cgi-bin/fax_change_faxtrace_settings`\n          is accessible without authentication. The endpoint allows the user to configure a number of different fax settings.\n\n          A number of the configurable parameters on the page (ex. `FT_Custom_lbtrace`) fail to be sanitized properly before being\n          used in an bash eval statement: `eval \"$cmd\" > /dev/null`, allowing for an unauthenticated user to run arbitrary commands.",
+    "description": "A unauthenticated Remote Code Execution vulnerability exists in the embedded webserver in certain Lexmark devices through 2023-02-19.\n          The vulnerability is only exposed if, when setting up the printer or device, the user selects \"Set up Later\" when asked\n          if they would like to add an Admin user. If no Admin user is created the endpoint `/cgi-bin/fax_change_faxtrace_settings`\n          is accessible without authentication. The endpoint allows the user to configure a number of different fax settings.\n\n          A number of the configurable parameters on the page (ex. `FT_Custom_lbtrace`) fail to be sanitized properly before being\n          used in a bash eval statement: `eval \"$cmd\" > /dev/null`, allowing for an unauthenticated user to run arbitrary commands.",
     "references": [
       "URL-https://github.com/horizon3ai/CVE-2023-26067",
       "URL-https://publications.lexmark.com/publications/security-alerts/CVE-2023-26068.pdf",
@@ -82275,7 +82275,7 @@
     "targets": [
       "Unix (In-Memory)"
     ],
-    "mod_time": "2025-12-17 16:12:31 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/lexmark_faxtrace_settings.rb",
     "is_install_path": true,
     "ref_name": "linux/http/lexmark_faxtrace_settings",
@@ -83585,7 +83585,7 @@
     "author": [
       "Mehmet Ince <mehmet@mehmetince.net>"
     ],
-    "description": "This module exploits a SQL injection and command injection vulnerability in MicroFocus Secure Messaging Gateway.\n          An unauthenticated user can execute a terminal command under the context of the web user.\n\n          One of the user supplied parameters of API endpoint is used by the application without input validation and/or parameter binding,\n          which leads to SQL injection vulnerability. Successfully exploiting this vulnerability gives a ability to add new user onto system.\n          manage_domains_dkim_keygen_request.php endpoint is responsible for executing an operation system command. It's not possible\n          to access this endpoint without having a valid session.\n\n          Combining these vulnerabilities gives the opportunity execute operation system commands under the context\n          of the web user.",
+    "description": "This module exploits a SQL injection and command injection vulnerability in MicroFocus Secure Messaging Gateway.\n          An unauthenticated user can execute a terminal command under the context of the web user.\n\n          One of the user supplied parameters of API endpoint is used by the application without input validation and/or parameter binding,\n          which leads to SQL injection vulnerability. Successfully exploiting this vulnerability gives an ability to add new user onto system.\n          manage_domains_dkim_keygen_request.php endpoint is responsible for executing an operation system command. It's not possible\n          to access this endpoint without having a valid session.\n\n          Combining these vulnerabilities gives the opportunity execute operation system commands under the context\n          of the web user.",
     "references": [
       "URL-https://pentest.blog/unexpected-journey-6-all-ways-lead-to-rome-remote-code-execution-on-microfocus-secure-messaging-gateway/",
       "CVE-2018-12464",
@@ -83614,7 +83614,7 @@
     "targets": [
       "Automatic"
     ],
-    "mod_time": "2026-04-22 11:54:55 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/microfocus_secure_messaging_gateway.rb",
     "is_install_path": true,
     "ref_name": "linux/http/microfocus_secure_messaging_gateway",
@@ -83930,7 +83930,7 @@
     "targets": [
       "Unix Command"
     ],
-    "mod_time": "2026-06-02 10:32:30 +0000",
+    "mod_time": "2026-11-28 09:27:00 +0000",
     "path": "/modules/exploits/linux/http/motioneye_auth_rce_cve_2025_60787.rb",
     "is_install_path": true,
     "ref_name": "linux/http/motioneye_auth_rce_cve_2025_60787",
@@ -86512,7 +86512,7 @@
       "h00die-gr3y <h00die.gr3y@gmail.com>",
       "Askar mhaskar"
     ],
-    "description": "Pandora FMS is a monitoring solution that provides full observability for your organization's\n          technology. This module exploits an command injection vulnerability in the LDAP authentication\n          mechanism of Pandora FMS.\n          You need have admin access at the Pandora FMS Web application in order to execute this RCE.\n          This access can be achieved leveraging a default password vulnerability in Pandora FMS that\n          allows an attacker to access the Pandora FMS MySQL database, create a new admin user and gain\n          administrative access to the Pandora FMS Web application. This attack can be remotely executed\n          over the WAN as long as the MySQL services are exposed to the outside world.\n          This issue affects Community, Free and Enterprise editions: from v7.0NG.718 through <= v7.0NG.777.4",
+    "description": "Pandora FMS is a monitoring solution that provides full observability for your organization's\n          technology. This module exploits a command injection vulnerability in the LDAP authentication\n          mechanism of Pandora FMS.\n          You need have admin access at the Pandora FMS Web application in order to execute this RCE.\n          This access can be achieved leveraging a default password vulnerability in Pandora FMS that\n          allows an attacker to access the Pandora FMS MySQL database, create a new admin user and gain\n          administrative access to the Pandora FMS Web application. This attack can be remotely executed\n          over the WAN as long as the MySQL services are exposed to the outside world.\n          This issue affects Community, Free and Enterprise editions: from v7.0NG.718 through <= v7.0NG.777.4",
     "references": [
       "CVE-2024-11320",
       "URL-https://pandorafms.com/en/security/common-vulnerabilities-and-exposures/",
@@ -86540,7 +86540,7 @@
       "PHP Command",
       "Unix/Linux Command"
     ],
-    "mod_time": "2026-07-25 19:22:12 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/pandora_fms_auth_rce_cve_2024_11320.rb",
     "is_install_path": true,
     "ref_name": "linux/http/pandora_fms_auth_rce_cve_2024_11320",
@@ -86572,7 +86572,7 @@
     "author": [
       "h00die-gr3y <h00die.gr3y@gmail.com>"
     ],
-    "description": "Pandora FMS is a monitoring solution that provides full observability for your organization's\n          technology. This module exploits an command injection vulnerability in the `chromium-path` or\n          `phantomjs-bin` directory setting at the application settings page of Pandora FMS.\n          You need have admin access at the Pandora FMS Web application in order to execute this RCE.\n          This access can be achieved by knowing the admin credentials to access the web application or\n          leveraging a default password vulnerability in Pandora FMS that allows an attacker to access\n          the Pandora FMS MySQL database, create a new admin user and gain administrative access to the\n          Pandora FMS Web application. This attack can be remotely executed over the WAN as long as the\n          MySQL services are exposed to the outside world.\n          This issue affects Community, Free and Enterprise editions:\n          - chromium-path: from v7.0NG.768 through <= v7.0NG.780\n          - phantomjs-bin: from v7.0NG.724 through <= v7.0NG.767\n\n          Note: use target setting 2 \"Tiny Reverse Netcat Command\" for versions <= v7.0NG.738",
+    "description": "Pandora FMS is a monitoring solution that provides full observability for your organization's\n          technology. This module exploits a command injection vulnerability in the `chromium-path` or\n          `phantomjs-bin` directory setting at the application settings page of Pandora FMS.\n          You need have admin access at the Pandora FMS Web application in order to execute this RCE.\n          This access can be achieved by knowing the admin credentials to access the web application or\n          leveraging a default password vulnerability in Pandora FMS that allows an attacker to access\n          the Pandora FMS MySQL database, create a new admin user and gain administrative access to the\n          Pandora FMS Web application. This attack can be remotely executed over the WAN as long as the\n          MySQL services are exposed to the outside world.\n          This issue affects Community, Free and Enterprise editions:\n          - chromium-path: from v7.0NG.768 through <= v7.0NG.780\n          - phantomjs-bin: from v7.0NG.724 through <= v7.0NG.767\n\n          Note: use target setting 2 \"Tiny Reverse Netcat Command\" for versions <= v7.0NG.738",
     "references": [
       "CVE-2024-12971",
       "URL-https://pandorafms.com/en/security/common-vulnerabilities-and-exposures/",
@@ -86601,7 +86601,7 @@
       "Unix/Linux Command",
       "Tiny Reverse Netcat Command (use THIS for versions <= v738)"
     ],
-    "mod_time": "2026-07-25 19:22:12 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/pandora_fms_auth_rce_cve_2024_12971.rb",
     "is_install_path": true,
     "ref_name": "linux/http/pandora_fms_auth_rce_cve_2024_12971",
@@ -92479,7 +92479,7 @@
     "targets": [
       "Automatic"
     ],
-    "mod_time": "2024-09-05 08:49:32 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/vestacp_exec.rb",
     "is_install_path": true,
     "ref_name": "linux/http/vestacp_exec",
@@ -135298,7 +135298,7 @@
       "OSX (Native Payload)",
       "Windows (Native Payload)"
     ],
-    "mod_time": "2026-06-17 11:11:50 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/multi/misc/java_jdwp_debugger.rb",
     "is_install_path": true,
     "ref_name": "multi/misc/java_jdwp_debugger",
@@ -187245,7 +187245,7 @@
       "bannedit <bannedit@metasploit.com>",
       "muts"
     ],
-    "description": "This module exploits a stack buffer overflow in HP OpenView Network Node Manager versions 7.53 and earlier.\n          Specifically this vulnerability is caused by a failure to properly handle user supplied input within the\n          HTTP request including headers and the actual URL GET request.\n\n          Exploitation is tricky due to character restrictions. It was necessary to utilize a egghunter shellcode\n          which was alphanumeric encoded by muts in the original exploit.\n\n          If you plan on using exploit this for a remote shell, you will likely want to migrate to a different process\n          as soon as possible. Any connections get reset after a short period of time. This is probably some timeout\n          handling code that causes this.",
+    "description": "This module exploits a stack buffer overflow in HP OpenView Network Node Manager versions 7.53 and earlier.\n          Specifically this vulnerability is caused by a failure to properly handle user supplied input within the\n          HTTP request including headers and the actual URL GET request.\n\n          Exploitation is tricky due to character restrictions. It was necessary to utilize an egghunter shellcode\n          which was alphanumeric encoded by muts in the original exploit.\n\n          If you plan on using exploit this for a remote shell, you will likely want to migrate to a different process\n          as soon as possible. Any connections get reset after a short period of time. This is probably some timeout\n          handling code that causes this.",
     "references": [
       "CVE-2008-1697",
       "OSVDB-43992",
@@ -187274,7 +187274,7 @@
       "Windows 2003/zip.dll OpenView 7.53",
       "Windows 2000/jvm.dll OpenView NNM 7.51"
     ],
-    "mod_time": "2026-04-22 11:58:31 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/windows/http/hp_nnm_ovas.rb",
     "is_install_path": true,
     "ref_name": "windows/http/hp_nnm_ovas",
@@ -197662,7 +197662,7 @@
       "hdm <x@hdm.io>",
       "aushack <patrick@osisecurity.com.au>"
     ],
-    "description": "This module exploits an vulnerability in the CA License Server\n          network service. By sending an excessively long GETCONFIG\n          packet the stack may be overwritten.",
+    "description": "This module exploits a vulnerability in the CA License Server\n          network service. By sending an excessively long GETCONFIG\n          packet the stack may be overwritten.",
     "references": [
       "CVE-2005-0581",
       "OSVDB-14389",
@@ -197681,7 +197681,7 @@
       "Windows XP English SP2",
       "Windows 2003 English SP0"
     ],
-    "mod_time": "2026-04-22 11:58:58 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/windows/license/calicserv_getconfig.rb",
     "is_install_path": true,
     "ref_name": "windows/license/calicserv_getconfig",
