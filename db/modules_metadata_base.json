@@ -110591,6 +110591,70 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_multi/http/atlassian_confluence_rce_cve_2026_90436": {
+    "name": "Atlassian Confluence Apache Axis Unauthenticated Remote Code Execution",
+    "fullname": "exploit/multi/http/atlassian_confluence_rce_cve_2026_90436",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-11-06",
+    "type": "exploit",
+    "author": [
+      "José Apari-Pantigozo",
+      "dinosn",
+      "Christophe De La Fuente"
+    ],
+    "description": "This module exploits CVE-2026-90436 in the Apache Axis 1 plugin\n          included with Atlassian Confluence Data Center. An unauthenticated\n          SOAP Fault can construct a Spring application context before\n          Confluence validates the SOAP token. The application context loads\n          XML from this module and starts a command through ProcessBuilder.\n\n          The Remote API (XML-RPC & SOAP) setting must be enabled, and the\n          target must be able to reach the module's Spring XML service.\n          Confluence Data Center 1.x through 9.x is affected. Version 9.2.28\n          fixes the 9.2 branch, while later 9.x branches remain affected.\n          Confluence 10 removed the affected remote API.",
+    "references": [
+      "CVE-2026-90436",
+      "URL-https://www.openwall.com/lists/oss-security/2026/11/06/12",
+      "URL-https://github.com/dinosn/axis-cve-2026-90436-lab-poc/blob/main/README.md",
+      "URL-https://github.com/dinosn/axis-cve-2026-90436-lab-poc/blob/main/poc.py",
+      "URL-https://confluence.atlassian.com/security/cve-2026-90436-remote-code-execution-in-confluence-data-center-and-server-1874560038.html",
+      "URL-https://github.com/atlassian-forks/atlassian-axis-1.x/commit/bdb3d49f4ff2a06623c21a9b84ef2f4f9304ea3d"
+    ],
+    "platform": "Linux,Unix",
+    "arch": "cmd",
+    "rport": 8090,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Linux Command"
+    ],
+    "mod_time": "2026-11-17 20:07:04 +0000",
+    "path": "/modules/exploits/multi/http/atlassian_confluence_rce_cve_2026_90436.rb",
+    "is_install_path": true,
+    "ref_name": "multi/http/atlassian_confluence_rce_cve_2026_90436",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_multi/http/atlassian_confluence_unauth_backup": {
     "name": "Atlassian Confluence Unauth JSON setup-restore Improper Authorization leading to RCE (CVE-2023-22518)",
     "fullname": "exploit/multi/http/atlassian_confluence_unauth_backup",
