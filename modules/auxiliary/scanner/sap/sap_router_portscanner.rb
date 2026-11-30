@@ -55,7 +55,7 @@ class MetasploitModule < Msf::Auxiliary
     )
   end
 
-  # Converts a instance specification like "4,21-23,33" into a sorted,
+  # Converts an instance specification like "4,21-23,33" into a sorted,
   # unique array of valid port numbers like [4,21,22,23,33]
   def sap_instance_to_list(instance)
     instances = []
