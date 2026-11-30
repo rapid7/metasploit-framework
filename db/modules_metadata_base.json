@@ -4229,6 +4229,82 @@
       }
     ]
   },
+  "auxiliary_admin/http/nacos_auth_bypass": {
+    "name": "Nacos Authentication Bypass User Management",
+    "fullname": "auxiliary/admin/http/nacos_auth_bypass",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "K3ysTr0K3R"
+    ],
+    "description": "This module exploits an authentication bypass vulnerability in Alibaba Nacos\n          versions prior to 1.4.1. By using the special User-Agent header 'Nacos-Server',\n          an attacker can bypass authentication and perform administrative actions such\n          as listing, creating, deleting, and updating user passwords.",
+    "references": [
+      "CVE-2021-29441",
+      "URL-https://github.com/alibaba/nacos/issues/4562",
+      "URL-https://github.com/ARPSyndicate/cvemon/blob/master/CVE-2021-29441",
+      "URL-https://github.com/K3ysTr0K3R/CVE-2021-29441"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 8848,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-09-02 14:07:48 +0000",
+    "path": "/modules/auxiliary/admin/http/nacos_auth_bypass.rb",
+    "is_install_path": true,
+    "ref_name": "admin/http/nacos_auth_bypass",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [],
+      "SideEffects": [
+        "ioc-in-logs",
+        "config-changes",
+        "artifacts-on-disk",
+        "account-lockouts"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": [
+      {
+        "name": "CREATE_USER",
+        "description": "Create a new user"
+      },
+      {
+        "name": "DELETE_USER",
+        "description": "Delete a user"
+      },
+      {
+        "name": "LIST_USERS",
+        "description": "List existing users"
+      },
+      {
+        "name": "UPDATE_PASSWORD",
+        "description": "Update a user's password"
+      }
+    ]
+  },
   "auxiliary_admin/http/netflow_file_download": {
     "name": "ManageEngine NetFlow Analyzer Arbitrary File Download",
     "fullname": "auxiliary/admin/http/netflow_file_download",
