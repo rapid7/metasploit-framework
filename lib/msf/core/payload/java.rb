@@ -127,7 +127,7 @@ module Msf::Payload::Java
   end
 
   #
-  # Used by stagers to create a axis2 webservice file as a {Rex::Zip::Jar}.
+  # Used by stagers to create an axis2 webservice file as a {Rex::Zip::Jar}.
   # Stagers define a list of class files returned via class_files.  The
   # configuration file is created by the payload's #stager_config method.
   #
