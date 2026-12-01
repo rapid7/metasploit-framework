@@ -139,10 +139,37 @@ RSpec.describe Msf::RPC::RPC_Module, '#rpc_execute returns uuid/job_id for all m
         .to raise_error(Msf::RPC::Exception, /must be a scalar/)
     end
 
-    it 'rejects an Array value' do
-      opts = { 'RHOSTS' => ['a', 'b'] }
+    it 'accepts an Array value with scalar items for OptArray-style options' do
+      mod = double('Module', uuid: 'u', job_id: 1, run_uuid: 'r', type: 'auxiliary')
+      allow(modules).to receive(:create).with('auxiliary/scanner/portscan/tcp').and_return(mod)
+      allow(Msf::Simple::Auxiliary).to receive(:run_simple)
+
+      opts = { 'AutoLoadExtensions' => ['stdapi'], 'RHOSTS' => '192.0.2.1' }
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', opts) }.not_to raise_error
+    end
+
+    it 'rejects an Array value with non-scalar items' do
+      opts = { 'AutoLoadExtensions' => [{ 'nested' => 'value' }] }
       expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', opts) }
         .to raise_error(Msf::RPC::Exception, /must be a scalar/)
+    end
+
+    it 'rejects a nested Array value' do
+      opts = { 'AutoLoadExtensions' => [['stdapi']] }
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', opts) }
+        .to raise_error(Msf::RPC::Exception, /must be a scalar/)
+    end
+
+    it 'rejects an Array value with too many items' do
+      opts = { 'AutoLoadExtensions' => ['stdapi'] * (Msf::RPC::RPC_Module::RPC_MODULE_OPTIONS_MAX_ARRAY_ITEMS + 1) }
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', opts) }
+        .to raise_error(Msf::RPC::Exception, /too many items/)
+    end
+
+    it 'rejects an Array value with an oversized String item' do
+      opts = { 'AutoLoadExtensions' => ['x' * (Msf::RPC::RPC_Module::RPC_MODULE_OPTIONS_VALUE_MAX_BYTES + 1)] }
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', opts) }
+        .to raise_error(Msf::RPC::Exception, /exceeds .* bytes/)
     end
 
     it 'rejects a non-String/Symbol key' do

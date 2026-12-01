@@ -742,6 +742,7 @@ private
   RPC_MODULE_OPTIONS_MAX_KEYS = 100
   RPC_MODULE_OPTIONS_KEY_MAX_LENGTH = 128
   RPC_MODULE_OPTIONS_VALUE_MAX_BYTES = 8 * 1024
+  RPC_MODULE_OPTIONS_MAX_ARRAY_ITEMS = 100
   RPC_MODULE_OPTION_SCALAR_TYPES = [String, Integer, Float, TrueClass, FalseClass, NilClass].freeze
 
   def _validate_options!(opts)
@@ -758,11 +759,19 @@ private
       if key.to_s.length > RPC_MODULE_OPTIONS_KEY_MAX_LENGTH
         error(400, "Module option key too long (max #{RPC_MODULE_OPTIONS_KEY_MAX_LENGTH} chars)")
       end
-      unless RPC_MODULE_OPTION_SCALAR_TYPES.any? { |klass| value.is_a?(klass) }
-        error(400, "Invalid module option value for #{key}: must be a scalar")
+      if value.is_a?(Array) && value.size > RPC_MODULE_OPTIONS_MAX_ARRAY_ITEMS
+        error(400, "Module option #{key} array value has too many items (max #{RPC_MODULE_OPTIONS_MAX_ARRAY_ITEMS})")
       end
-      if value.is_a?(String) && value.bytesize > RPC_MODULE_OPTIONS_VALUE_MAX_BYTES
-        error(400, "Module option #{key} string value exceeds #{RPC_MODULE_OPTIONS_VALUE_MAX_BYTES} bytes")
+      # OptArray options legitimately take Array values; validate each item
+      # structurally here and leave type checks to the module's options.
+      values = value.is_a?(Array) ? value : [value]
+      values.each do |element|
+        unless RPC_MODULE_OPTION_SCALAR_TYPES.any? { |klass| element.is_a?(klass) }
+          error(400, "Invalid module option value for #{key}: must be a scalar or an Array of scalars")
+        end
+        if element.is_a?(String) && element.bytesize > RPC_MODULE_OPTIONS_VALUE_MAX_BYTES
+          error(400, "Module option #{key} string value exceeds #{RPC_MODULE_OPTIONS_VALUE_MAX_BYTES} bytes")
+        end
       end
     end
   end
