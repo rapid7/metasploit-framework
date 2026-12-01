@@ -498,7 +498,10 @@ class RPC_Module < RPC_Base
   def rpc_execute(mtype, mname, opts)
     _validate_options!(opts)
     mod = _find_module(mtype,mname)
-    _validate_array_options!(mod, opts)
+    if mtype == 'exploit' && opts['PAYLOAD'].blank?
+      opts['PAYLOAD'] = Msf::Payload.choose_payload(mod)
+    end
+    _validate_array_options!(mod, opts, payload_options: %w[exploit evasion].include?(mtype))
 
     case mtype
       when 'exploit'
@@ -786,11 +789,11 @@ private
 
   # Array values are only meaningful for options the module (or the selected
   # payload) declares as an OptArray, and every member has to be a String.
-  def _validate_array_options!(mod, opts)
+  def _validate_array_options!(mod, opts, payload_options: false)
     opts.each do |key, value|
       next unless value.is_a?(Array)
 
-      unless _array_option?(mod, opts, key)
+      unless _array_option?(mod, opts, key, payload_options)
         error(400, "Module option #{key} does not accept an Array value")
       end
       unless value.all?(String)
@@ -799,16 +802,23 @@ private
     end
   end
 
-  def _array_option?(mod, opts, key)
-    return true if mod.options[key.to_s].is_a?(Msf::OptArray)
+  def _array_option?(mod, opts, key, payload_options)
+    return true if _declared_option(mod.options, key).is_a?(Msf::OptArray)
+    return false unless payload_options
 
     payload_name = opts['PAYLOAD'] || opts[:PAYLOAD]
     return false unless payload_name.is_a?(String) && !payload_name.empty?
+    return false unless framework.payloads.keys.include?(payload_name)
 
     payload = framework.payloads.create(payload_name)
-    !payload.nil? && payload.options[key.to_s].is_a?(Msf::OptArray)
-  rescue StandardError
-    false
+    error(400, "Invalid payload #{payload_name}") unless payload
+    _declared_option(payload.options, key).is_a?(Msf::OptArray)
+  end
+
+  # Option names are matched the way the datastore matches them, ignoring case.
+  def _declared_option(options, key)
+    name = options.keys.find { |declared| declared.casecmp?(key.to_s) }
+    name && options[name]
   end
 
   # @param [String] mtype The module type
