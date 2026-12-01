@@ -99,6 +99,20 @@ jobs:
           ruby-version: '${{ matrix.ruby }}'
           bundler-cache: true
 
+      # msftidy_docs resolves payload docs through db/modules_metadata_base.json,
+      # which does not list payloads added or changed in this PR until the
+      # automated cache update after merge. Rebuild it the same way as
+      # tools/automation/cache/build_new_cache.sh, only when payloads change.
+      - name: Rebuild module metadata for payload changes
+        run: |
+          if git diff --quiet HEAD^ HEAD -- modules/payloads/; then
+            echo "No payload changes; using the checked-in module metadata."
+            exit 0
+          fi
+          rm -f db/modules_metadata_base.json
+          ./msfconsole --no-defer-module-loads -qr tools/automation/cache/wait_for_cache.rc
+          cp ~/.msf4/store/modules_metadata.json db/modules_metadata_base.json
+
       # Only checks documentation files newly added in this PR, not the
       # whole documentation/ tree (see #21872)
       - name: Run msftidy_docs
