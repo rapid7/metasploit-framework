@@ -215,8 +215,10 @@ module Msf::MCP
       MODULE_OPTIONS_TOTAL_MAX_BYTES = 64 * 1024
 
       # Allowed scalar types for datastore values. The Metasploit datastore is flat,
-      # so no nested Hashes / Arrays are permitted.
+      # so no nested Hashes / Arrays are permitted; Arrays of scalars are allowed
+      # for OptArray-style options, capped at MODULE_OPTIONS_MAX_ARRAY_ITEMS items.
       MODULE_OPTION_SCALAR_TYPES = [String, Integer, Float, TrueClass, FalseClass, NilClass].freeze
+      MODULE_OPTIONS_MAX_ARRAY_ITEMS = 100
 
       # UUID format produced by Metasploit's RPC layer via Rex::Text.rand_text_alphanumeric(24).
       # The generator emits exactly 24 characters drawn from a mixed-case alphanumeric pool.
@@ -260,16 +262,26 @@ module Msf::MCP
             raise ValidationError, "Invalid module option key: #{key.inspect}"
           end
 
-          unless MODULE_OPTION_SCALAR_TYPES.any? { |klass| value.is_a?(klass) }
-            raise ValidationError, "Invalid module option value for #{key}: must be a scalar (String, Integer, Float, Boolean, or nil)"
+          if value.is_a?(Array) && value.size > MODULE_OPTIONS_MAX_ARRAY_ITEMS
+            raise ValidationError, "Module option #{key} array value has too many items (max #{MODULE_OPTIONS_MAX_ARRAY_ITEMS})"
           end
 
-          if value.is_a?(String) && value.bytesize > MODULE_OPTIONS_VALUE_MAX_BYTES
-            raise ValidationError, "Module option #{key} string value exceeds #{MODULE_OPTIONS_VALUE_MAX_BYTES} bytes"
+          # OptArray options legitimately take Array values; validate each item
+          # structurally here and leave type checks to the module's options.
+          values = value.is_a?(Array) ? value : [value]
+          values.each do |element|
+            unless MODULE_OPTION_SCALAR_TYPES.any? { |klass| element.is_a?(klass) }
+              raise ValidationError, "Invalid module option value for #{key}: must be a scalar or an Array of scalars (String, Integer, Float, Boolean, or nil)"
+            end
+
+            if element.is_a?(String) && element.bytesize > MODULE_OPTIONS_VALUE_MAX_BYTES
+              raise ValidationError, "Module option #{key} string value exceeds #{MODULE_OPTIONS_VALUE_MAX_BYTES} bytes"
+            end
+
+            total_bytes += element.bytesize if element.is_a?(String)
           end
 
           total_bytes += key.to_s.bytesize
-          total_bytes += value.bytesize if value.is_a?(String)
           if total_bytes > MODULE_OPTIONS_TOTAL_MAX_BYTES
             raise ValidationError, "Module options total payload exceeds #{MODULE_OPTIONS_TOTAL_MAX_BYTES} bytes"
           end
