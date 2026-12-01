@@ -109322,6 +109322,68 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_multi/http/adobe_aem_forms_debug_ognl_rce": {
+    "name": "Adobe Experience Manager Forms on JEE DevMode OGNL Injection RCE",
+    "fullname": "exploit/multi/http/adobe_aem_forms_debug_ognl_rce",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2025-08-05",
+    "type": "exploit",
+    "author": [
+      "dividesbyzer0"
+    ],
+    "description": "Adobe Experience Manager (AEM) Forms on JEE 6.5.23.0 and earlier ship the Apache\n          Struts development-mode debug servlet exposed and unauthenticated at\n          /adminui/debug (also /lc/adminui/debug). The servlet evaluates the attacker-supplied\n          OGNL expression in the `expression` request parameter and reflects the result,\n          allowing an unauthenticated attacker to evaluate arbitrary OGNL and execute operating\n          system commands (CVE-2025-54253, CVSS 10.0, actively exploited / CISA KEV).\n\n          This module confirms OGNL evaluation with a benign string-concatenation probe, then\n          executes the payload by evaluating an OGNL expression that spawns a shell via\n          java.lang.ProcessBuilder. The command target runs a Unix or Linux command payload\n          directly; the dropper target stages a native Linux payload with the selected CmdStager\n          flavor.",
+    "references": [
+      "CVE-2025-54253",
+      "URL-https://helpx.adobe.com/security/products/experience-manager/apsb25-82.html",
+      "URL-https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "URL-https://firecompass.com/cve-2025-54253-pre-auth-rce-adobe-aem-forms-on-jee-critical-ognl-injection/",
+      "URL-https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/aem-adobe-experience-cloud.html"
+    ],
+    "platform": "Linux,Unix",
+    "arch": "cmd, x86, x64",
+    "rport": 443,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Unix/Linux Command",
+      "Linux CmdStager Dropper"
+    ],
+    "mod_time": "2026-08-25 15:53:53 +0000",
+    "path": "/modules/exploits/multi/http/adobe_aem_forms_debug_ognl_rce.rb",
+    "is_install_path": true,
+    "ref_name": "multi/http/adobe_aem_forms_debug_ognl_rce",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_multi/http/adobe_coldfusion_rce_cve_2023_26360": {
     "name": "Adobe ColdFusion Unauthenticated Remote Code Execution",
     "fullname": "exploit/multi/http/adobe_coldfusion_rce_cve_2023_26360",
@@ -110353,6 +110415,67 @@
       ],
       "SideEffects": [
         "unknown-side-effects"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": true
+  },
+  "exploit_multi/http/apache_struts2_fileupload_traversal_cve_2024_53677": {
+    "name": "Apache Struts 2 FileUploadInterceptor Path Traversal RCE (S2-067)",
+    "fullname": "exploit/multi/http/apache_struts2_fileupload_traversal_cve_2024_53677",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2024-12-11",
+    "type": "exploit",
+    "author": [
+      "Shinsaku Nomura",
+      "Mayur Agnihotri"
+    ],
+    "description": "This module exploits a path traversal in the legacy FileUploadInterceptor of\n          Apache Struts 2 (S2-067 / CVE-2024-53677), an incomplete-fix bypass of S2-066\n          (CVE-2023-50164).\n\n          When an action uses the legacy FileUploadInterceptor, a multipart file field\n          named X exposes the action properties X, XFileName and XContentType, which the\n          parameters interceptor binds via OGNL. By prefixing the file-name override key\n          with the OGNL `top.` expression (e.g. `top.<field>FileName`), an unauthenticated\n          attacker re-sets the destination file name to a traversal path after the\n          accepted-parameter-name filter has run, so the uploaded temporary file is moved\n          outside the intended upload directory into a web-reachable location, yielding JSP\n          code execution.\n\n          Affects Struts 2.0.0-2.3.37, 2.5.0-2.5.33 and 6.0.0-6.3.0.2 when an action uses\n          the legacy FileUploadInterceptor. Note that upgrading to 6.4.0 alone is NOT\n          sufficient: the action must be migrated to the new Action File Upload mechanism\n          (the legacy interceptor is only removed in 7.0.0).\n\n          The upload endpoint (TARGETURI) and the action file-upload field name\n          (UPLOAD_FIELD) are target-specific and are normally recovered from the target's\n          upload form. The default TRAVERSAL of `../` and web retrieval path land the file\n          in the web root, which matches the vulhub struts2:s2-067 reference application\n          (Struts 2.5.33); deeper deployments may require tuning TRAVERSAL and WEB_PATH.",
+    "references": [
+      "CVE-2024-53677",
+      "URL-https://cwiki.apache.org/confluence/display/WW/S2-067",
+      "URL-https://github.com/advisories/GHSA-43mq-6xmg-29vm",
+      "URL-https://github.com/vulhub/vulhub/tree/master/struts2/s2-067"
+    ],
+    "platform": "Java",
+    "arch": "java",
+    "rport": 8080,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Java/JSP"
+    ],
+    "mod_time": "2026-11-19 20:03:05 +0000",
+    "path": "/modules/exploits/multi/http/apache_struts2_fileupload_traversal_cve_2024_53677.rb",
+    "is_install_path": true,
+    "ref_name": "multi/http/apache_struts2_fileupload_traversal_cve_2024_53677",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk"
       ]
     },
     "session_types": false,
