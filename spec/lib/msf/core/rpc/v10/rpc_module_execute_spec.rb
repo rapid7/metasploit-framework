@@ -139,13 +139,59 @@ RSpec.describe Msf::RPC::RPC_Module, '#rpc_execute returns uuid/job_id for all m
         .to raise_error(Msf::RPC::Exception, /must be a scalar/)
     end
 
-    it 'accepts an Array value with scalar items for OptArray-style options' do
-      mod = double('Module', uuid: 'u', job_id: 1, run_uuid: 'r', type: 'auxiliary')
+    let(:array_option) { Msf::OptArray.new('AutoLoadExtensions', [false, 'Extensions to load']) }
+    let(:string_option) { Msf::OptString.new('SD', [false, 'Security descriptor']) }
+
+    it 'accepts an Array of Strings for a declared OptArray option' do
+      mod = double('Module', uuid: 'u', job_id: 1, run_uuid: 'r', type: 'auxiliary', options: { 'AutoLoadExtensions' => array_option })
       allow(modules).to receive(:create).with('auxiliary/scanner/portscan/tcp').and_return(mod)
       allow(Msf::Simple::Auxiliary).to receive(:run_simple)
 
       opts = { 'AutoLoadExtensions' => ['stdapi'], 'RHOSTS' => '192.0.2.1' }
       expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', opts) }.not_to raise_error
+    end
+
+    it 'accepts an Array of Strings for an OptArray option declared by the selected payload' do
+      payload = double('Payload', options: { 'AutoLoadExtensions' => array_option })
+      mod = double('Module', uuid: 'u', job_id: 1, run_uuid: 'r', type: 'exploit', options: {})
+      allow(modules).to receive(:create).with('exploit/multi/handler').and_return(mod)
+      allow(framework).to receive(:payloads).and_return(double('PayloadSet', create: payload))
+      allow(Msf::Simple::Exploit).to receive(:exploit_simple)
+
+      opts = { 'PAYLOAD' => 'windows/meterpreter/reverse_tcp', 'AutoLoadExtensions' => ['stdapi'] }
+      expect { rpc.rpc_execute('exploit', 'multi/handler', opts) }.not_to raise_error
+    end
+
+    it 'rejects an Array value for a scalar option' do
+      mod = double('Module', options: { 'SD' => string_option })
+      allow(modules).to receive(:create).with('auxiliary/scanner/portscan/tcp').and_return(mod)
+
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', { 'SD' => ['D:'] }) }
+        .to raise_error(Msf::RPC::Exception, /does not accept an Array/)
+    end
+
+    it 'rejects an Array value for an undeclared option' do
+      mod = double('Module', options: {})
+      allow(modules).to receive(:create).with('auxiliary/scanner/portscan/tcp').and_return(mod)
+
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', { 'UNKNOWN' => ['x'] }) }
+        .to raise_error(Msf::RPC::Exception, /does not accept an Array/)
+    end
+
+    it 'rejects non-String members in an Array for an OptArray option' do
+      mod = double('Module', options: { 'AutoLoadExtensions' => array_option })
+      allow(modules).to receive(:create).with('auxiliary/scanner/portscan/tcp').and_return(mod)
+
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', { 'AutoLoadExtensions' => [1] }) }
+        .to raise_error(Msf::RPC::Exception, /must be Strings/)
+    end
+
+    it 'rejects options whose String values exceed the total byte budget' do
+      value = 'x' * Msf::RPC::RPC_Module::RPC_MODULE_OPTIONS_VALUE_MAX_BYTES
+      count = (Msf::RPC::RPC_Module::RPC_MODULE_OPTIONS_TOTAL_MAX_BYTES / value.bytesize) + 1
+      opts = Array.new(count) { |i| ["K#{i}", value] }.to_h
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', opts) }
+        .to raise_error(Msf::RPC::Exception, /in total/)
     end
 
     it 'rejects an Array value with non-scalar items' do
