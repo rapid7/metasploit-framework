@@ -237,7 +237,7 @@ module Msf
 
         rhosts_walker.each do |datastore|
           each_pair do |name, option|
-            unless option.valid?(datastore[name], datastore: datastore)
+            unless option_valid_for_launch?(option, datastore[name], datastore)
               error_options << name
               if rhosts_count > 1
                 error_reasons[name] << "for rhosts value #{datastore['UNPARSED_RHOSTS']}"
@@ -253,7 +253,7 @@ module Msf
       else
         error_options = []
         each_pair do |name, option|
-          unless option.valid?(datastore[name], datastore: datastore)
+          unless option_valid_for_launch?(option, datastore[name], datastore)
             error_options << name
           end
         end
@@ -266,6 +266,22 @@ module Msf
 
       true
     end
+
+    #
+    # Validates an option value at launch time. A blank value is accepted when
+    # the option's conditions make it inapplicable, matching what the console
+    # hides in `show options`. Non-blank values are always validated.
+    #
+    # @param option [Msf::OptBase] The option to validate
+    # @param value [Object] The option's current value
+    # @param datastore [Msf::DataStore] The datastore used to evaluate conditions
+    # @return [Boolean]
+    def option_valid_for_launch?(option, value, datastore)
+      return true if value.to_s.empty? && !Msf::OptCondition.active_in_datastore?(option, datastore)
+
+      option.valid?(value, datastore: datastore)
+    end
+    private :option_valid_for_launch?
 
     #
     # Creates string of options that were used from the datastore in VAR=VAL

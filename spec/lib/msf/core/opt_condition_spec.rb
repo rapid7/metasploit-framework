@@ -39,4 +39,34 @@ RSpec.describe Msf::OptCondition do
       end
     end
   end
+
+  describe '.active_in_datastore?' do
+    let(:option) { Msf::OptString.new('WRITE_DIR', conditions: %w[MODE == disk]) }
+
+    it 'returns true when the option has no conditions' do
+      expect(described_class.active_in_datastore?(Msf::OptString.new('WRITE_DIR'), { 'MODE' => 'memory' })).to be true
+    end
+
+    it 'returns true when the datastore is nil' do
+      expect(described_class.active_in_datastore?(option, nil)).to be true
+    end
+
+    it 'returns true when the datastore value meets the condition' do
+      expect(described_class.active_in_datastore?(option, { 'MODE' => 'disk' })).to be true
+    end
+
+    it 'returns false when the datastore value does not meet the condition' do
+      expect(described_class.active_in_datastore?(option, { 'MODE' => 'memory' })).to be false
+    end
+
+    it 'returns true for an ACTION condition, which needs a module to resolve' do
+      action_option = Msf::OptString.new('WRITE_DIR', conditions: %w[ACTION == WRITE])
+      expect(described_class.active_in_datastore?(action_option, { 'ACTION' => 'READ' })).to be true
+    end
+
+    it 'returns true for a TARGET condition, which needs a module to resolve' do
+      target_option = Msf::OptString.new('WRITE_DIR', conditions: %w[TARGET == Linux])
+      expect(described_class.active_in_datastore?(target_option, {})).to be true
+    end
+  end
 end

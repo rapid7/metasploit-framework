@@ -70,9 +70,36 @@ module Msf
         left_value = mod.datastore[left_source] || opt.default
       end
 
-      show = eval_condition(left_value, operator, right_value)
-      show ||= eval_condition(left_value.to_s, operator, right_value) if left_value.is_a?(Symbol)
-      show
+      condition_met?(left_value, operator, right_value)
     end
+
+    # Check whether an option's conditions are met using only a datastore, for
+    # callers such as launch-time validation that have no module instance.
+    # Conditions on ACTION or TARGET need a module to resolve, so the option is
+    # treated as active and keeps its normal validation.
+    #
+    # @param opt [Msf::OptBase] The option whose conditions are checked
+    # @param datastore [Msf::DataStore, Hash, nil] The datastore holding the values the conditions refer to
+    # @return [Boolean] false only when the conditions can be evaluated and are not met
+    def self.active_in_datastore?(opt, datastore)
+      return true if opt.conditions.empty? || datastore.nil?
+
+      left_source, operator, right_value = opt.conditions
+      return true if %w[ACTION TARGET].include?(left_source)
+
+      left_value = datastore[left_source] || opt.default
+      condition_met?(left_value, operator, right_value)
+    end
+
+    # @param left_value [Object] The resolved left hand side of the condition
+    # @param operator [String] The conditions comparison operator
+    # @param right_value [Object] The right hand side of the condition
+    # @return [Boolean]
+    def self.condition_met?(left_value, operator, right_value)
+      met = eval_condition(left_value, operator, right_value)
+      met ||= eval_condition(left_value.to_s, operator, right_value) if left_value.is_a?(Symbol)
+      met
+    end
+    private_class_method :condition_met?
   end
 end
