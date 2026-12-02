@@ -59,6 +59,22 @@ RSpec.describe Msf::OptCondition do
       expect(described_class.active_in_datastore?(option, { 'MODE' => 'memory' })).to be false
     end
 
+    it 'returns true when the datastore has no value for the condition source' do
+      expect(described_class.active_in_datastore?(option, {})).to be true
+    end
+
+    context 'with a boolean condition' do
+      let(:option) { Msf::OptString.new('WRITE_DIR', conditions: ['USE_MEMORY', '==', false]) }
+
+      it 'returns true when the condition source is false' do
+        expect(described_class.active_in_datastore?(option, { 'USE_MEMORY' => false })).to be true
+      end
+
+      it 'returns false when the condition source is true' do
+        expect(described_class.active_in_datastore?(option, { 'USE_MEMORY' => true })).to be false
+      end
+    end
+
     it 'returns true for an ACTION condition, which needs a module to resolve' do
       action_option = Msf::OptString.new('WRITE_DIR', conditions: %w[ACTION == WRITE])
       expect(described_class.active_in_datastore?(action_option, { 'ACTION' => 'READ' })).to be true

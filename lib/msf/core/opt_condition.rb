@@ -75,8 +75,9 @@ module Msf
 
     # Check whether an option's conditions are met using only a datastore, for
     # callers such as launch-time validation that have no module instance.
-    # Conditions on ACTION or TARGET need a module to resolve, so the option is
-    # treated as active and keeps its normal validation.
+    # Conditions on ACTION or TARGET need a module to resolve, and a condition
+    # whose source option has no value cannot be evaluated, so in both cases
+    # the option is treated as active and keeps its normal validation.
     #
     # @param opt [Msf::OptBase] The option whose conditions are checked
     # @param datastore [Msf::DataStore, Hash, nil] The datastore holding the values the conditions refer to
@@ -87,7 +88,11 @@ module Msf
       left_source, operator, right_value = opt.conditions
       return true if %w[ACTION TARGET].include?(left_source)
 
-      left_value = datastore[left_source] || opt.default
+      # Use the source value as-is: falling back with `||` would replace a false
+      # value, and the dependent option's default says nothing about the source.
+      left_value = datastore[left_source]
+      return true if left_value.nil?
+
       condition_met?(left_value, operator, right_value)
     end
 

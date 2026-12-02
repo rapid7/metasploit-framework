@@ -131,6 +131,13 @@ RSpec.describe Msf::OptionContainer do
           expect(error.options).to eq(['WRITE_PORT'])
         }
       end
+
+      it 'rejects a missing value when the condition requires a false boolean that is set' do
+        bool_options = described_class.new([Msf::OptBool.new('USE_MEMORY', default: true), Msf::OptString.new('WRITE_DIR', required: true, conditions: ['USE_MEMORY', '==', false])])
+        bool_datastore = Msf::ModuleDataStore.new(nil).tap { |ds| ds.import_options(bool_options) }
+        bool_datastore['USE_MEMORY'] = false
+        expect { bool_options.validate(bool_datastore) }.to raise_error(Msf::OptionValidateError)
+      end
     end
 
     context 'when validating the Linux fetch payload options' do
