@@ -65,6 +65,20 @@ class Service
       max_request_body_size: max_request_size
     )
 
+    # Rex::ServiceManager may return an existing shared Rex::Proto::Http::Server
+    # instance keyed only on host/port/comm (see Rex::Proto::Http::Server.hardcore_alias),
+    # without ever running Server#initialize -- in which case the max_request_body_size:
+    # keyword above is silently dropped. Reconcile explicitly: never let a nil (unlimited)
+    # value stand in for a configured limit, and never let sharing weaken either side's
+    # limit, by taking the smaller of the two.
+    existing_limit = self.service.max_request_body_size
+    self.service.max_request_body_size =
+      if existing_limit.nil?
+        max_request_size
+      else
+        [existing_limit, max_request_size].min
+      end
+
     self.service.add_resource(self.uri, {
       'Proc' => Proc.new { |cli, req| on_request_uri(cli, req) },
       'Path' => self.uri

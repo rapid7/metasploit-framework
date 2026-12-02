@@ -202,10 +202,21 @@ RSpec.shared_examples_for 'Msf::DBManager::Import::MetasploitFramework::Zip' do
 
     context 'with a zip entry resolving to a sibling that shares the extraction prefix' do
       let(:zip_path) { File.join(controlled_tmpdir, 'malicious.zip') }
+      # The real extraction directory name is random (Dir.mktmpdir); a sibling-prefix
+      # bypass only exists when the malicious entry's sibling directory name literally
+      # starts with the real extraction root's name, so pin the generated name here.
+      let(:extraction_root_name) { 'msf-zip-import-deterministic' }
+      let(:extraction_dir) { File.join(controlled_tmpdir, extraction_root_name) }
 
       before do
+        allow(Dir).to receive(:mktmpdir).and_call_original
+        allow(Dir).to receive(:mktmpdir).with('msf-zip-import-', controlled_tmpdir) do
+          FileUtils.mkdir_p(extraction_dir)
+          extraction_dir
+        end
+
         create_msf_zip(zip_path, {
-          '../malicious_evil/pwned.txt' => 'pwned',
+          "../#{extraction_root_name}_evil/pwned.txt" => 'pwned',
           'legit.xml' => valid_msf_xml
         })
       end
@@ -217,8 +228,7 @@ RSpec.shared_examples_for 'Msf::DBManager::Import::MetasploitFramework::Zip' do
           # Expected - the minimal XML is detected but may not fully import.
         end
 
-        extracted_dir = find_extracted_dir
-        sibling_dir = File.join(File.dirname(extracted_dir), 'malicious_evil')
+        sibling_dir = File.join(controlled_tmpdir, "#{extraction_root_name}_evil")
         expect(File.exist?(File.join(sibling_dir, 'pwned.txt'))).to be false
       end
     end

@@ -261,8 +261,13 @@ protected
           return
 
         when Packet::ParseCode::Error
-          elog("Rejected request from #{cli.peerhost}:#{cli.peerport}: #{cli.request.error&.message}", 'core')
           close_client(cli)
+          begin
+            elog("Rejected request from #{cli.peerhost}:#{cli.peerport}: #{cli.request.error&.message}", 'core')
+          rescue StandardError
+            # A logging sink failure must never be mistaken for a reason to leave
+            # the connection open; it's already closed above.
+          end
       end
     rescue EOFError
       if (cli.request.completed?)

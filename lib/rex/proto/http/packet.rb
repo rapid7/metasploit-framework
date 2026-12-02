@@ -114,21 +114,32 @@ class Packet
           raise ArgumentError, "HTTP body is too large (maximum #{max_body_size} bytes)"
         end
 
-        # Chunked framing (e.g. a chunk-length line with no terminating
-        # newline yet) accumulates in bufq without ever being counted by
-        # body_bytes_left or body.bytesize, so bound bufq directly here too.
-        if max_body_size && bufq.bytesize > max_body_size + MAX_CHUNK_FRAMING_OVERHEAD
-          raise ArgumentError, "HTTP body is too large (maximum #{max_body_size} bytes)"
-        end
-
         # Chunked encoding sets the parsing state on its own.
         # HEAD requests can return immediately.
         orig_method = opts.fetch(:orig_method) { '' }
         if (self.body_bytes_left == 0 && (!self.transfer_chunked || orig_method == 'HEAD'))
           self.state = ParseState::Completed
         else
+          # Consume every complete chunk available before bounding what's left,
+          # so framing overhead for already-decoded chunks (e.g. many tiny
+          # chunks) never counts against the limit.
           parse_body
-          if max_body_size && body.bytesize > max_body_size
+
+          # Chunked framing (e.g. a chunk-length line with no terminating
+          # newline yet) can still accumulate in bufq without ever being
+          # counted by body_bytes_left or body.bytesize, so bound whatever
+          # parse_body couldn't consume here too -- but only while this
+          # message's body is still incomplete. Once state flips to
+          # Completed, any bytes left in bufq belong to a different,
+          # pipelined message and must not count against this one.
+          if max_body_size && self.state != ParseState::Completed && bufq.bytesize > max_body_size + MAX_CHUNK_FRAMING_OVERHEAD
+            raise ArgumentError, "HTTP body is too large (maximum #{max_body_size} bytes)"
+          end
+
+          # Measure the raw body buffer directly rather than `body`, which
+          # subclasses (e.g. Request) may override to substitute in query/post
+          # params when the raw body is still empty.
+          if max_body_size && @body_bytes.bytesize > max_body_size
             raise ArgumentError, "HTTP body is too large (maximum #{max_body_size} bytes)"
           end
         end
