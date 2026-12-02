@@ -70,7 +70,9 @@ jobs:
     name: LDAP Acceptance - ${{ matrix.os }} - Ruby ${{ matrix.ruby }}
     steps:
       - name: Install system dependencies
-        run: sudo apt-get install -y --no-install-recommends libpcap-dev graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpcap-dev graphviz
 
       - name: Checkout code
         uses: actions/checkout@v4
@@ -133,7 +135,9 @@ jobs:
 
       - name: Install system dependencies (Linux)
         if: always()
-        run: sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
 
       # https://github.com/orgs/community/discussions/26952
       - name: Support longpaths
@@ -144,7 +148,7 @@ jobs:
         if: always()
         env:
           BUNDLE_FORCE_RUBY_PLATFORM: true
-        uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1
+        uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1
         with:
           ruby-version: '${{ matrix.ruby }}'
           bundler-cache: true

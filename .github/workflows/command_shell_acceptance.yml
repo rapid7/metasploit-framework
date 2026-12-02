@@ -110,7 +110,9 @@ jobs:
     steps:
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
 
       - uses: shivammathur/setup-php@fc14643b0a99ee9db10a3c025a33d76544fa3761
         if: ${{ matrix.command_shell.name == 'php' }}
@@ -203,7 +205,9 @@ jobs:
 
       - name: Install system dependencies (Linux)
         if: always()
-        run: sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
 
       # https://github.com/orgs/community/discussions/26952
       - name: Support longpaths
@@ -214,7 +218,7 @@ jobs:
         if: always()
         env:
           BUNDLE_FORCE_RUBY_PLATFORM: true
-        uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1
+        uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1
         with:
           # use the default version from the .ruby-version file
           ruby-version: '.ruby-version'

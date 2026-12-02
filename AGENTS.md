@@ -23,7 +23,9 @@ Metasploit Framework is an open-source penetration testing and exploitation fram
 
 - Discover the current Ruby version from `.ruby-version` and supported versions from the gemspec.
 - Follow `.rubocop.yml`; lint changed Ruby and run `ruby tools/dev/msftidy.rb <module>` for changed modules. Avoid unrelated style sweeps.
-- Add `# frozen_string_literal: true` to new library files only; use `String.new` for mutable buffers. Do not add it to module/spec files, which mutate buffers extensively. Existing comments may remain; `Style/FrozenStringLiteralComment` is disabled project-wide.
+- Add `# frozen_string_literal: true` as the first line of new library files.
+- Prefer it as the first line of new module files. Use `String.new` or `.dup` for strings that need to change. If freezing causes compatibility problems, omit the comment and briefly explain why in the PR. Broad refactoring is not required.
+- Do not add it to existing modules as unrelated cleanup or to spec files. Existing comments may remain.
 - Keep lines readable; no line-length limit is enforced. Use `%q{}` for long multiline descriptions; multiline block comments may hold embedded payload/code snippets.
 - Avoid accessor-style `get_`/`set_` names. Parameter names require at least two characters, except established crypto abbreviations.
 - Successful returns must keep one type/shape on cached and uncached paths. Document exceptions or unambiguous failure sentinels and handle them in all callers.
@@ -34,6 +36,8 @@ Metasploit Framework is an open-source penetration testing and exploitation fram
 - Call `super` from overridden cleanup methods to preserve parent connection/session cleanup.
 
 ## Reuse Before Implementing
+
+Keep modules focused on the exploit or task workflow, including metadata, options, reporting, and decisions specific to that workflow. Implement supporting capabilities such as protocol clients, parsers, and authentication helpers in libraries or mixins under `lib/`. Reuse or extend an existing library first; create a new library for a distinct supporting capability when none fits. Choose boundaries by responsibility and opportunities for reuse. A library may initially have one caller.
 
 Search before implementing; stop at the first fit:
 
@@ -148,6 +152,7 @@ AutoCheck must use `prepend`, not `include` (the module raises `NotImplementedEr
 - New modules require matching Markdown under `documentation/modules` using `documentation/modules/module_doc_template.md`, with reproducible vulnerable-target setup. Put Docker/Compose lab commands in Markdown rather than separate Docker files. Scenarios must be filled by a human.
 - Module documentation must include `Vulnerable Application` (affected/fixed versions and setup), `Verification Steps` (numbered steps with expected outcomes), and `Scenarios` (human-written real console output). Do not invent scenario results.
 - Document only specialist options under `###`; write `No specific options` when none apply. Keep scenario output current; use `run verbose=true` when useful for diagnosis/reproduction.
+- For `DefangedMode` or `DEFANGED_MODE`, explain the module-specific risk in both the datastore option description and a matching `### DefangedMode` or `### DEFANGED_MODE` subsection under `## Options` in the module documentation. State the default, what execution it blocks, and the consequences of setting it to `false`. Generic descriptions such as `Run in defanged mode` are insufficient; RuboCop checks the option description, and reviewers must check the documentation and accuracy of the reason.
 - Explain nonobvious constants, salts, offsets, fixed names/paths, double encoding, hardcoding, and compatibility workarounds nearby; include sources when available.
 - A lone ACTION can usually be omitted.
 
@@ -232,12 +237,12 @@ When writing or modifying code in `lib/`:
 
 ### Quality
 - Write focused RSpec tests for library behavior changes (see the Testing section)
-- Follow [Better Specs](https://www.betterspecs.org/) conventions
 - Keep PRs focused — small fixes are easier to review
 - Any new hash cracking implementations require adding a test hash to `tools/dev/hash_cracker_validator.rb` and ensuring that passes without error
 
 ## Testing
 
+- Follow [Better Specs](https://www.betterspecs.org/) when creating or updating RSpec tests throughout Framework, including library, module, and acceptance specs. Every example must produce a meaningful, human-readable description. RSpec-generated descriptions are acceptable when they clearly describe the expected behavior; otherwise, provide an explicit description.
 - Tests live in `spec/` mirroring the `lib/` structure
 - Run a single spec file: `bundle exec rspec spec/path/to/spec.rb`
 - Run a single example by line: `bundle exec rspec spec/path/to/spec.rb:42`
@@ -344,6 +349,7 @@ For an existing module with check, adding `prepend Msf::Exploit::Remote::AutoChe
 - Ground each finding in a concrete trigger, affected code, and observable consequence. Distinguish verified behavior from inference; do not flag unrelated pre-existing issues or speculative style preferences.
 - Request missing setup/reproduction details when needed: OS and exact target versions, required configuration, lab authentication, and steps showing the original failure for reproducible bug fixes.
 - Request missing concrete verification commands/actions, expected observable outcomes, actual results/evidence, or applicable untested limits. For module behavior changes, look for supported check output and run/exploit output. Empty template text, placeholder tasks, generic "tested/works" claims, and generated bot summaries do not establish validation. Explain exactly what is missing and why it matters; do not invent results.
+- PR verification checkboxes track reviewer completion: authors leave the steps unchecked, and reviewers check off only steps they have performed. Unchecked verification steps are expected; assess the author's testing through separately supplied results/evidence.
 - Accept information already supplied through links or discussion. Do not flag missing headings, checkbox formatting, or unchecked boxes alone. If required linked evidence is inaccessible, explain that limitation instead of claiming the information is absent. Consolidate related PR-information gaps into one actionable request and avoid duplicating existing feedback.
 - Keep requests proportional to the change: inspection or preview can validate typo/comment/docs changes. Do not demand a runtime lab for these changes or automated tests for non-library changes; follow the Testing section for library behavior changes.
 
@@ -351,7 +357,7 @@ For an existing module with check, adding `prepend Msf::Exploit::Remote::AutoChe
 
 - Keep each PR to one module, bug fix, or cohesive change. Describe what/why, related issues, breaking impacts/migration, useful reviewer pointers, and deferred scope.
 - Include applicable setup/recreation steps, tested OS, exact target versions, configuration/lab authentication, and Docker/Vagrant details. Existing issue or module-doc links may supply setup instructions.
-- Supply reproducible verification steps/commands, expected observable outcomes, actual results (sanitized console output, screenshots, recording or CI links), and untested limits. Cover relevant success/failure cases; scale checks to typo/comment/docs changes. Do not invent results or human-only Scenarios.
+- In PR descriptions, write reproducible verification commands/actions and expected observable outcomes as unchecked Markdown task items (`- [ ]`). Leave them unchecked for reviewers to complete, even if you have already run the steps. Report your actual results (sanitized console output, screenshots, recording or CI links) and untested limits separately from the checklist. Cover relevant success/failure cases; scale checks to typo/comment/docs changes. Do not invent results or human-only Scenarios.
 - For new modules, show supported check output and successful execution/exploitation in a controlled lab. Specialized hardware or complex/licensed/multi-service/multi-version environments need sanitized pcap/video/recording evidence; explain unavailable targets. The project accepts demos at `msfdev@metasploit.com`; remove real IPs, credentials, and hostnames. Sending mail requires user authorization.
 - Disclose AI tools and their role when preparing a PR; write "None" if unused. Mark unfinished work draft/WIP. Missing descriptions, actionable verification, or evidence cause closure; generic "verify it works" steps are insufficient.
 - Check GitHub Actions after submission, inspect failed jobs, and resolve failures relevant to the change. Report actual checks/results and remaining limits.

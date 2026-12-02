@@ -37,7 +37,7 @@ meter_type = client.platform
 #-------------------------------------------------------------------------------
 def usage
   print_line "Meterpreter Script for capturing packets in to a PCAP file"
-  print_line "on a target host given a interface ID."
+  print_line "on a target host given an interface ID."
   print_line(@exec_opts.usage)
   raise Rex::Script::Completed
 end

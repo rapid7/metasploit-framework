@@ -15,7 +15,7 @@ module Msf
         end
 
         #
-        # Returns a array of hashes of the .pgpass file
+        # Returns an array of hashes of the .pgpass file
         # @param location [String] where the file is located. defaults to /root/.pgpass
         # @return [Array] array of hashes of the file contents, nil on error
         #

@@ -35,6 +35,7 @@ require:
   - ./lib/rubocop/cop/lint/module_default_payload.rb
   - ./lib/rubocop/cop/lint/module_duplicate_option.rb
   - ./lib/rubocop/cop/lint/module_http_fingerprint.rb
+  - ./lib/rubocop/cop/lint/module_defanged_mode_description.rb
 
 Lint/CheckCodeMissingReason:
   Enabled: true
@@ -239,11 +240,15 @@ Lint/DeprecatedGemVersion:
     - 'metasploit-framework.gemspec'
 
 Metrics/ModuleLength:
-  Description: 'Most Metasploit modules are quite large. This is ok.'
+  Description: >-
+    Appropriate length depends on a Ruby module definition's responsibilities.
+    Review separation of concerns using AGENTS.md and CONTRIBUTING.md.
   Enabled: false
 
 Metrics/ClassLength:
-  Description: 'Most Metasploit classes are quite large. This is ok.'
+  Description: >-
+    Appropriate length depends on a Ruby class's responsibilities.
+    Review separation of concerns using AGENTS.md and CONTRIBUTING.md.
   Enabled: false
 
 Style/ClassAndModuleChildren:
@@ -765,5 +770,14 @@ Lint/ModuleHttpFingerprint:
     Use a check method with AutoCheck instead.
   Enabled: true
   Severity: info
+  Include:
+    - 'modules/**/*'
+
+Lint/ModuleDefangedModeDescription:
+  Description: >-
+    Explain the module-specific risk prevented by DefangedMode in its datastore
+    option description. Document the same reason in the module documentation.
+  Enabled: true
+  Severity: warning
   Include:
     - 'modules/**/*'

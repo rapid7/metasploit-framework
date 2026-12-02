@@ -1680,6 +1680,79 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_admin/http/atlassian_data_center_cve_2026_21589": {
+    "name": "Atlassian Data Center CVE-2026-21589 Arbitrary File Read and Crowd Privilege Escalation",
+    "fullname": "auxiliary/admin/http/atlassian_data_center_cve_2026_21589",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-10-05",
+    "type": "auxiliary",
+    "author": [
+      "Piotr Bazydlo ( <Piotr Bazydlo (@chudyPB)>",
+      "Sonny",
+      "Yordan Ganchev",
+      "Christophe De La Fuente"
+    ],
+    "description": "This module exploits an unauthenticated path traversal in the web resource\n          component used by Jira, Confluence, and Bitbucket Data Center. The check\n          safely reads a protected application file to confirm CVE-2026-21589.\n\n          Jira Software fixes are 9.12.40, 10.3.26, and 11.3.12. Jira Service\n          Management fixes are 5.12.40, 10.3.26, and 11.3.12. Confluence fixes\n          are 9.2.26 and 10.2.19. Bitbucket fixes are 9.4.26, 10.2.8, and 10.5.1.\n\n          The default action reads an operator-selected file within the application\n          root. Jira and Confluence can also use disclosed Crowd settings to create\n          or select a user and add target access and administrator memberships.\n          Crowd must be reachable from Metasploit. The Crowd application must allow\n          user creation, membership changes, and optional group creation.",
+    "references": [
+      "CVE-2026-21589",
+      "URL-https://confluence.atlassian.com/security/cve-2026-21589-arbitrary-file-access-vulnerability-impacts-multiple-products-1870495748.html",
+      "URL-https://labs.watchtowr.com/you-wont-hear-about-these-even-in-myths-atlassian-jira-confluence-and-more-pre-auth-arbitrary-file-read-cve-2026-21589/",
+      "URL-https://github.com/watchtowrlabs/watchTowr-vs-Atlassian-CVE-2026-21589"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 80,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-11-19 15:14:47 +0000",
+    "path": "/modules/auxiliary/admin/http/atlassian_data_center_cve_2026_21589.rb",
+    "is_install_path": true,
+    "ref_name": "admin/http/atlassian_data_center_cve_2026_21589",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "config-changes"
+      ],
+      "Reliability": []
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": [
+      {
+        "name": "CREATE_USER",
+        "description": "Create a new Crowd user and grant target administrator membership"
+      },
+      {
+        "name": "MODIFY_PRIVILEGES",
+        "description": "Grant an existing Crowd user target administrator membership"
+      },
+      {
+        "name": "READ_FILE",
+        "description": "Read a file from the Atlassian application root"
+      }
+    ]
+  },
   "auxiliary_admin/http/axigen_file_access": {
     "name": "Axigen Arbitrary File Read and Delete",
     "fullname": "auxiliary/admin/http/axigen_file_access",
@@ -2269,7 +2342,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-10-26 14:53:18 +0000",
     "path": "/modules/auxiliary/admin/http/dlink_dir_645_password_extractor.rb",
     "is_install_path": true,
     "ref_name": "admin/http/dlink_dir_645_password_extractor",
@@ -4153,6 +4226,82 @@
       {
         "name": "Read",
         "description": "Read arbitrary file"
+      }
+    ]
+  },
+  "auxiliary_admin/http/nacos_auth_bypass": {
+    "name": "Nacos Authentication Bypass User Management",
+    "fullname": "auxiliary/admin/http/nacos_auth_bypass",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "K3ysTr0K3R"
+    ],
+    "description": "This module exploits an authentication bypass vulnerability in Alibaba Nacos\n          versions prior to 1.4.1. By using the special User-Agent header 'Nacos-Server',\n          an attacker can bypass authentication and perform administrative actions such\n          as listing, creating, deleting, and updating user passwords.",
+    "references": [
+      "CVE-2021-29441",
+      "URL-https://github.com/alibaba/nacos/issues/4562",
+      "URL-https://github.com/ARPSyndicate/cvemon/blob/master/CVE-2021-29441",
+      "URL-https://github.com/K3ysTr0K3R/CVE-2021-29441"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 8848,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-09-02 14:07:48 +0000",
+    "path": "/modules/auxiliary/admin/http/nacos_auth_bypass.rb",
+    "is_install_path": true,
+    "ref_name": "admin/http/nacos_auth_bypass",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [],
+      "SideEffects": [
+        "ioc-in-logs",
+        "config-changes",
+        "artifacts-on-disk",
+        "account-lockouts"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": [
+      {
+        "name": "CREATE_USER",
+        "description": "Create a new user"
+      },
+      {
+        "name": "DELETE_USER",
+        "description": "Delete a user"
+      },
+      {
+        "name": "LIST_USERS",
+        "description": "List existing users"
+      },
+      {
+        "name": "UPDATE_PASSWORD",
+        "description": "Update a user's password"
       }
     ]
   },
@@ -6795,6 +6944,65 @@
         "config-changes"
       ],
       "Reliability": []
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
+  "auxiliary_admin/http/zimbra_email_impersonation": {
+    "name": "Zimbra SaveDraftRequest Email Impersonation",
+    "fullname": "auxiliary/admin/http/zimbra_email_impersonation",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-08-13",
+    "type": "auxiliary",
+    "author": [
+      "Ayoub Nabil Boubagrat",
+      "Crypto-Cat"
+    ],
+    "description": "CVE-2026-73571 is an authorization failure in Zimbra Collaboration's\n          delegated SaveDraftRequest path. An ordinary authenticated user can\n          select another mailbox on the same mailbox server in the From element and cause Zimbra to\n          send the message under that account's owner context. The legitimate\n          MTA path also saves the message in the selected account's Sent folder.\n\n          The vulnerability requires no delegation grant or privileged account.\n          It is known to affect Zimbra 10.1.16, was absent in the original\n          10.1.0 release, and is fixed in 10.1.17. The exact introduced release\n          is unknown.\n\n          When the recipient is the authenticated attacker, or recipient\n          credentials are supplied, the module independently polls that Inbox\n          and verifies the resulting From address. Without that verification,\n          an accepted SOAP response remains unverified on every version.",
+    "references": [
+      "CVE-2026-73571",
+      "URL-https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories",
+      "URL-https://www.rapid7.com/blog/post/ve-breaking-zimbra-identity-boundaries-part-1/",
+      "URL-https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-73571.md"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 443,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-11-11 12:24:10 +0000",
+    "path": "/modules/auxiliary/admin/http/zimbra_email_impersonation.rb",
+    "is_install_path": true,
+    "ref_name": "admin/http/zimbra_email_impersonation",
+    "check": true,
+    "post_auth": true,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk",
+        "account-lockouts"
+      ]
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -12788,7 +12996,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-15 11:57:01 +0000",
+    "mod_time": "2026-11-09 16:25:15 +0000",
     "path": "/modules/auxiliary/admin/wemo/crockpot.rb",
     "is_install_path": true,
     "ref_name": "admin/wemo/crockpot",
@@ -25257,7 +25465,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-05-19 12:26:56 +0000",
+    "mod_time": "2026-11-12 13:15:03 +0000",
     "path": "/modules/auxiliary/gather/kerberoast.rb",
     "is_install_path": true,
     "ref_name": "gather/kerberoast",
@@ -26227,7 +26435,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-15 11:57:01 +0000",
+    "mod_time": "2026-11-09 16:25:15 +0000",
     "path": "/modules/auxiliary/gather/microweber_lfi.rb",
     "is_install_path": true,
     "ref_name": "gather/microweber_lfi",
@@ -27746,7 +27954,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-05-12 05:14:21 +0000",
+    "mod_time": "2026-11-09 16:25:15 +0000",
     "path": "/modules/auxiliary/gather/qconvergeconsole_traversal.rb",
     "is_install_path": true,
     "ref_name": "gather/qconvergeconsole_traversal",
@@ -28869,7 +29077,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-15 11:57:01 +0000",
+    "mod_time": "2026-11-12 10:32:07 +0000",
     "path": "/modules/auxiliary/gather/solarwinds_webhelpdesk_backdoor.rb",
     "is_install_path": true,
     "ref_name": "gather/solarwinds_webhelpdesk_backdoor",
@@ -29024,7 +29232,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-22 11:52:36 +0000",
+    "mod_time": "2026-11-23 22:54:41 +0000",
     "path": "/modules/auxiliary/gather/suite_crm_export_sqli.rb",
     "is_install_path": true,
     "ref_name": "gather/suite_crm_export_sqli",
@@ -30039,6 +30247,63 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_gather/wp_welcart_fileread_cve_2022_4140": {
+    "name": "WordPress Welcart e-Commerce Arbitrary File Read (CVE-2022-4140)",
+    "fullname": "auxiliary/gather/wp_welcart_fileread_cve_2022_4140",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2022-12-05",
+    "type": "auxiliary",
+    "author": [
+      "Takeshi Suzuki",
+      "sinn3r <sinn3r@metasploit.com>",
+      "Balachandar Gowrisankar"
+    ],
+    "description": "This module exploits an arbitrary file read vulnerability in Wordpress's Welcart e-Commerce plugin versions prior to 2.8.5.\n          The plugin's content-log.php file does not validate user input before using it to output the content of logfiles.\n          This allows unauthenticated attackers to access the vulnerable endpoint directly and read arbitrary files on the server.",
+    "references": [
+      "CVE-2022-4140"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 80,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-10-14 13:43:47 +0000",
+    "path": "/modules/auxiliary/gather/wp_welcart_fileread_cve_2022_4140.rb",
+    "is_install_path": true,
+    "ref_name": "gather/wp_welcart_fileread_cve_2022_4140",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
   "auxiliary_gather/x11_keyboard_spy": {
     "name": "X11 Keylogger",
     "fullname": "auxiliary/gather/x11_keyboard_spy",
@@ -30335,6 +30600,69 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_gather/zimbra_ews_mailbox_access": {
+    "name": "Zimbra EWS Cross-Mailbox FindItem Authorization Bypass",
+    "fullname": "auxiliary/gather/zimbra_ews_mailbox_access",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "Crypto-Cat"
+    ],
+    "description": "Zimbra Collaboration Network Edition's Exchange Web Services extension accepts\n          composite folder identifiers containing an account UUID. In affected versions,\n          FindItem constructs its authorization context from the mailbox selected by that\n          UUID instead of the account that authenticated. This permits an EWS-enabled user\n          to read another account's messages, MIME content, and attachments without a share\n          or delegation grant.\n\n          This module resolves the victim UUID through authenticated Zimbra SOAP, verifies\n          that EWS works for the attacker's own mailbox, and then exercises the vulnerable\n          FindItem path. LIST stores selected folder metadata as CSV loot. READ finds a\n          selected item within that folder and stores its complete MIME message as loot.\n\n          Zimbra 10.1.0 through 10.1.19 are affected. Zimbra 10.1.20 fixes the issue.",
+    "references": [
+      "CVE-2026-10631",
+      "URL-https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 443,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-11-11 14:12:29 +0000",
+    "path": "/modules/auxiliary/gather/zimbra_ews_mailbox_access.rb",
+    "is_install_path": true,
+    "ref_name": "gather/zimbra_ews_mailbox_access",
+    "check": true,
+    "post_auth": true,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [],
+      "SideEffects": [
+        "ioc-in-logs"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": [
+      {
+        "name": "LIST",
+        "description": "List items in a victim mailbox folder"
+      },
+      {
+        "name": "READ",
+        "description": "Save a victim message and its attachments as complete MIME"
+      }
+    ]
+  },
   "auxiliary_gather/zookeeper_info_disclosure": {
     "name": "Apache ZooKeeper Information Disclosure",
     "fullname": "auxiliary/gather/zookeeper_info_disclosure",
@@ -30526,7 +30854,7 @@
     ],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-23 00:26:22 +0000",
+    "mod_time": "2026-11-05 18:27:09 +0000",
     "path": "/modules/auxiliary/scanner/acpp/login.rb",
     "is_install_path": true,
     "ref_name": "scanner/acpp/login",
@@ -30567,7 +30895,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-23 00:47:48 +0000",
+    "mod_time": "2026-11-05 18:27:09 +0000",
     "path": "/modules/auxiliary/scanner/afp/afp_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/afp/afp_login",
@@ -30901,7 +31229,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-24 14:23:30 +0000",
+    "mod_time": "2026-11-05 18:27:09 +0000",
     "path": "/modules/auxiliary/scanner/db2/db2_auth.rb",
     "is_install_path": true,
     "ref_name": "scanner/db2/db2_auth",
@@ -32941,6 +33269,62 @@
       "SideEffects": [
         "unknown-side-effects"
       ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
+  "auxiliary_scanner/http/apache_mod_http2_cve_2026_119618": {
+    "name": "Apache HTTP Server mod_http2 CVE-2026-119618 Version Scanner",
+    "fullname": "auxiliary/scanner/http/apache_mod_http2_cve_2026_119618",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-11-11",
+    "type": "auxiliary",
+    "author": [
+      "Mayur Agnihotri (StraightArc)"
+    ],
+    "description": "Detection-only scanner for CVE-2026-119618, a race condition in Apache\n          httpd mod_http2 (versions 2.4.55 through 2.4.70) that leads to\n          unauthenticated remote code execution on servers with HTTP/2 enabled\n          (fixed in 2.4.71). This module reads the Server banner, checks whether the\n          reported Apache version falls in the affected range, and reports whether\n          HTTP/2 is advertised. It performs NO exploitation and sends only a benign\n          GET request.\n\n          Caveat: Linux distributions backport the fix WITHOUT changing the version\n          string, so a banner in range is a LEAD TO VERIFY, not proof of exposure.\n          mod_http2 can also be enabled without advertising h2 on a plaintext\n          response; confirm HTTP/2 on TLS via ALPN.",
+    "references": [
+      "CVE-2026-119618",
+      "URL-https://httpd.apache.org/security/vulnerabilities_24.html",
+      "URL-https://access.redhat.com/security/vulnerabilities/RHSB-2026-017",
+      "URL-https://nvd.nist.gov/vuln/detail/CVE-2026-119618"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 80,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-11-24 18:15:17 +0000",
+    "path": "/modules/auxiliary/scanner/http/apache_mod_http2_cve_2026_119618.rb",
+    "is_install_path": true,
+    "ref_name": "scanner/http/apache_mod_http2_cve_2026_119618",
+    "check": false,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -35441,7 +35825,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-10-29 12:06:55 +0000",
     "path": "/modules/auxiliary/scanner/http/coldfusion_locale_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/coldfusion_locale_traversal",
@@ -40504,7 +40888,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-11-20 05:31:23 +0000",
     "path": "/modules/auxiliary/scanner/http/joomla_bruteforce_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/joomla_bruteforce_login",
@@ -40787,7 +41171,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2024-05-03 10:45:37 +0000",
+    "mod_time": "2026-11-23 22:09:26 +0000",
     "path": "/modules/auxiliary/scanner/http/jupyter_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/jupyter_login",
@@ -41060,7 +41444,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-06-19 07:54:56 +0000",
+    "mod_time": "2026-11-17 11:13:52 +0000",
     "path": "/modules/auxiliary/scanner/http/litellm_proxy_sqli.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/litellm_proxy_sqli",
@@ -43314,6 +43698,59 @@
       "SideEffects": [
         "unknown-side-effects"
       ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
+  "auxiliary_scanner/http/plex_media_server_file_read": {
+    "name": "Plex Media Server Metadata File Request Arbitrary File Read",
+    "fullname": "auxiliary/scanner/http/plex_media_server_file_read",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-09-01",
+    "type": "auxiliary",
+    "author": [
+      "h00die"
+    ],
+    "description": "Plex Media Server versions up to and including 1.43.3.10861 expose\n          GET /library/metadata/<ratingKey>/file?url=<media-reference>. The handler\n          resolves the caller-supplied media reference without validating its scheme or\n          confining the resolved path to the item's metadata bundle directory. Supplying\n          a file:// URL with an absolute path makes the server stream back any file\n          readable by the PMS service account (often root on NAS/Docker installs).\n\n          Fixed in 1.43.3.10896, which rejects references that are unsupported or that\n          \"escape the bundle directory\".\n\n          No authentication is required when the source IP is treated as an allowed\n          network (default on unclaimed servers and common LAN configurations); an\n          X-Plex-Token belonging to any user with library visibility works otherwise.",
+    "references": [
+      "URL-https://forums.plex.tv/t/important-security-update-for-plex-media-server-v1-43-2-and-earlier/942319"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 32400,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-10-15 06:42:48 +0000",
+    "path": "/modules/auxiliary/scanner/http/plex_media_server_file_read.rb",
+    "is_install_path": true,
+    "ref_name": "scanner/http/plex_media_server_file_read",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -49708,7 +50145,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-11-23 00:36:21 +0000",
+    "mod_time": "2026-11-09 16:25:15 +0000",
     "path": "/modules/auxiliary/scanner/http/xorcom_completepbx_diagnostics_file_read.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/xorcom_completepbx_diagnostics_file_read",
@@ -49948,7 +50385,7 @@
       "Basim Alabdullah",
       "Dhiraj Mishra"
     ],
-    "description": "This module exploits a authenticated directory traversal vulnerability in Zen Load\n          Balancer `v3.10.1`. The flaw exists in 'index.cgi' not properly handling 'filelog='\n          parameter which allows a malicious actor to load arbitrary file path.",
+    "description": "This module exploits an authenticated directory traversal vulnerability in Zen Load\n          Balancer `v3.10.1`. The flaw exists in 'index.cgi' not properly handling 'filelog='\n          parameter which allows a malicious actor to load arbitrary file path.",
     "references": [
       "CVE-2020-11491",
       "EDB-48308"
@@ -49972,7 +50409,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/auxiliary/scanner/http/zenload_balancer_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/zenload_balancer_traversal",
@@ -50098,6 +50535,62 @@
       ],
       "SideEffects": [
         "unknown-side-effects"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
+  "auxiliary_scanner/http/zimbra_graphql_brute": {
+    "name": "Zimbra GraphQL Authentication Rate Limit Bypass",
+    "fullname": "auxiliary/scanner/http/zimbra_graphql_brute",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "Crypto-Cat"
+    ],
+    "description": "Zimbra Collaboration Network Edition exposes an unauthenticated GraphQL\n          authenticate mutation. Failed GraphQL authentication does not update the\n          source-IP failure counter enforced for SOAP authentication. GraphQL aliases\n          also permit many password candidates to be submitted in one HTTP request.\n\n          This module uses the standard Metasploit credential options and sends the\n          resulting username and password pairs through batches of aliased authenticate\n          mutations. A successful password is stored as a credential, but the returned\n          authentication token is not displayed or stored. An enabled per-account\n          lockout policy can still lock local target accounts.\n\n          Zimbra 10.1.0 through 10.1.21 are known to be affected. No fixed release has\n          been published.",
+    "references": [
+      "CVE-2026-93637",
+      "URL-https://www.rapid7.com/blog/post/ve-breaking-zimbra-identity-boundaries-part-1/",
+      "URL-https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93637.md"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 443,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-11-13 11:27:13 +0000",
+    "path": "/modules/auxiliary/scanner/http/zimbra_graphql_brute.rb",
+    "is_install_path": true,
+    "ref_name": "scanner/http/zimbra_graphql_brute",
+    "check": true,
+    "post_auth": true,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "service-resource-loss"
+      ],
+      "Reliability": [],
+      "SideEffects": [
+        "account-lockouts",
+        "ioc-in-logs"
       ]
     },
     "session_types": false,
@@ -51421,7 +51914,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-11-07 10:02:56 +0000",
     "path": "/modules/auxiliary/scanner/misc/oki_scanner.rb",
     "is_install_path": true,
     "ref_name": "scanner/misc/oki_scanner",
@@ -51597,7 +52090,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-11-05 18:39:03 +0000",
     "path": "/modules/auxiliary/scanner/misc/sercomm_backdoor_scanner.rb",
     "is_install_path": true,
     "ref_name": "scanner/misc/sercomm_backdoor_scanner",
@@ -55462,7 +55955,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-10-29 10:06:54 +0000",
     "path": "/modules/auxiliary/scanner/rservices/rlogin_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/rservices/rlogin_login",
@@ -55495,7 +55988,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-11-20 18:10:05 +0000",
     "path": "/modules/auxiliary/scanner/rservices/rsh_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/rservices/rsh_login",
@@ -56534,7 +57027,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/auxiliary/scanner/sap/sap_router_portscanner.rb",
     "is_install_path": true,
     "ref_name": "scanner/sap/sap_router_portscanner",
@@ -57940,7 +58433,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-17 11:11:50 +0000",
+    "mod_time": "2026-11-05 18:39:03 +0000",
     "path": "/modules/auxiliary/scanner/scada/modbusdetect.rb",
     "is_install_path": true,
     "ref_name": "scanner/scada/modbusdetect",
@@ -60883,7 +61376,7 @@
       "telnet"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-11-05 18:27:09 +0000",
     "path": "/modules/auxiliary/scanner/telnet/brocade_enable_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/telnet/brocade_enable_login",
@@ -61501,7 +61994,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-11-05 18:39:03 +0000",
     "path": "/modules/auxiliary/scanner/varnish/varnish_cli_file_read.rb",
     "is_install_path": true,
     "ref_name": "scanner/varnish/varnish_cli_file_read",
@@ -62200,7 +62693,7 @@
     ],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-09-22 19:52:39 +0000",
+    "mod_time": "2026-10-29 10:00:38 +0000",
     "path": "/modules/auxiliary/scanner/vnc/vnc_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/vnc/vnc_login",
@@ -66975,7 +67468,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-03 00:09:57 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/auxiliary/vsploit/pii/web_pii.rb",
     "is_install_path": true,
     "ref_name": "vsploit/pii/web_pii",
@@ -73711,6 +74204,66 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_linux/http/beyondtrust_rs_mrs_file_upload": {
+    "name": "BeyondTrust Remote Support MRS Origin Validation File Upload",
+    "fullname": "exploit/linux/http/beyondtrust_rs_mrs_file_upload",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-10-15",
+    "type": "exploit",
+    "author": [
+      "jheysel"
+    ],
+    "description": "An anonymous attacker can forge the MRS local router alias and invoke the\n          appliance-side thin worker's native file-transfer service. This module\n          uploads a PHP payload into the site's public directory and requests its\n          extensionless URL. PHP and Unix command payloads execute as the site user.\n          Tested on Remote Support 24.1.2; other affected releases and fixed builds\n          have not been established. Public issue-menu sessions and thin chat are required.",
+    "references": [
+      "URL-https://docs.beyondtrust.com/rs/docs/va-install",
+      "URL-https://www.rapid7.com/blog/post/ra-rapid7-analysis-unauthenticated-file-upload-to-rce-in-beyondtrust-remote-support-cve-2026-102764/",
+      "CVE-2026-102764"
+    ],
+    "platform": "PHP,Unix",
+    "arch": "php, cmd",
+    "rport": 443,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "PHP",
+      "Unix Command"
+    ],
+    "mod_time": "2026-11-17 09:40:11 +0000",
+    "path": "/modules/exploits/linux/http/beyondtrust_rs_mrs_file_upload.rb",
+    "is_install_path": true,
+    "ref_name": "linux/http/beyondtrust_rs_mrs_file_upload",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "artifacts-on-disk",
+        "ioc-in-logs"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": true
+  },
   "exploit_linux/http/bitbucket_git_cmd_injection": {
     "name": "Bitbucket Git Command Injection",
     "fullname": "exploit/linux/http/bitbucket_git_cmd_injection",
@@ -73969,7 +74522,7 @@
     "author": [
       "h00die-gr3y <h00die.gr3y@gmail.com>"
     ],
-    "description": "Centreon is a platform designed to monitor your cloud and on-premises infrastructure.\n          This module exploits an command injection vulnerability using the `broker engine reload` setting\n          on the poller configuration page of the Centreon web application. Injecting a malcious payload\n          at the `broker engine reload` parameter and restarting the poller triggers this vulnerability.\n          You need have admin access at the Centreon Web application in order to execute this RCE.\n          This issue affects all Centreon editions >= `19.10.0` and it is fixed in Centreon Web versions\n          `24.10.13`, `24.04.18` and `23.10.28`.",
+    "description": "Centreon is a platform designed to monitor your cloud and on-premises infrastructure.\n          This module exploits a command injection vulnerability using the `broker engine reload` setting\n          on the poller configuration page of the Centreon web application. Injecting a malcious payload\n          at the `broker engine reload` parameter and restarting the poller triggers this vulnerability.\n          You need have admin access at the Centreon Web application in order to execute this RCE.\n          This issue affects all Centreon editions >= `19.10.0` and it is fixed in Centreon Web versions\n          `24.10.13`, `24.04.18` and `23.10.28`.",
     "references": [
       "CVE-2025-5946",
       "URL-https://thewatch.centreon.com/latest-security-bulletins-64/cve-2025-5946-centreon-web-all-versions-high-severity-5104",
@@ -73996,7 +74549,7 @@
     "targets": [
       "Unix/Linux Command"
     ],
-    "mod_time": "2026-07-29 21:22:27 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/centreon_auth_rce_cve_2025_5946.rb",
     "is_install_path": true,
     "ref_name": "linux/http/centreon_auth_rce_cve_2025_5946",
@@ -74365,6 +74918,67 @@
     },
     "session_types": false,
     "needs_cleanup": true
+  },
+  "exploit_linux/http/changedetection_rce_cve_2024_32651": {
+    "name": "changedetection.io Notification Jinja2 SSTI RCE",
+    "fullname": "exploit/linux/http/changedetection_rce_cve_2024_32651",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2024-05-08",
+    "type": "exploit",
+    "author": [
+      "Taylor \"Goblin\" Cox",
+      "Edoardo Ottavianelli",
+      "Zach Crosman"
+    ],
+    "description": "This module exploits Remote Code Execution (RCE) vulnerability (CVE-2024-32651) in changedetection.io which is a service for detecting and monitoring changes in web pages. Versions prior to 0.45.21 are vulnerable.\n\n          The vulnerability occurs when the application renders user-controlled notification fields (title and body) using a non-sandboxed Jinja2 environment. The default configuration does not require login credentials, so an unauthenticated attacker is able to create a watch and send a test notification containing a command-injected template. This allows the attacker to execute a payload as the user running the service.",
+    "references": [
+      "CVE-2024-32651",
+      "GHSA-4r7v-whpg-8rx3",
+      "URL-https://github.com/zcrosman/cve-2024-32651"
+    ],
+    "platform": "Unix",
+    "arch": "cmd",
+    "rport": 5000,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Unix Command"
+    ],
+    "mod_time": "2026-10-13 17:41:55 +0000",
+    "path": "/modules/exploits/linux/http/changedetection_rce_cve_2024_32651.rb",
+    "is_install_path": true,
+    "ref_name": "linux/http/changedetection_rce_cve_2024_32651",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "config-changes"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
   },
   "exploit_linux/http/chaos_rat_xss_to_rce": {
     "name": "Chaos RAT XSS to RCE",
@@ -81709,7 +82323,7 @@
       "Zach Hanley",
       "jheysel-r7"
     ],
-    "description": "A unauthenticated Remote Code Execution vulnerability exists in the embedded webserver in certain Lexmark devices through 2023-02-19.\n          The vulnerability is only exposed if, when setting up the printer or device, the user selects \"Set up Later\" when asked\n          if they would like to add an Admin user. If no Admin user is created the endpoint `/cgi-bin/fax_change_faxtrace_settings`\n          is accessible without authentication. The endpoint allows the user to configure a number of different fax settings.\n\n          A number of the configurable parameters on the page (ex. `FT_Custom_lbtrace`) fail to be sanitized properly before being\n          used in an bash eval statement: `eval \"$cmd\" > /dev/null`, allowing for an unauthenticated user to run arbitrary commands.",
+    "description": "A unauthenticated Remote Code Execution vulnerability exists in the embedded webserver in certain Lexmark devices through 2023-02-19.\n          The vulnerability is only exposed if, when setting up the printer or device, the user selects \"Set up Later\" when asked\n          if they would like to add an Admin user. If no Admin user is created the endpoint `/cgi-bin/fax_change_faxtrace_settings`\n          is accessible without authentication. The endpoint allows the user to configure a number of different fax settings.\n\n          A number of the configurable parameters on the page (ex. `FT_Custom_lbtrace`) fail to be sanitized properly before being\n          used in a bash eval statement: `eval \"$cmd\" > /dev/null`, allowing for an unauthenticated user to run arbitrary commands.",
     "references": [
       "URL-https://github.com/horizon3ai/CVE-2023-26067",
       "URL-https://publications.lexmark.com/publications/security-alerts/CVE-2023-26068.pdf",
@@ -81737,7 +82351,7 @@
     "targets": [
       "Unix (In-Memory)"
     ],
-    "mod_time": "2025-12-17 16:12:31 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/lexmark_faxtrace_settings.rb",
     "is_install_path": true,
     "ref_name": "linux/http/lexmark_faxtrace_settings",
@@ -83047,7 +83661,7 @@
     "author": [
       "Mehmet Ince <mehmet@mehmetince.net>"
     ],
-    "description": "This module exploits a SQL injection and command injection vulnerability in MicroFocus Secure Messaging Gateway.\n          An unauthenticated user can execute a terminal command under the context of the web user.\n\n          One of the user supplied parameters of API endpoint is used by the application without input validation and/or parameter binding,\n          which leads to SQL injection vulnerability. Successfully exploiting this vulnerability gives a ability to add new user onto system.\n          manage_domains_dkim_keygen_request.php endpoint is responsible for executing an operation system command. It's not possible\n          to access this endpoint without having a valid session.\n\n          Combining these vulnerabilities gives the opportunity execute operation system commands under the context\n          of the web user.",
+    "description": "This module exploits a SQL injection and command injection vulnerability in MicroFocus Secure Messaging Gateway.\n          An unauthenticated user can execute a terminal command under the context of the web user.\n\n          One of the user supplied parameters of API endpoint is used by the application without input validation and/or parameter binding,\n          which leads to SQL injection vulnerability. Successfully exploiting this vulnerability gives an ability to add new user onto system.\n          manage_domains_dkim_keygen_request.php endpoint is responsible for executing an operation system command. It's not possible\n          to access this endpoint without having a valid session.\n\n          Combining these vulnerabilities gives the opportunity execute operation system commands under the context\n          of the web user.",
     "references": [
       "URL-https://pentest.blog/unexpected-journey-6-all-ways-lead-to-rome-remote-code-execution-on-microfocus-secure-messaging-gateway/",
       "CVE-2018-12464",
@@ -83076,7 +83690,7 @@
     "targets": [
       "Automatic"
     ],
-    "mod_time": "2026-04-22 11:54:55 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/microfocus_secure_messaging_gateway.rb",
     "is_install_path": true,
     "ref_name": "linux/http/microfocus_secure_messaging_gateway",
@@ -83392,7 +84006,7 @@
     "targets": [
       "Unix Command"
     ],
-    "mod_time": "2026-06-02 10:32:30 +0000",
+    "mod_time": "2026-11-28 09:27:00 +0000",
     "path": "/modules/exploits/linux/http/motioneye_auth_rce_cve_2025_60787.rb",
     "is_install_path": true,
     "ref_name": "linux/http/motioneye_auth_rce_cve_2025_60787",
@@ -85974,7 +86588,7 @@
       "h00die-gr3y <h00die.gr3y@gmail.com>",
       "Askar mhaskar"
     ],
-    "description": "Pandora FMS is a monitoring solution that provides full observability for your organization's\n          technology. This module exploits an command injection vulnerability in the LDAP authentication\n          mechanism of Pandora FMS.\n          You need have admin access at the Pandora FMS Web application in order to execute this RCE.\n          This access can be achieved leveraging a default password vulnerability in Pandora FMS that\n          allows an attacker to access the Pandora FMS MySQL database, create a new admin user and gain\n          administrative access to the Pandora FMS Web application. This attack can be remotely executed\n          over the WAN as long as the MySQL services are exposed to the outside world.\n          This issue affects Community, Free and Enterprise editions: from v7.0NG.718 through <= v7.0NG.777.4",
+    "description": "Pandora FMS is a monitoring solution that provides full observability for your organization's\n          technology. This module exploits a command injection vulnerability in the LDAP authentication\n          mechanism of Pandora FMS.\n          You need have admin access at the Pandora FMS Web application in order to execute this RCE.\n          This access can be achieved leveraging a default password vulnerability in Pandora FMS that\n          allows an attacker to access the Pandora FMS MySQL database, create a new admin user and gain\n          administrative access to the Pandora FMS Web application. This attack can be remotely executed\n          over the WAN as long as the MySQL services are exposed to the outside world.\n          This issue affects Community, Free and Enterprise editions: from v7.0NG.718 through <= v7.0NG.777.4",
     "references": [
       "CVE-2024-11320",
       "URL-https://pandorafms.com/en/security/common-vulnerabilities-and-exposures/",
@@ -86002,7 +86616,7 @@
       "PHP Command",
       "Unix/Linux Command"
     ],
-    "mod_time": "2026-07-25 19:22:12 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/pandora_fms_auth_rce_cve_2024_11320.rb",
     "is_install_path": true,
     "ref_name": "linux/http/pandora_fms_auth_rce_cve_2024_11320",
@@ -86034,7 +86648,7 @@
     "author": [
       "h00die-gr3y <h00die.gr3y@gmail.com>"
     ],
-    "description": "Pandora FMS is a monitoring solution that provides full observability for your organization's\n          technology. This module exploits an command injection vulnerability in the `chromium-path` or\n          `phantomjs-bin` directory setting at the application settings page of Pandora FMS.\n          You need have admin access at the Pandora FMS Web application in order to execute this RCE.\n          This access can be achieved by knowing the admin credentials to access the web application or\n          leveraging a default password vulnerability in Pandora FMS that allows an attacker to access\n          the Pandora FMS MySQL database, create a new admin user and gain administrative access to the\n          Pandora FMS Web application. This attack can be remotely executed over the WAN as long as the\n          MySQL services are exposed to the outside world.\n          This issue affects Community, Free and Enterprise editions:\n          - chromium-path: from v7.0NG.768 through <= v7.0NG.780\n          - phantomjs-bin: from v7.0NG.724 through <= v7.0NG.767\n\n          Note: use target setting 2 \"Tiny Reverse Netcat Command\" for versions <= v7.0NG.738",
+    "description": "Pandora FMS is a monitoring solution that provides full observability for your organization's\n          technology. This module exploits a command injection vulnerability in the `chromium-path` or\n          `phantomjs-bin` directory setting at the application settings page of Pandora FMS.\n          You need have admin access at the Pandora FMS Web application in order to execute this RCE.\n          This access can be achieved by knowing the admin credentials to access the web application or\n          leveraging a default password vulnerability in Pandora FMS that allows an attacker to access\n          the Pandora FMS MySQL database, create a new admin user and gain administrative access to the\n          Pandora FMS Web application. This attack can be remotely executed over the WAN as long as the\n          MySQL services are exposed to the outside world.\n          This issue affects Community, Free and Enterprise editions:\n          - chromium-path: from v7.0NG.768 through <= v7.0NG.780\n          - phantomjs-bin: from v7.0NG.724 through <= v7.0NG.767\n\n          Note: use target setting 2 \"Tiny Reverse Netcat Command\" for versions <= v7.0NG.738",
     "references": [
       "CVE-2024-12971",
       "URL-https://pandorafms.com/en/security/common-vulnerabilities-and-exposures/",
@@ -86063,7 +86677,7 @@
       "Unix/Linux Command",
       "Tiny Reverse Netcat Command (use THIS for versions <= v738)"
     ],
-    "mod_time": "2026-07-25 19:22:12 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/pandora_fms_auth_rce_cve_2024_12971.rb",
     "is_install_path": true,
     "ref_name": "linux/http/pandora_fms_auth_rce_cve_2024_12971",
@@ -91941,7 +92555,7 @@
     "targets": [
       "Automatic"
     ],
-    "mod_time": "2024-09-05 08:49:32 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/linux/http/vestacp_exec.rb",
     "is_install_path": true,
     "ref_name": "linux/http/vestacp_exec",
@@ -93673,6 +94287,66 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_linux/http/zimbra_admin_deployzimlet_rce": {
+    "name": "Zimbra Administrator DeployZimlet Remote Code Execution",
+    "fullname": "exploit/linux/http/zimbra_admin_deployzimlet_rce",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-10-22",
+    "type": "exploit",
+    "author": [
+      "Crypto-Cat"
+    ],
+    "description": "This module uses the Zimbra administrator DeployZimlet SOAP operation\n          to install a server-extension package containing a Framework-generated\n          JSP payload. If server-side Zimlet JSP execution is enabled, requesting\n          that JSP provides a session as the zimbra service account.\n\n          Zimbra documents this feature and disables it by default. Valid\n          global-administrator credentials and access to the Zimbra administrator\n          service are required. Installations that disable Zimlet JSP execution or\n          serve deployed JSP files as static content are not exploitable through\n          this path.\n\n          The module uses random package and resource names. The JSP requires\n          a random access token and runs only once. Cleanup undeploys the\n          package and verifies that its registration and test resource are gone.",
+    "references": [
+      "URL-https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/ZIMBRA-ADMINRCE.md",
+      "URL-https://wiki.zimbra.com/wiki/Working_with_Zimlets",
+      "URL-https://wiki.zimbra.com/wiki/Zimlet_JSP"
+    ],
+    "platform": "Linux",
+    "arch": "java",
+    "rport": 443,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Java JSP"
+    ],
+    "mod_time": "2026-11-17 10:12:31 +0000",
+    "path": "/modules/exploits/linux/http/zimbra_admin_deployzimlet_rce.rb",
+    "is_install_path": true,
+    "ref_name": "linux/http/zimbra_admin_deployzimlet_rce",
+    "check": true,
+    "post_auth": true,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk",
+        "config-changes"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_linux/http/zimbra_cpio_cve_2022_41352": {
     "name": "TAR Path Traversal in Zimbra (CVE-2022-41352)",
     "fullname": "exploit/linux/http/zimbra_cpio_cve_2022_41352",
@@ -95078,7 +95752,7 @@
       "x86",
       "aarch64"
     ],
-    "mod_time": "2026-04-22 11:57:34 +0000",
+    "mod_time": "2026-11-10 12:48:41 +0000",
     "path": "/modules/exploits/linux/local/cve_2021_4034_pwnkit_lpe_pkexec.rb",
     "is_install_path": true,
     "ref_name": "linux/local/cve_2021_4034_pwnkit_lpe_pkexec",
@@ -103979,6 +104653,52 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_linux/ssh/openssh_musl_crypt_bypass": {
+    "name": "OpenSSH musl-libc crypt() Authentication Bypass",
+    "fullname": "exploit/linux/ssh/openssh_musl_crypt_bypass",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-11-05",
+    "type": "exploit",
+    "author": [
+      "Özgün Kültekin",
+      "Emanuele Cervelli"
+    ],
+    "description": "On musl-libc based systems (Alpine Linux, OpenWrt, Buildroot, etc.),\n          OpenSSH password authentication can be bypassed for accounts whose\n          /etc/shadow password field is \"*\" (locked).\n\n          musl's crypt() implementation returns \"*\" when given a password longer\n          than 256 bytes. sshd compares this return value directly against the\n          shadow field, which is also \"*\", so authentication succeeds.\n\n          The exploit requires two password attempts on the same SSH connection:\n          the first (any short password) primes sshd's internal fake-salt cache\n          with a real $5$/$6$ hash from another account on the system, and the\n          second (>256 byte) password triggers the musl crypt() bypass.\n\n          All five conditions must be true:\n          1. OpenSSH built against musl (not glibc)\n          2. sshd built without PAM, or UsePAM no (Alpine default)\n          3. PasswordAuthentication yes (OpenSSH default)\n          4. Target account has \"*\" in /etc/shadow password field\n          5. At least one other account has a real $5$ or $6$ hash\n\n          musl has returned \"*\" on overlength passwords since 2012. sshd started\n          borrowing other accounts' salts in 2016. The bug is exploitable on\n          OpenSSH as far back as 7.5p1 (musl 1.1.16, 2017).\n\n          Fixed in OpenSSH 10.6p2 (2026-11-05).",
+    "references": [
+      "CVE-2026-123158",
+      "URL-https://github.com/oz9un/sshole",
+      "URL-https://sshhole.com"
+    ],
+    "platform": "Unix",
+    "arch": "cmd",
+    "rport": 22,
+    "autofilter_ports": [],
+    "autofilter_services": [],
+    "targets": [
+      "Unix Command"
+    ],
+    "mod_time": "2026-11-23 20:10:40 +0000",
+    "path": "/modules/exploits/linux/ssh/openssh_musl_crypt_bypass.rb",
+    "is_install_path": true,
+    "ref_name": "linux/ssh/openssh_musl_crypt_bypass",
+    "check": true,
+    "post_auth": true,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_linux/ssh/quantum_dxi_known_privkey": {
     "name": "Quantum DXi V1000 SSH Private Key Exposure",
     "fullname": "exploit/linux/ssh/quantum_dxi_known_privkey",
@@ -108602,6 +109322,68 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_multi/http/adobe_aem_forms_debug_ognl_rce": {
+    "name": "Adobe Experience Manager Forms on JEE DevMode OGNL Injection RCE",
+    "fullname": "exploit/multi/http/adobe_aem_forms_debug_ognl_rce",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2025-08-05",
+    "type": "exploit",
+    "author": [
+      "dividesbyzer0"
+    ],
+    "description": "Adobe Experience Manager (AEM) Forms on JEE 6.5.23.0 and earlier ship the Apache\n          Struts development-mode debug servlet exposed and unauthenticated at\n          /adminui/debug (also /lc/adminui/debug). The servlet evaluates the attacker-supplied\n          OGNL expression in the `expression` request parameter and reflects the result,\n          allowing an unauthenticated attacker to evaluate arbitrary OGNL and execute operating\n          system commands (CVE-2025-54253, CVSS 10.0, actively exploited / CISA KEV).\n\n          This module confirms OGNL evaluation with a benign string-concatenation probe, then\n          executes the payload by evaluating an OGNL expression that spawns a shell via\n          java.lang.ProcessBuilder. The command target runs a Unix or Linux command payload\n          directly; the dropper target stages a native Linux payload with the selected CmdStager\n          flavor.",
+    "references": [
+      "CVE-2025-54253",
+      "URL-https://helpx.adobe.com/security/products/experience-manager/apsb25-82.html",
+      "URL-https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "URL-https://firecompass.com/cve-2025-54253-pre-auth-rce-adobe-aem-forms-on-jee-critical-ognl-injection/",
+      "URL-https://hacktricks.wiki/en/network-services-pentesting/pentesting-web/aem-adobe-experience-cloud.html"
+    ],
+    "platform": "Linux,Unix",
+    "arch": "cmd, x86, x64",
+    "rport": 443,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Unix/Linux Command",
+      "Linux CmdStager Dropper"
+    ],
+    "mod_time": "2026-08-25 15:53:53 +0000",
+    "path": "/modules/exploits/multi/http/adobe_aem_forms_debug_ognl_rce.rb",
+    "is_install_path": true,
+    "ref_name": "multi/http/adobe_aem_forms_debug_ognl_rce",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_multi/http/adobe_coldfusion_rce_cve_2023_26360": {
     "name": "Adobe ColdFusion Unauthenticated Remote Code Execution",
     "fullname": "exploit/multi/http/adobe_coldfusion_rce_cve_2023_26360",
@@ -109638,6 +110420,67 @@
     "session_types": false,
     "needs_cleanup": true
   },
+  "exploit_multi/http/apache_struts2_fileupload_traversal_cve_2024_53677": {
+    "name": "Apache Struts 2 FileUploadInterceptor Path Traversal RCE (S2-067)",
+    "fullname": "exploit/multi/http/apache_struts2_fileupload_traversal_cve_2024_53677",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2024-12-11",
+    "type": "exploit",
+    "author": [
+      "Shinsaku Nomura",
+      "Mayur Agnihotri"
+    ],
+    "description": "This module exploits a path traversal in the legacy FileUploadInterceptor of\n          Apache Struts 2 (S2-067 / CVE-2024-53677), an incomplete-fix bypass of S2-066\n          (CVE-2023-50164).\n\n          When an action uses the legacy FileUploadInterceptor, a multipart file field\n          named X exposes the action properties X, XFileName and XContentType, which the\n          parameters interceptor binds via OGNL. By prefixing the file-name override key\n          with the OGNL `top.` expression (e.g. `top.<field>FileName`), an unauthenticated\n          attacker re-sets the destination file name to a traversal path after the\n          accepted-parameter-name filter has run, so the uploaded temporary file is moved\n          outside the intended upload directory into a web-reachable location, yielding JSP\n          code execution.\n\n          Affects Struts 2.0.0-2.3.37, 2.5.0-2.5.33 and 6.0.0-6.3.0.2 when an action uses\n          the legacy FileUploadInterceptor. Note that upgrading to 6.4.0 alone is NOT\n          sufficient: the action must be migrated to the new Action File Upload mechanism\n          (the legacy interceptor is only removed in 7.0.0).\n\n          The upload endpoint (TARGETURI) and the action file-upload field name\n          (UPLOAD_FIELD) are target-specific and are normally recovered from the target's\n          upload form. The default TRAVERSAL of `../` and web retrieval path land the file\n          in the web root, which matches the vulhub struts2:s2-067 reference application\n          (Struts 2.5.33); deeper deployments may require tuning TRAVERSAL and WEB_PATH.",
+    "references": [
+      "CVE-2024-53677",
+      "URL-https://cwiki.apache.org/confluence/display/WW/S2-067",
+      "URL-https://github.com/advisories/GHSA-43mq-6xmg-29vm",
+      "URL-https://github.com/vulhub/vulhub/tree/master/struts2/s2-067"
+    ],
+    "platform": "Java",
+    "arch": "java",
+    "rport": 8080,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Java/JSP"
+    ],
+    "mod_time": "2026-11-19 20:03:05 +0000",
+    "path": "/modules/exploits/multi/http/apache_struts2_fileupload_traversal_cve_2024_53677.rb",
+    "is_install_path": true,
+    "ref_name": "multi/http/apache_struts2_fileupload_traversal_cve_2024_53677",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": true
+  },
   "exploit_multi/http/apprain_upload_exec": {
     "name": "appRain CMF Arbitrary PHP File Upload Vulnerability",
     "fullname": "exploit/multi/http/apprain_upload_exec",
@@ -109942,6 +110785,70 @@
       ],
       "SideEffects": [
         "ioc-in-logs"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
+  "exploit_multi/http/atlassian_confluence_rce_cve_2026_90436": {
+    "name": "Atlassian Confluence Apache Axis Unauthenticated Remote Code Execution",
+    "fullname": "exploit/multi/http/atlassian_confluence_rce_cve_2026_90436",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-11-06",
+    "type": "exploit",
+    "author": [
+      "José Apari-Pantigozo",
+      "dinosn",
+      "Christophe De La Fuente"
+    ],
+    "description": "This module exploits CVE-2026-90436 in the Apache Axis 1 plugin\n          included with Atlassian Confluence Data Center. An unauthenticated\n          SOAP Fault can construct a Spring application context before\n          Confluence validates the SOAP token. The application context loads\n          XML from this module and starts a command through ProcessBuilder.\n\n          The Remote API (XML-RPC & SOAP) setting must be enabled, and the\n          target must be able to reach the module's Spring XML service.\n          Confluence Data Center 1.x through 9.x is affected. Version 9.2.28\n          fixes the 9.2 branch, while later 9.x branches remain affected.\n          Confluence 10 removed the affected remote API.",
+    "references": [
+      "CVE-2026-90436",
+      "URL-https://www.openwall.com/lists/oss-security/2026/11/06/12",
+      "URL-https://github.com/dinosn/axis-cve-2026-90436-lab-poc/blob/main/README.md",
+      "URL-https://github.com/dinosn/axis-cve-2026-90436-lab-poc/blob/main/poc.py",
+      "URL-https://confluence.atlassian.com/security/cve-2026-90436-remote-code-execution-in-confluence-data-center-and-server-1874560038.html",
+      "URL-https://github.com/atlassian-forks/atlassian-axis-1.x/commit/bdb3d49f4ff2a06623c21a9b84ef2f4f9304ea3d"
+    ],
+    "platform": "Linux,Unix",
+    "arch": "cmd",
+    "rport": 8090,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Linux Command"
+    ],
+    "mod_time": "2026-11-17 20:07:04 +0000",
+    "path": "/modules/exploits/multi/http/atlassian_confluence_rce_cve_2026_90436.rb",
+    "is_install_path": true,
+    "ref_name": "multi/http/atlassian_confluence_rce_cve_2026_90436",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk"
       ]
     },
     "session_types": false,
@@ -112242,7 +113149,7 @@
     "targets": [
       "Automatic"
     ],
-    "mod_time": "2026-06-02 10:32:30 +0000",
+    "mod_time": "2026-11-09 16:25:15 +0000",
     "path": "/modules/exploits/multi/http/cpanel_whm_auth_bypass_rce.rb",
     "is_install_path": true,
     "ref_name": "multi/http/cpanel_whm_auth_bypass_rce",
@@ -117725,12 +118632,14 @@
     "disclosure_date": "2026-07-17",
     "type": "exploit",
     "author": [
+      "Harish Kolla <Har1sh-k>",
       "Richard Howe <rhowe425>"
     ],
     "description": "Langflow versions 1.10.0 and below are susceptible to\n          unauthenticated remote code execution. By chaining\n          /api/v1/auto_login with /api/v1/validate/code, a remote\n          unauthenticated attacker can send crafted HTTP requests to execute\n          arbitrary code.",
     "references": [
       "CVE-2026-9198",
-      "URL-https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-9198"
+      "URL-https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-9198",
+      "URL-https://www.ibm.com/support/pages/security-bulletin-unauthenticated-remote-code-execution-auto-login-bypass-and-code-validation"
     ],
     "platform": "Python",
     "arch": "python",
@@ -117753,7 +118662,7 @@
     "targets": [
       "Python payload"
     ],
-    "mod_time": "2026-08-21 14:02:04 +0000",
+    "mod_time": "2026-11-24 14:26:55 +0000",
     "path": "/modules/exploits/multi/http/langflow_unauth_rce_cve_2026_9198.rb",
     "is_install_path": true,
     "ref_name": "multi/http/langflow_unauth_rce_cve_2026_9198",
@@ -118676,7 +119585,7 @@
       "Windows EXE Dropper",
       "Windows Command"
     ],
-    "mod_time": "2026-04-22 11:57:58 +0000",
+    "mod_time": "2026-10-25 16:31:19 +0000",
     "path": "/modules/exploits/multi/http/manageengine_adselfservice_plus_saml_rce_cve_2022_47966.rb",
     "is_install_path": true,
     "ref_name": "multi/http/manageengine_adselfservice_plus_saml_rce_cve_2022_47966",
@@ -121030,7 +121939,7 @@
     "targets": [
       "Automatic"
     ],
-    "mod_time": "2026-04-22 11:57:58 +0000",
+    "mod_time": "2026-11-09 16:25:15 +0000",
     "path": "/modules/exploits/multi/http/open_web_analytics_rce.rb",
     "is_install_path": true,
     "ref_name": "multi/http/open_web_analytics_rce",
@@ -121353,6 +122262,70 @@
       ],
       "Reliability": [
         "repeatable-session"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
+  "exploit_multi/http/openfire_deleted_admin_rce_cve_2024_25420": {
+    "name": "Openfire Deleted Administrator Account Authentication Bypass RCE",
+    "fullname": "exploit/multi/http/openfire_deleted_admin_rce_cve_2024_25420",
+    "aliases": [],
+    "rank": 500,
+    "disclosure_date": "2024-03-26",
+    "type": "exploit",
+    "author": [
+      "xRogue",
+      "Admin9961",
+      "h00die-gr3y <h00die.gr3y@gmail.com>",
+      "Jatin Mannepalli"
+    ],
+    "description": "Openfire versions before 4.8.1 did not remove a user's JID from the\n          admin.authorizedJIDs property when the user was deleted. If an attacker knows the\n          username of a deleted administrator and in-band registration is enabled, the attacker\n          can recreate that account and inherit administrative access. An authenticated Openfire\n          administrator can upload a management plugin containing a Java payload.\n\n          Openfire 4.8.1 prevents new stale entries when a user is deleted, but it does not migrate\n          entries created by an older version. An upgraded server can therefore remain exploitable\n          until the recreated account is deleted while the fix is present.\n\n          The ADMINUSERNAME option must identify a previously deleted administrator. The check\n          method does not create accounts and cannot determine whether this target-specific state\n          exists.",
+    "references": [
+      "CVE-2024-25420",
+      "GHSA-5xvc-rwv8-86p7",
+      "URL-https://www.hackthebox.com/blog/openfire-cves-explained-CVE-2024-25420-CVE-2024-25421",
+      "URL-https://github.com/rapid7/metasploit-framework/issues/19949"
+    ],
+    "platform": "Java",
+    "arch": "java",
+    "rport": 9090,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Java Universal"
+    ],
+    "mod_time": "2026-11-03 22:48:33 +0000",
+    "path": "/modules/exploits/multi/http/openfire_deleted_admin_rce_cve_2024_25420.rb",
+    "is_install_path": true,
+    "ref_name": "multi/http/openfire_deleted_admin_rce_cve_2024_25420",
+    "check": true,
+    "post_auth": true,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "artifacts-on-disk",
+        "ioc-in-logs",
+        "config-changes"
+      ],
+      "Reliability": [
+        "event-dependent"
       ]
     },
     "session_types": false,
@@ -122260,7 +123233,7 @@
       "Windows Command",
       "Linux Command"
     ],
-    "mod_time": "2026-09-02 10:28:21 +0000",
+    "mod_time": "2026-11-09 16:25:15 +0000",
     "path": "/modules/exploits/multi/http/papercut_ng_external_user_lookup_rce.rb",
     "is_install_path": true,
     "ref_name": "multi/http/papercut_ng_external_user_lookup_rce",
@@ -134588,7 +135561,7 @@
       "OSX (Native Payload)",
       "Windows (Native Payload)"
     ],
-    "mod_time": "2026-06-17 11:11:50 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/multi/misc/java_jdwp_debugger.rb",
     "is_install_path": true,
     "ref_name": "multi/misc/java_jdwp_debugger",
@@ -144471,6 +145444,116 @@
       ],
       "SideEffects": [
         "unknown-side-effects"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
+  "exploit_unix/smtp/cisco_secure_email_gateway_amp_file_write_rce": {
+    "name": "Cisco Secure Email Gateway AMP Arbitrary File Write RCE",
+    "fullname": "exploit/unix/smtp/cisco_secure_email_gateway_amp_file_write_rce",
+    "aliases": [],
+    "rank": 400,
+    "disclosure_date": "2026-10-14",
+    "type": "exploit",
+    "author": [
+      "sfewer-r7"
+    ],
+    "description": "An unauthenticated attacker sends an email containing a crafted tar\n          attachment through Cisco Secure Email Gateway. Inside the tar, a POSIX\n          pax extended header applies `linkpath=bin/core_watch.sh` to a hard-link\n          member. That member also contains the module's shell command launcher.\n\n          AMP File Reputation decodes the email attachment and passes the tar to\n          `libunarchv`, AMP's native archive extractor. `libunarchv` runs as root\n          and uses libarchive to write archive members. Its\n          `update_full_pathname()` function replaces the member pathname in\n          `archive_entry_pathname()` with a generated pathname in AMP's temporary\n          extraction directory. It leaves `archive_entry_hardlink()`, which holds\n          the pax `linkpath`, under the attacker's control.\n\n          Libarchive asks the operating system to create the generated pathname as\n          a hard link to `bin/core_watch.sh`. AMP's working directory is `/data`,\n          so this relative `linkpath` resolves to `/data/bin/core_watch.sh`. A hard\n          link is another pathname for the same file. When libarchive writes the\n          member's data through the generated pathname, it therefore truncates and\n          replaces `core_watch.sh`. This primitive overwrites an existing file; it\n          cannot create the file named by `linkpath`, and both pathnames must be on\n          the same filesystem.\n\n          The flaw is in `libunarchv`'s hard-link validation, not the pax format.\n          The module uses the file overwrite to replace /data/bin/core_watch.sh with\n          a shell command launcher. The system crontab runs this script as root every\n          five minutes. Before running the payload, the launcher truncates the\n          replaced file to prevent another payload execution. Three other Cisco scripts are\n          hard links to the same file and are also left empty. The appliance\n          requires repair after exploitation.\n\n          The check sends the hidden EUQ_FULL SMTP command to identify an AsyncOS\n          mail service. SMTP does not reveal the Content Scanner Tools version or\n          whether File Reputation is enabled on a mail policy, so the check\n          reports only that the product was detected.\n\n          File Reputation must be enabled and assigned to a mail policy, and\n          Content Scanner Tools must be earlier than 25.3.0.5525.",
+    "references": [
+      "CVE-2026-76519",
+      "URL-https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-esa-afw-zqYJkjxp"
+    ],
+    "platform": "Unix",
+    "arch": "cmd",
+    "rport": 25,
+    "autofilter_ports": [
+      25,
+      465,
+      587,
+      2525,
+      25025,
+      25000
+    ],
+    "autofilter_services": [
+      "smtp",
+      "smtps"
+    ],
+    "targets": [
+      "Unix Command"
+    ],
+    "mod_time": "2026-11-09 16:25:15 +0000",
+    "path": "/modules/exploits/unix/smtp/cisco_secure_email_gateway_amp_file_write_rce.rb",
+    "is_install_path": true,
+    "ref_name": "unix/smtp/cisco_secure_email_gateway_amp_file_write_rce",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe",
+        "os-resource-loss"
+      ],
+      "Reliability": [
+        "event-dependent"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
+  "exploit_unix/smtp/cisco_secure_email_gateway_ecs_sqli_rce": {
+    "name": "Cisco Secure Email Gateway ECS Message-ID SQL Injection RCE",
+    "fullname": "exploit/unix/smtp/cisco_secure_email_gateway_ecs_sqli_rce",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-09-14",
+    "type": "exploit",
+    "author": [
+      "sfewer-r7"
+    ],
+    "description": "This module exploits an unauthenticated SQL injection in the Cisco\n          Secure Email Gateway (SEG) Email Cloud Scanner (ECS) URL-retrospective\n          message database. A sender-controlled Message-ID is placed inside a fixed\n          PostgreSQL dollar-quoted string without escaping. The module sends one\n          email whose quoted Message-ID terminates that string, stacks COPY TO\n          PROGRAM, and executes a Unix command payload as root through AsyncOS\n          runas.\n\n          The check identifies the product through Cisco SEG's hidden SMTP\n          queue-status command. AsyncOS does not expose a version through a\n          benign SMTP command, so the check can only identify the product but not\n          if it is explicitly vulnerable.\n\n          URL Filtering and URL Retrospective Service must both be enabled.",
+    "references": [
+      "CVE-2026-76461",
+      "URL-https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-esa-inj-2bLVGmhX"
+    ],
+    "platform": "Unix",
+    "arch": "cmd",
+    "rport": 25,
+    "autofilter_ports": [
+      25,
+      465,
+      587,
+      2525,
+      25025,
+      25000
+    ],
+    "autofilter_services": [
+      "smtp",
+      "smtps"
+    ],
+    "targets": [
+      "Unix Command"
+    ],
+    "mod_time": "2026-11-03 13:01:48 +0000",
+    "path": "/modules/exploits/unix/smtp/cisco_secure_email_gateway_ecs_sqli_rce.rb",
+    "is_install_path": true,
+    "ref_name": "unix/smtp/cisco_secure_email_gateway_ecs_sqli_rce",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
       ]
     },
     "session_types": false,
@@ -183171,7 +184254,7 @@
     "targets": [
       "Default"
     ],
-    "mod_time": "2025-09-15 11:19:49 +0000",
+    "mod_time": "2026-11-28 12:15:24 +0000",
     "path": "/modules/exploits/windows/http/commvault_rce_cve_2025_57790_cve_2025_57791.rb",
     "is_install_path": true,
     "ref_name": "windows/http/commvault_rce_cve_2025_57790_cve_2025_57791",
@@ -186425,7 +187508,7 @@
       "bannedit <bannedit@metasploit.com>",
       "muts"
     ],
-    "description": "This module exploits a stack buffer overflow in HP OpenView Network Node Manager versions 7.53 and earlier.\n          Specifically this vulnerability is caused by a failure to properly handle user supplied input within the\n          HTTP request including headers and the actual URL GET request.\n\n          Exploitation is tricky due to character restrictions. It was necessary to utilize a egghunter shellcode\n          which was alphanumeric encoded by muts in the original exploit.\n\n          If you plan on using exploit this for a remote shell, you will likely want to migrate to a different process\n          as soon as possible. Any connections get reset after a short period of time. This is probably some timeout\n          handling code that causes this.",
+    "description": "This module exploits a stack buffer overflow in HP OpenView Network Node Manager versions 7.53 and earlier.\n          Specifically this vulnerability is caused by a failure to properly handle user supplied input within the\n          HTTP request including headers and the actual URL GET request.\n\n          Exploitation is tricky due to character restrictions. It was necessary to utilize an egghunter shellcode\n          which was alphanumeric encoded by muts in the original exploit.\n\n          If you plan on using exploit this for a remote shell, you will likely want to migrate to a different process\n          as soon as possible. Any connections get reset after a short period of time. This is probably some timeout\n          handling code that causes this.",
     "references": [
       "CVE-2008-1697",
       "OSVDB-43992",
@@ -186454,7 +187537,7 @@
       "Windows 2003/zip.dll OpenView 7.53",
       "Windows 2000/jvm.dll OpenView NNM 7.51"
     ],
-    "mod_time": "2026-04-22 11:58:31 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/windows/http/hp_nnm_ovas.rb",
     "is_install_path": true,
     "ref_name": "windows/http/hp_nnm_ovas",
@@ -196842,7 +197925,7 @@
       "hdm <x@hdm.io>",
       "aushack <patrick@osisecurity.com.au>"
     ],
-    "description": "This module exploits an vulnerability in the CA License Server\n          network service. By sending an excessively long GETCONFIG\n          packet the stack may be overwritten.",
+    "description": "This module exploits a vulnerability in the CA License Server\n          network service. By sending an excessively long GETCONFIG\n          packet the stack may be overwritten.",
     "references": [
       "CVE-2005-0581",
       "OSVDB-14389",
@@ -196861,7 +197944,7 @@
       "Windows XP English SP2",
       "Windows 2003 English SP0"
     ],
-    "mod_time": "2026-04-22 11:58:58 +0000",
+    "mod_time": "2026-11-28 10:19:59 +0000",
     "path": "/modules/exploits/windows/license/calicserv_getconfig.rb",
     "is_install_path": true,
     "ref_name": "windows/license/calicserv_getconfig",
@@ -202153,7 +203236,7 @@
     "targets": [
       "Windows"
     ],
-    "mod_time": "2026-04-22 11:58:46 +0000",
+    "mod_time": "2026-09-07 00:09:55 +0000",
     "path": "/modules/exploits/windows/local/unquoted_service_path.rb",
     "is_install_path": true,
     "ref_name": "windows/local/unquoted_service_path",
@@ -212271,7 +213354,7 @@
       "Execute payload (x64)",
       "Neutralize implant"
     ],
-    "mod_time": "2026-04-22 11:58:58 +0000",
+    "mod_time": "2026-11-09 16:25:15 +0000",
     "path": "/modules/exploits/windows/rdp/rdp_doublepulsar_rce.rb",
     "is_install_path": true,
     "ref_name": "windows/rdp/rdp_doublepulsar_rce",
@@ -214390,7 +215473,7 @@
     "targets": [
       "Windows 10 v1903-1909 x64"
     ],
-    "mod_time": "2026-04-22 11:58:58 +0000",
+    "mod_time": "2026-11-09 16:25:15 +0000",
     "path": "/modules/exploits/windows/smb/cve_2020_0796_smbghost.rb",
     "is_install_path": true,
     "ref_name": "windows/smb/cve_2020_0796_smbghost",
@@ -215950,7 +217033,7 @@
       "Execute payload (x64)",
       "Neutralize implant"
     ],
-    "mod_time": "2026-04-22 11:58:58 +0000",
+    "mod_time": "2026-11-09 16:25:15 +0000",
     "path": "/modules/exploits/windows/smb/smb_doublepulsar_rce.rb",
     "is_install_path": true,
     "ref_name": "windows/smb/smb_doublepulsar_rce",
@@ -216146,7 +217229,7 @@
     "targets": [
       "Automatic"
     ],
-    "mod_time": "2025-09-22 19:52:39 +0000",
+    "mod_time": "2026-11-09 16:25:15 +0000",
     "path": "/modules/exploits/windows/smb/smb_shadow.rb",
     "is_install_path": true,
     "ref_name": "windows/smb/smb_shadow",
@@ -297464,7 +298547,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/aarch64/meterpreter_reverse_http.rb",
     "is_install_path": true,
     "ref_name": "linux/aarch64/meterpreter_reverse_http",
@@ -297497,7 +298580,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/aarch64/meterpreter_reverse_https.rb",
     "is_install_path": true,
     "ref_name": "linux/aarch64/meterpreter_reverse_https",
@@ -297530,7 +298613,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/aarch64/meterpreter_reverse_tcp.rb",
     "is_install_path": true,
     "ref_name": "linux/aarch64/meterpreter_reverse_tcp",
@@ -297623,7 +298706,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/armbe/meterpreter_reverse_http.rb",
     "is_install_path": true,
     "ref_name": "linux/armbe/meterpreter_reverse_http",
@@ -297656,7 +298739,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/armbe/meterpreter_reverse_https.rb",
     "is_install_path": true,
     "ref_name": "linux/armbe/meterpreter_reverse_https",
@@ -297689,7 +298772,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/armbe/meterpreter_reverse_tcp.rb",
     "is_install_path": true,
     "ref_name": "linux/armbe/meterpreter_reverse_tcp",
@@ -297921,7 +299004,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/armle/meterpreter_reverse_http.rb",
     "is_install_path": true,
     "ref_name": "linux/armle/meterpreter_reverse_http",
@@ -297954,7 +299037,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/armle/meterpreter_reverse_https.rb",
     "is_install_path": true,
     "ref_name": "linux/armle/meterpreter_reverse_https",
@@ -297987,7 +299070,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/armle/meterpreter_reverse_tcp.rb",
     "is_install_path": true,
     "ref_name": "linux/armle/meterpreter_reverse_tcp",
@@ -298422,7 +299505,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/mips64/meterpreter_reverse_http.rb",
     "is_install_path": true,
     "ref_name": "linux/mips64/meterpreter_reverse_http",
@@ -298455,7 +299538,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/mips64/meterpreter_reverse_https.rb",
     "is_install_path": true,
     "ref_name": "linux/mips64/meterpreter_reverse_https",
@@ -298488,7 +299571,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/mips64/meterpreter_reverse_tcp.rb",
     "is_install_path": true,
     "ref_name": "linux/mips64/meterpreter_reverse_tcp",
@@ -298591,7 +299674,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/mipsbe/meterpreter_reverse_http.rb",
     "is_install_path": true,
     "ref_name": "linux/mipsbe/meterpreter_reverse_http",
@@ -298624,7 +299707,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/mipsbe/meterpreter_reverse_https.rb",
     "is_install_path": true,
     "ref_name": "linux/mipsbe/meterpreter_reverse_https",
@@ -298657,7 +299740,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/mipsbe/meterpreter_reverse_tcp.rb",
     "is_install_path": true,
     "ref_name": "linux/mipsbe/meterpreter_reverse_tcp",
@@ -298898,7 +299981,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/mipsle/meterpreter_reverse_http.rb",
     "is_install_path": true,
     "ref_name": "linux/mipsle/meterpreter_reverse_http",
@@ -298931,7 +300014,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/mipsle/meterpreter_reverse_https.rb",
     "is_install_path": true,
     "ref_name": "linux/mipsle/meterpreter_reverse_https",
@@ -298964,7 +300047,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-07-30 10:26:56 +0000",
+    "mod_time": "2026-11-18 17:53:18 +0000",
     "path": "/modules/payloads/singles/linux/mipsle/meterpreter_reverse_tcp.rb",
     "is_install_path": true,
     "ref_name": "linux/mipsle/meterpreter_reverse_tcp",
@@ -303908,7 +304991,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-10-22 17:09:29 +0000",
+    "mod_time": "2026-12-01 14:58:17 +0000",
     "path": "/modules/payloads/singles/php/meterpreter_reverse_tcp.rb",
     "is_install_path": true,
     "ref_name": "php/meterpreter_reverse_tcp",
@@ -321599,7 +322682,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2025-04-30 20:15:08 +0000",
+    "mod_time": "2026-11-13 23:48:15 +0000",
     "path": "/modules/post/multi/gather/dns_srv_lookup.rb",
     "is_install_path": true,
     "ref_name": "multi/gather/dns_srv_lookup",
@@ -326010,7 +327093,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2025-05-09 10:51:17 +0000",
+    "mod_time": "2026-11-27 12:04:41 +0000",
     "path": "/modules/post/windows/escalate/golden_ticket.rb",
     "is_install_path": true,
     "ref_name": "windows/escalate/golden_ticket",
@@ -330671,7 +331754,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2025-04-30 11:23:07 +0000",
+    "mod_time": "2026-11-19 10:43:04 +0000",
     "path": "/modules/post/windows/gather/enum_applications.rb",
     "is_install_path": true,
     "ref_name": "windows/gather/enum_applications",
@@ -333623,7 +334706,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2023-05-25 12:45:30 +0000",
+    "mod_time": "2026-11-26 18:10:57 +0000",
     "path": "/modules/post/windows/manage/dell_memory_protect.rb",
     "is_install_path": true,
     "ref_name": "windows/manage/dell_memory_protect",
@@ -333745,7 +334828,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2025-05-09 10:51:17 +0000",
+    "mod_time": "2026-11-07 18:13:07 +0000",
     "path": "/modules/post/windows/manage/enable_rdp.rb",
     "is_install_path": true,
     "ref_name": "windows/manage/enable_rdp",
@@ -335021,7 +336104,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2025-05-09 10:51:17 +0000",
+    "mod_time": "2026-10-30 14:27:04 +0000",
     "path": "/modules/post/windows/manage/rpcapd_start.rb",
     "is_install_path": true,
     "ref_name": "windows/manage/rpcapd_start",
@@ -335032,7 +336115,9 @@
       "Stability": [
         "crash-safe"
       ],
-      "SideEffects": [],
+      "SideEffects": [
+        "config-changes"
+      ],
       "Reliability": []
     },
     "session_types": [
