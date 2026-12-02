@@ -75642,6 +75642,78 @@
     "session_types": false,
     "needs_cleanup": true
   },
+  "exploit_linux/http/cisco_sdwan_manager_auth_bypass_rce": {
+    "name": "Cisco Catalyst SD-WAN Manager Authentication Bypass to RCE",
+    "fullname": "exploit/linux/http/cisco_sdwan_manager_auth_bypass_rce",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-09-30",
+    "type": "exploit",
+    "author": [
+      "Landon Rice",
+      "Christophe De La Fuente"
+    ],
+    "description": "This module exploits an authentication bypass in Cisco Catalyst SD-WAN Manager.\n          An unauthenticated request containing an encoded character in the login path creates\n          an administrative session for the reserved cloud operations account.\n\n          For code execution, the module uses that session to create a temporary netadmin user.\n          It logs in through SSH, requests an interactive terminal, and runs vshell to reach the\n          underlying Linux shell. The default target executes a command or fetch payload. The\n          payload handler must be reachable using the selected payload transport. The second\n          target carries an interactive shell over the established SSH connection. The\n          API_SESSION action returns the administrative web session without creating a user.",
+    "references": [
+      "CVE-2026-76504",
+      "URL-https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-webauth-xr8beuuU",
+      "URL-https://www.vulncheck.com/blog/revenge-of-the-sd-wan-cve-2026-76504"
+    ],
+    "platform": "Linux,Unix",
+    "arch": "cmd",
+    "rport": 443,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Unix/Linux Command or Fetch",
+      "Interactive vShell over SSH"
+    ],
+    "mod_time": "2026-11-30 15:19:10 +0000",
+    "path": "/modules/exploits/linux/http/cisco_sdwan_manager_auth_bypass_rce.rb",
+    "is_install_path": true,
+    "ref_name": "linux/http/cisco_sdwan_manager_auth_bypass_rce",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "config-changes",
+        "artifacts-on-disk"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null,
+    "actions": [
+      {
+        "name": "API_SESSION",
+        "description": "Return a reserved administrative Manager API session without creating a user"
+      },
+      {
+        "name": "RCE",
+        "description": "Create a temporary administrator and execute a payload through SSH and vshell"
+      }
+    ]
+  },
   "exploit_linux/http/cisco_ucs_cloupia_script_rce": {
     "name": "Cisco UCS Director Cloupia Script RCE",
     "fullname": "exploit/linux/http/cisco_ucs_cloupia_script_rce",
