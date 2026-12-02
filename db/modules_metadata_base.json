@@ -9436,6 +9436,49 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_admin/networking/cisco_snmp_callhome_cli_exec": {
+    "name": "Cisco IOS XE SNMP Call Home CLI Command Execution",
+    "fullname": "auxiliary/admin/networking/cisco_snmp_callhome_cli_exec",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "Deral Heiland"
+    ],
+    "description": "This module uses valid SNMP write access to CISCO-CALLHOME-MIB on\n          Cisco IOS XE. It stages an on-demand CLI command list, triggers its\n          execution, and receives the command output through a temporary SMTP\n          server row. The default action executes an operator-supplied IOS CLI\n          command list. A second action creates a privilege 15 local account.\n\n          The configured IOS CLI commands execute with the authority assigned\n          to Call Home. When Call Home AAA authorization is disabled, testing\n          has observed privilege level 15 even while global Call Home is\n          disabled. The module restores its Call Home control objects and\n          removes its temporary SMTP row. It does not reverse effects caused by\n          the supplied CLI commands.",
+    "references": [
+      "URL-https://github.com/cisco/cisco-mibs/blob/main/v2/CISCO-CALLHOME-MIB.my"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 161,
+    "autofilter_ports": [],
+    "autofilter_services": [],
+    "targets": null,
+    "mod_time": "2026-11-20 16:08:56 +0000",
+    "path": "/modules/auxiliary/admin/networking/cisco_snmp_callhome_cli_exec.rb",
+    "is_install_path": true,
+    "ref_name": "admin/networking/cisco_snmp_callhome_cli_exec",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "service-resource-loss"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "config-changes"
+      ],
+      "Reliability": [
+        "event-dependent"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
   "auxiliary_admin/networking/cisco_vpn_3000_ftp_bypass": {
     "name": "Cisco VPN Concentrator 3000 FTP Unauthorized Administrative Access",
     "fullname": "auxiliary/admin/networking/cisco_vpn_3000_ftp_bypass",
