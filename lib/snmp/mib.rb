@@ -8,9 +8,6 @@
 #
 
 require 'snmp/varbind'
-require 'snmp/python_literal_parser'
-require 'fileutils'
-require 'open3'
 require 'yaml'
 
 module SNMP
@@ -27,71 +24,20 @@ class MIB
     
     class ModuleNotLoadedError < RuntimeError; end
     class InvalidMIBError < RuntimeError; end
+    class ImportDisabledError < RuntimeError; end
 
-    MAX_CONVERTER_OUTPUT_SIZE = 10 * 1024 * 1024
-    MODULE_NAME_PATTERN = /\A[A-Za-z][A-Za-z0-9-]*\z/
-    
+    IMPORT_DISABLED_TRACKING_ISSUE = 'https://github.com/rapid7/metasploit-framework/issues/22209'
+
     class << self
         ##
-        # Import an SMIv2 MIB file for later loading.  A module only needs to
-        # be installed once.
+        # SNMP::MIB.import_module has been disabled as unused code.
         #
-        #   module_file - the filename of the module to be imported
-        #   mib_dir - the output directory for the serialized MIB data
-        #
-        # NOTE: This implementation requires that the 'smidump' tool is available
-        # in the PATH.  This tool can be obtained from the libsmi website at
-        # http://http://www.ibr.cs.tu-bs.de/projects/libsmi/ .
-        #
-        # ALSO NOTE: The file format in future releases is subject to
-        # change.  For now, it is a simple YAML hash with the MIB symbol
-        # as the key and the OID as the value.  These files could be
-        # generated manually if 'smidump' is not available.
-        #
-        # Here is an example of the contents of an output file:
-        #
-        #   --- 
-        #   ipDefaultTTL: 1.3.6.1.2.1.4.2
-        #   ipForwDatagrams: 1.3.6.1.2.1.4.6
-        #   ipOutRequests: 1.3.6.1.2.1.4.10
-        #   ipOutNoRoutes: 1.3.6.1.2.1.4.12
-        #   ipReasmTimeout: 1.3.6.1.2.1.4.13
-        #   icmpInDestUnreachs: 1.3.6.1.2.1.5.3
+        # See https://github.com/rapid7/metasploit-framework/issues/22209 to
+        # track reinstating this capability with a safe implementation.
         #
         def import_module(module_file, mib_dir=DEFAULT_MIB_PATH)
-            raise "smidump tool must be installed" unless import_supported?
-            FileUtils.makedirs mib_dir
-            mib_hash, error, status = capture_command('smidump', '-f', 'python', module_file.to_s)
-            unless status.success?
-                warn "*** Import failed for: #{module_file}: #{error.strip} ***"
-                return nil
-            end
-            mib = eval_mib_data(mib_hash)
-            if mib
-                module_name = mib["moduleName"]
-                raise "#{module_file}: invalid file format; no module name" unless module_name
-                unless module_name.is_a?(String) && MODULE_NAME_PATTERN.match?(module_name)
-                    raise InvalidMIBError, "#{module_file}: invalid module name"
-                end
-                if mib["nodes"]
-                    oid_hash = {}
-                    mib["nodes"].each { |key, value| oid_hash[key] = value["oid"] }
-                    if mib["notifications"]
-                        mib["notifications"].each { |key, value| oid_hash[key] = value["oid"] }
-                    end
-                    File.open(module_file_name(module_name, mib_dir), 'w') do |file|
-                        YAML.dump(oid_hash, file)
-                        file.puts
-                    end
-                    module_name
-                else
-                    warn "*** No nodes defined in: #{module_file} ***"
-                    nil
-                end
-            else
-                warn "*** Import failed for: #{module_file} ***"
-                nil
-            end
+            raise ImportDisabledError,
+                "SNMP::MIB.import_module has been disabled; see #{IMPORT_DISABLED_TRACKING_ISSUE} to track reinstating it."
         end
 
         ##
@@ -103,12 +49,14 @@ class MIB
         end
 
         ##
-        # The MIB.import_module method is only supported if the external
-        # 'smidump' tool is available.  This method returns true if a
-        # known version of the tool is available.
+        # MIB.import_module has been disabled (see above).
+        #
+        # See https://github.com/rapid7/metasploit-framework/issues/22209 to
+        # track reinstating this capability with a safe implementation.
         #
         def import_supported?
-            `smidump --version` =~ /^smidump 0.4/  && $? == 0 
+            raise ImportDisabledError,
+                "SNMP::MIB.import_module has been disabled; see #{IMPORT_DISABLED_TRACKING_ISSUE} to track reinstating it."
         end
 
         ##
@@ -128,49 +76,6 @@ class MIB
             list
         end
         
-        private 
-        
-        def eval_mib_data(mib_hash)
-            raise InvalidMIBError, 'MIB converter output is too large' if mib_hash.bytesize > MAX_CONVERTER_OUTPUT_SIZE
-
-            assignment = mib_hash.match(/(?:\A|\n)\s*MIB\s*=\s*/)
-            raise InvalidMIBError, 'MIB converter output does not contain a MIB assignment' unless assignment
-
-            SNMP::PythonLiteralParser.new(mib_hash, offset: assignment.end(0)).parse
-        rescue SNMP::PythonLiteralParser::ParseError => e
-            raise InvalidMIBError, e.message
-        end
-
-        def capture_command(*command)
-            output = String.new
-            error = String.new
-            status = nil
-
-            Open3.popen3(*command) do |stdin, stdout, stderr, wait_thread|
-                stdin.close
-                streams = { stdout => [output, MAX_CONVERTER_OUTPUT_SIZE], stderr => [error, 65_536] }
-
-                until streams.empty?
-                    IO.select(streams.keys)&.first&.each do |stream|
-                        begin
-                            chunk = stream.read_nonblock(16_384)
-                            buffer, limit = streams.fetch(stream)
-                            if buffer.bytesize + chunk.bytesize > limit
-                                Process.kill('KILL', wait_thread.pid)
-                                raise InvalidMIBError, 'MIB converter output is too large'
-                            end
-                            buffer << chunk
-                        rescue EOFError
-                            streams.delete(stream)
-                            stream.close
-                        end
-                    end
-                end
-                status = wait_thread.value
-            end
-
-            [output, error, status]
-        end
     end # class methods
     
     def initialize
