@@ -104255,6 +104255,53 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_linux/snmp/cisco_ios_xe_snmp_guestshell": {
+    "name": "Cisco IOS XE SNMP Write Access GuestShell Linux Payload Execution",
+    "fullname": "exploit/linux/snmp/cisco_ios_xe_snmp_guestshell",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-09-10",
+    "type": "exploit",
+    "author": [
+      "Deral Heiland"
+    ],
+    "description": "This module uses valid SNMPv2c or SNMPv3 USM write access to combine writable\n          Cisco management features on Cisco IOS XE. CISCO-CONFIG-COPY-MIB merges\n          network-hosted commands into running configuration and enables IOx/GuestShell.\n          CISCO-FLASH-MIB writes a generated EEM Tcl policy to bootflash. Registering that\n          policy reconstructs and runs a generated Linux x86_64 executable as root inside\n          GuestShell while optionally retaining the IOSP environment inherited from IOS XE.\n\n          The validated IOS XE version range is 17.9 through 26.02.1. The check reports\n          version and model differences but uses reversible writable-row tests against both\n          MIBs as the authoritative indication that the target is possibly exploitable.\n          The target must reach the selected transfer service. By default, it derives an unused GuestShell network\n          and VirtualPortGroup and source-NATs the callback through a detected IOS interface.\n          This is a high-authority management-feature chain; no CVE has been assigned.",
+    "references": [
+      "URL-https://github.com/cisco/cisco-mibs/blob/main/v2/CISCO-CONFIG-COPY-MIB.my",
+      "URL-https://github.com/cisco/cisco-mibs/blob/main/v2/CISCO-FLASH-MIB.my"
+    ],
+    "platform": "Linux",
+    "arch": "x64",
+    "rport": 161,
+    "autofilter_ports": [],
+    "autofilter_services": [],
+    "targets": [
+      "Cisco IOS XE 17.9-26.02.1 (x86_64 GuestShell)"
+    ],
+    "mod_time": "2026-12-02 09:19:18 +0000",
+    "path": "/modules/exploits/linux/snmp/cisco_ios_xe_snmp_guestshell.rb",
+    "is_install_path": true,
+    "ref_name": "linux/snmp/cisco_ios_xe_snmp_guestshell",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk",
+        "config-changes",
+        "account-logout"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_linux/snmp/net_snmpd_rw_access": {
     "name": "Net-SNMPd Write Access SNMP-EXTEND-MIB arbitrary code execution",
     "fullname": "exploit/linux/snmp/net_snmpd_rw_access",
