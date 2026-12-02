@@ -25465,7 +25465,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-10-23 16:02:33 +0000",
+    "mod_time": "2026-11-12 13:15:03 +0000",
     "path": "/modules/auxiliary/gather/kerberoast.rb",
     "is_install_path": true,
     "ref_name": "gather/kerberoast",
