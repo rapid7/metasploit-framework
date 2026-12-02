@@ -32,6 +32,10 @@ class Packet
     Completed        = 3
   end
 
+  # Allowance added on top of :max_body_size when bounding bufq while chunked
+  # transfer-encoding framing (chunk-length lines, trailing CRLFs) is still
+  # incomplete and hasn't yet been counted as body bytes.
+  MAX_CHUNK_FRAMING_OVERHEAD = 8192
 
   #
   # Initializes an instance of an HTTP packet.
@@ -107,6 +111,13 @@ class Packet
       if(self.state == ParseState::ProcessingBody)
         max_body_size = opts[:max_body_size]
         if max_body_size && !transfer_chunked && body_bytes_left > max_body_size
+          raise ArgumentError, "HTTP body is too large (maximum #{max_body_size} bytes)"
+        end
+
+        # Chunked framing (e.g. a chunk-length line with no terminating
+        # newline yet) accumulates in bufq without ever being counted by
+        # body_bytes_left or body.bytesize, so bound bufq directly here too.
+        if max_body_size && bufq.bytesize > max_body_size + MAX_CHUNK_FRAMING_OVERHEAD
           raise ArgumentError, "HTTP body is too large (maximum #{max_body_size} bytes)"
         end
 

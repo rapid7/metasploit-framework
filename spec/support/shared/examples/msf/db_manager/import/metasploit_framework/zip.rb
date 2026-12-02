@@ -71,14 +71,37 @@ RSpec.shared_examples_for 'Msf::DBManager::Import::MetasploitFramework::Zip' do
   end
 
   describe '#is_child_of?' do
-    it 'rejects a sibling path with a common prefix' do
-      expect(subject.is_child_of?('/tmp/import', '/tmp/import-other/file')).to be false
+    context 'with literal paths' do
+      it 'accepts the target directory itself and its descendants' do
+        expect(subject.is_child_of?('/tmp/import', '/tmp/import')).to be true
+        expect(subject.is_child_of?('/tmp/import', '/tmp/import/loot/file.bin')).to be true
+      end
+
+      it 'rejects a sibling path with a common prefix' do
+        expect(subject.is_child_of?('/tmp/import', '/tmp/import-other/file')).to be false
+      end
+
+      it 'compares paths case-insensitively on Windows' do
+        allow(Gem).to receive(:win_platform?).and_return(true)
+
+        expect(subject.is_child_of?('/tmp/Import', '/tmp/import/file')).to be true
+      end
     end
 
-    it 'compares paths case-insensitively on Windows' do
-      allow(Gem).to receive(:win_platform?).and_return(true)
+    context 'with paths rooted in a real ZIP extraction directory' do
+      let(:extraction_dir) { Dir.mktmpdir('msf-zip-is-child-of-test') }
+      let(:root) { File.join(extraction_dir, 'archive') }
 
-      expect(subject.is_child_of?('/tmp/Import', '/tmp/import/file')).to be true
+      after { FileUtils.rm_rf(extraction_dir) }
+
+      it 'accepts the extraction root and descendants' do
+        expect(subject.is_child_of?(root, root)).to be true
+        expect(subject.is_child_of?(root, File.join(root, 'loot', 'file.bin'))).to be true
+      end
+
+      it 'rejects sibling paths that merely share the extraction root prefix' do
+        expect(subject.is_child_of?(root, "#{root}_evil/file.bin")).to be false
+      end
     end
   end
 
@@ -197,21 +220,6 @@ RSpec.shared_examples_for 'Msf::DBManager::Import::MetasploitFramework::Zip' do
         extracted_dir = find_extracted_dir
         sibling_dir = File.join(File.dirname(extracted_dir), 'malicious_evil')
         expect(File.exist?(File.join(sibling_dir, 'pwned.txt'))).to be false
-      end
-    end
-
-    describe '#is_child_of?' do
-      it 'accepts the extraction root and descendants' do
-        root = File.expand_path(File.join(controlled_tmpdir, 'archive'))
-
-        expect(framework.db.send(:is_child_of?, root, root)).to be true
-        expect(framework.db.send(:is_child_of?, root, File.join(root, 'loot', 'file.bin'))).to be true
-      end
-
-      it 'rejects sibling paths that merely share the extraction root prefix' do
-        root = File.expand_path(File.join(controlled_tmpdir, 'archive'))
-
-        expect(framework.db.send(:is_child_of?, root, "#{root}_evil/file.bin")).to be false
       end
     end
   end

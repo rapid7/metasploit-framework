@@ -49,16 +49,17 @@ class Server
   #
   def initialize(port = 80, listen_host = '0.0.0.0', ssl = false, context = {},
                  comm = nil, ssl_cert = nil, ssl_compression = false,
-                 ssl_cipher = nil, ssl_version = nil)
-    self.listen_host     = listen_host
-    self.listen_port     = port
-    self.ssl             = ssl
-    self.context         = context
-    self.comm            = comm
-    self.ssl_cert        = ssl_cert
-    self.ssl_compression = ssl_compression
-    self.ssl_cipher      = ssl_cipher
-    self.ssl_version     = ssl_version
+                 ssl_cipher = nil, ssl_version = nil, max_request_body_size: nil)
+    self.listen_host           = listen_host
+    self.listen_port           = port
+    self.ssl                   = ssl
+    self.context               = context
+    self.comm                  = comm
+    self.ssl_cert              = ssl_cert
+    self.ssl_compression       = ssl_compression
+    self.ssl_cipher            = ssl_cipher
+    self.ssl_version           = ssl_version
+    self.max_request_body_size = max_request_body_size
     self.listener        = nil
     self.resources       = {}
     self.server_name     = DefaultServer
@@ -75,7 +76,7 @@ class Server
   #
   # Returns the hardcore alias for the HTTP service
   #
-  def self.hardcore_alias(*args)
+  def self.hardcore_alias(*args, **_kwargs)
     "#{(args[0] || '')}-#{(args[1] || '')}-#{args[4] || ''}"
   end
 
@@ -260,6 +261,7 @@ protected
           return
 
         when Packet::ParseCode::Error
+          elog("Rejected request from #{cli.peerhost}:#{cli.peerport}: #{cli.request.error&.message}", 'core')
           close_client(cli)
       end
     rescue EOFError

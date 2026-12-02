@@ -22,6 +22,22 @@ RSpec.describe Rex::Proto::Http::Packet do
       expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Error)
       expect(request.error).to be_a(ArgumentError)
     end
+
+    it 'rejects an unterminated chunk-length line once buffered framing exceeds the configured maximum' do
+      headers = "POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n"
+      unterminated_chunk_length_line = '1' * (described_class::MAX_CHUNK_FRAMING_OVERHEAD + 10)
+
+      result = request.parse(headers + unterminated_chunk_length_line, max_body_size: 4)
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Error)
+      expect(request.error).to be_a(ArgumentError)
+    end
+
+    it 'keeps buffering a short, still-incomplete chunk-length line' do
+      result = request.parse("POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n5", max_body_size: 4)
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Partial)
+    end
   end
 
   it_behaves_like "hash with insensitive keys"

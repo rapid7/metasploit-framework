@@ -8,12 +8,15 @@ module RPC
 
 class Service
 
-  MAX_REQUEST_SIZE = 10 * 1024 * 1024
+  # Used when the caller does not specify :max_request_size. Chosen to comfortably
+  # fit large db.import_data payloads (e.g. Nessus/Nexpose scan reports) while still
+  # bounding the allocation an unauthenticated client can force per request.
+  DEFAULT_MAX_REQUEST_SIZE = 100 * 1024 * 1024
 
   attr_accessor :service, :srvhost, :srvport, :uri, :options
   attr_accessor :handlers, :default_handler, :tokens, :users, :framework
   attr_accessor :dispatcher_timeout, :token_timeout, :debug, :str_encoding
-  attr_accessor :job_status_tracker
+  attr_accessor :job_status_tracker, :max_request_size
 
   def initialize(framework, options={})
     self.framework = framework
@@ -36,6 +39,7 @@ class Service
     self.token_timeout      = self.options[:token_timeout] || 300
     self.tokens             = self.options[:tokens] || {}
     self.users              = self.options[:users] || []
+    self.max_request_size   = self.options[:max_request_size] || DEFAULT_MAX_REQUEST_SIZE
     self.job_status_tracker = Msf::RPC::RpcJobStatusTracker.new
 
     add_handler("health",  Msf::RPC::RPC_Health.new(self))
@@ -57,9 +61,9 @@ class Service
       self.options[:ssl],
       self.options[:context],
       self.options[:comm],
-      self.options[:cert]
+      self.options[:cert],
+      max_request_body_size: max_request_size
     )
-    self.service.max_request_body_size = MAX_REQUEST_SIZE
 
     self.service.add_resource(self.uri, {
       'Proc' => Proc.new { |cli, req| on_request_uri(cli, req) },
@@ -116,8 +120,8 @@ class Service
         raise ArgumentError, "Invalid Content Type"
       end
 
-      if req.body.bytesize > MAX_REQUEST_SIZE
-        raise ArgumentError, "RPC request body is too large (maximum #{MAX_REQUEST_SIZE} bytes)"
+      if req.body.bytesize > max_request_size
+        raise ArgumentError, "RPC request body is too large (maximum #{max_request_size} bytes)"
       end
 
       msg = MessagePack.unpack(req.body)
