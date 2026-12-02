@@ -101,7 +101,9 @@ added_files.each_line do |fname|
   fname.strip!
   next unless File.exist?(fname)
   next unless File.file?(fname)
-  next unless fname =~ /^documentation\/.+\.md/
+  # msftidy_docs.rb only understands module docs (it looks for the matching
+  # module), so other docs such as documentation/cli/ are not checked
+  next unless fname =~ /^documentation\/modules\/.+\.md$/
   doc_files_to_check << fname
 end
 

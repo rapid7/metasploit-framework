@@ -84,8 +84,12 @@ jobs:
 
     name: Lint msftidy_docs
     steps:
+      # Refresh the package index first, a stale runner image index can point
+      # at package versions the mirror no longer serves (404)
       - name: Install system dependencies
-        run: sudo apt-get install libpcap-dev graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpcap-dev graphviz
 
       - name: Checkout code
         uses: actions/checkout@v4
