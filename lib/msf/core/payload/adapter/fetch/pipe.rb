@@ -49,7 +49,11 @@ module Msf
     def _generate_wget_pipe(uri)
       case fetch_protocol
       when 'HTTPS'
-        return "wget --no-check-certificate -qO- https://#{_download_pipe(uri)}|sh"
+        # --no-check-certificate disables TLS certificate verification; only add
+        # it when FETCH_CHECK_CERT is false, so the FETCH_PIPE wget path honors
+        # the option like the non-pipe wget path and the curl paths do.
+        wget_opts = datastore['FETCH_CHECK_CERT'] ? '' : '--no-check-certificate '
+        return "wget #{wget_opts}-qO- https://#{_download_pipe(uri)}|sh"
       when 'HTTP'
         return "wget -qO- http://#{_download_pipe(uri)}|sh"
       else
