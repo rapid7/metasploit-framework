@@ -85896,6 +85896,66 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_linux/http/olivetin_action_command_injection": {
+    "name": "OliveTin Action Argument Command Injection",
+    "fullname": "exploit/linux/http/olivetin_action_command_injection",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-02-22",
+    "type": "exploit",
+    "author": [
+      "Elchin Guliyev",
+      "0xh7ml"
+    ],
+    "description": "OliveTin provides a web interface to run predefined shell commands, called actions. Each\n          action can declare typed arguments that are templated into the shell command string.\n\n          In affected versions the argument validation routine checkShellArgumentSafety() only rejects\n          shell metacharacters for the string, int, bool and choice argument types. An argument declared\n          with the password type falls through to a permissive branch, so its value is passed to the shell\n          unsanitised. An operator who can trigger a shell-mode action that has a password-typed argument\n          can inject arbitrary operating system commands that run as the OliveTin service account.\n\n          This module injects into a password-typed argument of an action chosen by the operator, starts\n          the action through the StartAction API, then reads the command output back through the\n          ExecutionStatus API. Because self registration and an auth type of none are common defaults, the\n          target is frequently reachable without credentials.",
+    "references": [
+      "CVE-2026-27626",
+      "GHSA-GHSA-49gm-hh7w-wfvf",
+      "URL-https://github.com/0xh7ml/CVE-2026-27626-PoC",
+      "URL-https://github.com/OliveTin/OliveTin"
+    ],
+    "platform": "Unix",
+    "arch": "cmd",
+    "rport": 1337,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Unix Command"
+    ],
+    "mod_time": "2026-11-19 15:53:43 +0000",
+    "path": "/modules/exploits/linux/http/olivetin_action_command_injection.rb",
+    "is_install_path": true,
+    "ref_name": "linux/http/olivetin_action_command_injection",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_linux/http/ollama_rce_cve_2024_37032": {
     "name": "Ollama Model Registry Path Traversal RCE",
     "fullname": "exploit/linux/http/ollama_rce_cve_2024_37032",
