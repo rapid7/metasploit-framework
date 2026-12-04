@@ -40,16 +40,20 @@ class MetasploitModule < Msf::Auxiliary
           For each RHOSTS entry the probe:
           1. Detects behavioural WP Rocket fingerprints on the homepage
           (footer comment, cache asset paths, beacon script markers).
-          2. Determines the installed version from ?ver= asset URLs with
-          a wp-rocket readme.txt "Stable tag" fallback; cache-busting
-          timestamps are rejected.
+          2. Determines the installed version from ?ver= asset URLs on
+          genuine WP Rocket plugin paths (similarly named plugins such
+          as wp-rocket-addon are ignored), with a wp-rocket readme.txt
+          "Stable tag" fallback; cache-busting timestamps are rejected.
           3. Extracts the public guest beacon nonce published in the
           rocket_beacon_data object in the homepage HTML.
 
-          A host is reported vulnerable when a WP Rocket version inside
-          3.15 - 3.24.1 is detected. Results are recorded with
-          report_vuln / report_note and the beacon nonce is stored as
-          loot. The probe sends read-only GET requests only.
+          A vulnerability is recorded with report_vuln only when BOTH
+          preconditions are observed: a WP Rocket version inside
+          3.15 - 3.24.1 and a published guest beacon nonce. When the
+          version is affected but no nonce is published, the probe only
+          prints a likely-vulnerable verdict and records a note. The
+          beacon nonce is stored as loot. The probe sends read-only GET
+          requests only.
 
           Note: the actual exploit chain additionally requires the Auto
           Preload Fonts and Host Fonts Locally options to be enabled;
@@ -66,7 +70,7 @@ class MetasploitModule < Msf::Auxiliary
           ['CVE', '2026-125812'],
           ['URL', 'https://wp-rocket.me/docs/wp-rocket-security-advisory-and-mitigation-steps-for-cve-2026-125812'],
           ['URL', 'https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack'],
-          ['URL', 'https://github.com/advisories/GHSA-hgwq-x88p-q8gj']
+          ['GHSA', 'GHSA-hgwq-x88p-q8gj']
         ],
         'DisclosureDate' => '2026-11-23',
         'Notes' => {
@@ -134,12 +138,21 @@ class MetasploitModule < Msf::Auxiliary
       else
         verdict = nonce ? 'VULNERABLE (version in 3.15 - 3.24.1, guest nonce available)' : 'LIKELY VULNERABLE (version in 3.15 - 3.24.1, nonce not found)'
         print_good("#{ip}: #{verdict} - run the wp_rocket_font_cache_traversal_rce exploit module against an authorized target")
-        report_vuln(
-          host: ip,
-          name: 'WP Rocket preload_fonts Unauthenticated Path Traversal RCE',
-          info: "WP Rocket #{version} with CVE-2026-125812 version preconditions (#{verdict})",
-          refs: ['CVE-2026-125812']
-        )
+        if nonce
+          report_vuln(
+            host: ip,
+            name: 'WP Rocket preload_fonts Unauthenticated Path Traversal RCE',
+            info: "WP Rocket #{version} with CVE-2026-125812 preconditions (#{verdict})",
+            refs: ['CVE-2026-125812']
+          )
+        else
+          report_note(
+            host: ip,
+            type: 'wp-rocket.likely-vulnerable',
+            data: "WP Rocket #{version} is in the CVE-2026-125812 affected range but no guest beacon nonce was published",
+            update: :unique_data
+          )
+        end
       end
     else
       print_status("#{ip}: version could not be fingerprinted - manual verification required")
@@ -167,11 +180,13 @@ class MetasploitModule < Msf::Auxiliary
     signals
   end
 
-  # Version from ?ver=x.y.z on wp-rocket asset URLs, with a readme.txt
-  # "Stable tag" fallback. Dotted versions only: cache-busting
-  # timestamps (no dots) are rejected.
+  # Version from ?ver=x.y.z on genuine WP Rocket asset URLs - the
+  # plugin directory or the plugin's own cache directory only, so a
+  # similarly named plugin such as wp-rocket-addon cannot supply the
+  # version - with a readme.txt "Stable tag" fallback. Dotted versions
+  # only: cache-busting timestamps (no dots) are rejected.
   def wp_rocket_version(html)
-    if (m = html.match(/['"][^'"]*wp-rocket[^'"]+\?ver=(#{VERSION_REGEX})/i))
+    if (m = html.match(%r{['"][^'"]*/wp-content/(?:plugins|cache)/wp-rocket/[^'"]]+\?ver=(#{VERSION_REGEX})}i))
       return m[1]
     end
 
