@@ -148,20 +148,24 @@ module Msf
 
     def start_http_server(ssl = false, ssl_cert = nil, ssl_compression = nil, ssl_cipher = nil, ssl_version = nil)
       begin
-        fetch_service = Rex::ServiceManager.start(
-          Rex::Proto::Http::Server,
-          fetch_bindport, fetch_bindhost, ssl,
-          {
-            'Msf' => framework,
-            'MsfExploit' => self
-          },
-          _determine_server_comm(fetch_bindhost),
-          ssl_cert,
-          ssl_compression,
-          ssl_cipher,
-          ssl_version
-        )
-      rescue Exception => e
+        fetch_service = with_fetch_bind_error_handling(fetch_bindhost, fetch_bindport) do
+          Rex::ServiceManager.start(
+            Rex::Proto::Http::Server,
+            fetch_bindport, fetch_bindhost, ssl,
+            {
+              'Msf' => framework,
+              'MsfExploit' => self
+            },
+            _determine_server_comm(fetch_bindhost),
+            ssl_cert,
+            ssl_compression,
+            ssl_cipher,
+            ssl_version
+          )
+        end
+      rescue ::Rex::BindFailed
+        raise
+      rescue ::StandardError => e
         cleanup_handler
         fail_with(Msf::Exploit::Failure::BadConfig, "Fetch handler failed to start on #{fetch_bindnetloc}\n#{e}")
       end
