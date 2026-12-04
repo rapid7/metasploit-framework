@@ -525,7 +525,12 @@ module Msf::Payload::Adapter::Fetch
   def _generate_wget_command(uri, dynamic_arch)
     case fetch_protocol
     when 'HTTPS'
-      get_file_cmd = "wget -qO #{_remote_destination} --no-check-certificate https://#{download_uri(uri)}"
+      # --no-check-certificate disables TLS certificate verification. Only add
+      # it when the operator has not asked for the certificate to be checked,
+      # so FETCH_CHECK_CERT is honored here as it already is for the curl, GET,
+      # and TNFTP commands.
+      wget_opts = datastore['FETCH_CHECK_CERT'] ? '' : '--no-check-certificate '
+      get_file_cmd = "wget -qO #{_remote_destination} #{wget_opts}https://#{download_uri(uri)}"
     when 'HTTP'
       get_file_cmd = "wget -qO #{_remote_destination} http://#{download_uri(uri)}"
     else
