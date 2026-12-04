@@ -113,7 +113,8 @@ proof that the client-side vulnerability executed.
 1. Configure SMTP delivery as above. Set `SRVSSL true`, `URIHOST`, and `SSLCert`
    so the victim browser can reach an HTTPS listener whose certificate it trusts.
    Unlike `PROBE`'s top-level navigation, these actions post results in the
-   background; an HTTPS webmail page will normally block an HTTP receiver.
+   background. The module requires HTTPS unless `AllowInsecureCallback` is
+   explicitly enabled; an HTTPS webmail page will normally block an HTTP receiver.
 2. To collect mail, set `ACTION READ_MAIL`, set `QUERY` to a Zimbra search such
    as `in:inbox`, and set `MAX_MESSAGES` to a suitable bound. Run the module,
    select the delivered message, and inspect the reported `.eml` loot files.
@@ -122,17 +123,44 @@ proof that the client-side vulnerability executed.
    Check the operation receipt and independently confirm delivery to the
    intended recipient.
 4. To establish persistent delegation, set `ACTION GRANT_LOGINAS` and
-   `GRANTEE` to an existing account you control. After the browser reports the
-   grant, use `auxiliary/admin/http/zimbra_loginas_delegation` with the grantee's
+   `GRANTEE` to an existing account you control. Before a new grant is attempted,
+   the module saves a recovery receipt containing the resolved account IDs.
+   After the browser reports the grant, use
+   `auxiliary/admin/http/zimbra_loginas_delegation` with the grantee's
    credentials and `ACTION LIST` or `READ` to verify access from a fresh session.
    Use its `REVOKE` action with owner credentials to remove the grant afterward.
 
-The result receiver authorizes one execution per run. Reopening the stored
-message after that execution does not repeat a send or grant while using the
-same stage. Before any mailbox operation, the stage confirms that the signed-in
+The result receiver authorizes one browser execution per run. It acknowledges
+an identical retried result without storing it twice. A second tab cannot claim
+the run, and the stage does not retry Zimbra writes. Before any mailbox operation,
+the stage confirms that the signed-in
 account is the configured `MAILTO` mailbox, including when `MAILTO` is an alias.
 A forwarded copy opened by another account is refused. Partial mail collection
 remains in loot if a later item fails.
+
+If a new grant's final response is lost or the browser closes, wait for the
+request to settle, inspect the owner's `loginAs` permissions, and use the saved
+recovery receipt to identify the owner and grantee. Remove the permission only
+when that is the intended final state. Zimbra supplies no per-grant ownership
+identifier, so the module does not automatically revoke an uncertain grant.
+
+The companion delegation module is proposed in [PR 22223][loginas-pr]. If it is
+not installed, a Zimbra administrator can inspect and remove the same allow
+entry using the UUIDs in the recovery receipt. First confirm that both UUIDs
+still identify the intended accounts. Run the revoke only when the desired
+final state is that the grantee has no `loginAs` access:
+
+```bash
+sudo -iu zimbra zmprov ga '<owner-uuid>' zimbraId zimbraMailDeliveryAddress zimbraACE
+sudo -iu zimbra zmprov ga '<grantee-uuid>' zimbraId zimbraMailDeliveryAddress
+sudo -iu zimbra zmprov rvr account '<owner-uuid>' usr '<grantee-uuid>' loginAs
+sudo -iu zimbra zmprov ckr account '<owner-uuid>' '<grantee-uuid>' loginAs
+```
+
+The final rights check should deny access. Compare the owner's complete ACL
+with its intended state and confirm denial from a fresh grantee session.
+
+[loginas-pr]: https://github.com/rapid7/metasploit-framework/pull/22223
 
 If the SMTP connection ends without a final delivery response, the result is
 unconfirmed. The message may already be stored. Inspect the recipient mailbox
@@ -212,9 +240,17 @@ its canonical address and account ID before inspecting or changing permissions.
 preserves a matching allow entry and refuses to replace an explicit denial.
 The action verifies the permission through `GetPermissionRequest`; fresh
 grantee-session access is a separate check. A successful grant persists until
-the mailbox owner or an administrator revokes it. If a newly attempted grant
-fails verification, the browser tries to revoke that exact allow entry and
-reports when cleanup cannot be confirmed.
+the mailbox owner or an administrator revokes it. The completion receipt records
+both the preflight state and whether `GrantPermissionResponse` acknowledged a
+changed entry. The earlier `zimbra.xss.recovery` loot file survives an interrupted
+operation and contains no credentials or authentication tokens.
+
+### AllowInsecureCallback
+
+Defaults to false. Set it true only when plaintext HTTP is acceptable for the
+selected mailbox operation. This sends collected messages, result details, and
+the receiver's capability over HTTP. It does not override the browser's mixed
+content restrictions.
 
 ### SRVHOST, SRVPORT, SRVSSL, URIHOST, URIPORT, and URIPATH
 

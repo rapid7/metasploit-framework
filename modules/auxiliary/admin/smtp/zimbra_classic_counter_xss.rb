@@ -112,10 +112,13 @@ class MetasploitModule < Msf::Auxiliary
     if action.name == 'PROBE'
       @callback_token = Rex::Text.rand_text_alphanumeric(32)
       @callback_received = false
+      @callback_error = nil
       @callback_event = Rex::Sync::Event.new(false, false)
+      @callback_mutex = Mutex.new
       start_service
       primer
       datastore['EXIT_ON_CALLBACK'] ? @callback_event.wait(nil) : service.wait
+      fail_with(Failure::Unknown, "JavaScript executed, but recording its result failed (#{@callback_error.class})") if @callback_error
     elsif zimbra_xss_action?
       @mailbox_reported = false
       print_warning("If the result is interrupted, inspect the loginAs permission for #{datastore['GRANTEE']} before retrying") if action.name == 'GRANT_LOGINAS'
@@ -165,26 +168,39 @@ class MetasploitModule < Msf::Auxiliary
       return
     end
 
-    send_response(
-      cli,
-      '<!doctype html><meta charset="utf-8"><title>Complete</title>' \
-      '<p>You may close this tab.</p>',
-      'Cache-Control' => 'no-store'
-    )
-    return if @callback_received
+    @callback_mutex.synchronize do
+      unless @callback_received
+        @callback_received = true
+        user_agent = request.headers['User-Agent'].to_s
+        proof = "Classic COUNTER JavaScript callback received from #{cli.peerhost}"
+        proof << " with #{user_agent}" unless user_agent.blank?
+        print_good(proof)
+        begin
+          report_browser_execution(cli, request, proof)
+        rescue StandardError => e
+          @callback_error = e
+          elog('Unable to record the Zimbra COUNTER callback', error: e)
+          @callback_event.set
+          raise
+        end
+      end
 
-    @callback_received = true
-    user_agent = request.headers['User-Agent'].to_s
-    proof = "Classic COUNTER JavaScript callback received from #{cli.peerhost}"
-    proof << " with #{user_agent}" unless user_agent.blank?
-    print_good(proof)
-    report_browser_execution(cli, request, proof)
-    # Framework cleanup releases this module's resource without stopping other HTTP jobs.
-    @callback_event.set
+      begin
+        send_response(
+          cli,
+          '<!doctype html><meta charset="utf-8"><title>Complete</title>' \
+          '<p>You may close this tab.</p>',
+          'Cache-Control' => 'no-store'
+        )
+      ensure
+        # A failed acknowledgement must not strand an accepted callback.
+        @callback_event.set
+      end
+    end
   end
 
   def report_browser_execution(cli, request, proof)
-    report_user_agent(cli.peerhost, request)
+    report_user_agent(cli.peerhost, request) if request.headers['User-Agent'].present?
     service = report_smtp_service
     report_vuln(
       host: rhost,
@@ -193,6 +209,10 @@ class MetasploitModule < Msf::Auxiliary
       info: "#{proof}; message recipient #{datastore['MAILTO']}",
       service: service
     )
+  end
+
+  def zimbra_xss_service
+    report_smtp_service
   end
 
   private
