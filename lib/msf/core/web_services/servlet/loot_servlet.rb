@@ -1,3 +1,5 @@
+require 'securerandom'
+
 module Msf::WebServices::LootServlet
 
   def self.api_path
@@ -14,6 +16,18 @@ module Msf::WebServices::LootServlet
     app.post self.api_path, &report_loot
     app.put self.api_path_with_id, &update_loot
     app.delete self.api_path, &delete_loot
+  end
+
+  # @param path [String] Client-supplied path or filename
+  # @return [String] A new path under the web service's loot directory
+  # @raise [ArgumentError] If the path does not contain a filename
+  def self.server_loot_path(path)
+    filename = File.basename(path)
+    if ['', '.', '..', File::SEPARATOR, File::ALT_SEPARATOR].include?(filename)
+      raise ArgumentError, 'A loot filename is required'
+    end
+
+    File.absolute_path("#{SecureRandom.hex(10)}-#{filename}", Msf::Config.loot_directory)
   end
 
   #######
@@ -42,10 +56,9 @@ module Msf::WebServices::LootServlet
     lambda {
       warden.authenticate!
       job = lambda { |opts|
+        opts[:path] = Msf::WebServices::LootServlet.server_loot_path(opts[:path])
         if opts[:data]
-          filename = File.basename(opts[:path])
-          local_path = File.join(Msf::Config.loot_directory, "#{SecureRandom.hex(10)}-#{filename}")
-          opts[:path] = process_file(opts[:data], local_path)
+          process_file(opts[:data], opts[:path])
           opts[:data] = Base64.urlsafe_decode64(opts[:data])
         end
 
@@ -63,14 +76,7 @@ module Msf::WebServices::LootServlet
         opts = parse_json_request(request, false)
         tmp_params = sanitize_params(params)
         opts[:id] = tmp_params[:id] if tmp_params[:id]
-        db_record = get_db.loots(opts).first
-        # Give the file a unique name to prevent accidental overwrites. Only do this if there is actually a file
-        # on disk. If there is not a file on disk we assume that this DB record is for tracking a file outside
-        # of metasploit, so we don't want to assign them a unique file name and overwrite that.
-        if opts[:path] && File.exist?(db_record.path)
-          filename = File.basename(opts[:path])
-          opts[:path] = File.join(Msf::Config.loot_directory, "#{SecureRandom.hex(10)}-#{filename}")
-        end
+        opts[:path] = Msf::WebServices::LootServlet.server_loot_path(opts[:path]) unless opts[:path].nil?
         data = get_db.update_loot(opts)
         data = encode_loot_data(data)
         set_json_data_response(response: data)
