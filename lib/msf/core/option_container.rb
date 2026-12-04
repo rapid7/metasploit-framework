@@ -1,5 +1,7 @@
 # -*- coding: binary -*-
 
+require 'msf/core/opt_condition'
+
 module Msf
 
   autoload :Opt, 'msf/core/opt'
@@ -277,7 +279,7 @@ module Msf
     # @param datastore [Msf::DataStore] The datastore used to evaluate conditions
     # @return [Boolean]
     def option_valid_for_launch?(option, value, datastore)
-      return true if value.to_s.empty? && !Msf::OptCondition.active_in_datastore?(option, datastore)
+      return true if value.to_s.empty? && !Msf::OptCondition.option_active?(option, datastore: datastore)
 
       option.valid?(value, datastore: datastore)
     end
