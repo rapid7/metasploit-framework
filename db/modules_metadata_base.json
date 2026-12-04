@@ -114877,6 +114877,75 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_multi/http/geoserver_wfs_hsqldb_unauth_rce": {
+    "name": "GeoServer WFS and HSQLDB Unauthenticated Remote Code Execution",
+    "fullname": "exploit/multi/http/geoserver_wfs_hsqldb_unauth_rce",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-11-23",
+    "type": "exploit",
+    "author": [
+      "Crypto-Cat"
+    ],
+    "description": "This module chains five vulnerabilities in GeoServer to execute an\n          arbitrary command without authentication. An overlong WFS stored-query\n          identifier discloses the GeoServer data-directory path. A prefixed WFS\n          service name then bypasses operation security and creates a stored query\n          whose deferred XInclude directives disclose the active remember-me key\n          and the enabled default administrator's password digest. Those values\n          forge an administrator remember-me cookie. The resulting session uploads\n          a crafted HSQLDB database, registers it as a JDBC user-group service, and\n          triggers Java deserialization from an OTHER column.\n\n          The payload invokes /bin/sh, so the target must be Linux. The default\n          administrator must be enabled in the default file user service, and the\n          encoded command is limited to printable ASCII. GeoServer 2.27.6 and\n          earlier, 2.28.0 through 2.28.5, and 3.0.0 through 3.0.1 are affected.\n          Versions 2.27.7, 2.28.6, and 3.0.2 contain the coordinated fixes. The\n          complete chain is supported on GeoServer 3.0.0 and 3.0.1. In the\n          official 2.27.6 and 2.28.5 images, GeoTools rejects the expanded stored\n          query while encoding the disclosure response, so this module stops\n          before session forgery or command execution on those default images.",
+    "references": [
+      "CVE-2026-129244",
+      "CVE-2026-129243",
+      "CVE-2026-120705",
+      "CVE-2026-129245",
+      "CVE-2026-129242",
+      "GHSA-4v26-c537-jvxc",
+      "GHSA-rv5g-g2r9-58rj",
+      "GHSA-39mw-5chv-jh47",
+      "GHSA-hgm3-wq4h-8vvq",
+      "GHSA-9wf2-fcgq-vxhq",
+      "URL-https://cryptocat.me/blog/research/analysis/geoserver_preauth_rce/",
+      "URL-https://github.com/Crypto-Cat/geoserver-unauth-rce-poc"
+    ],
+    "platform": "Linux,Unix",
+    "arch": "cmd",
+    "rport": 8080,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Unix/Linux Command"
+    ],
+    "mod_time": "2026-12-04 13:28:35 +0000",
+    "path": "/modules/exploits/multi/http/geoserver_wfs_hsqldb_unauth_rce.rb",
+    "is_install_path": true,
+    "ref_name": "multi/http/geoserver_wfs_hsqldb_unauth_rce",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk",
+        "config-changes"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_multi/http/gestioip_exec": {
     "name": "GestioIP Remote Command Execution",
     "fullname": "exploit/multi/http/gestioip_exec",
