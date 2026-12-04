@@ -42,11 +42,13 @@ module Msf::Payload::Adapter::Fetch::Server::TFTP
 
   def start_tftp_server(srvport, srvhost)
     vprint_status("Starting TFTP server on #{Rex::Socket.to_authority(srvhost, srvport)}")
-    Rex::ServiceManager.start(
-      Rex::Proto::TFTP::Server,
-      srvport, srvhost,
-      { 'Msf' => framework, 'MsfExploit' => self }
-    )
+    with_fetch_bind_error_handling(srvhost, srvport) do
+      Rex::ServiceManager.start(
+        Rex::Proto::TFTP::Server,
+        srvport, srvhost,
+        { 'Msf' => framework, 'MsfExploit' => self }
+      )
+    end
   end
 
   def add_resource(fetch_service, uri, srv_entry)
