@@ -120,8 +120,8 @@ proof that the client-side vulnerability executed.
    select the delivered message, and inspect the reported `.eml` loot files.
 3. To send as the victim, set `ACTION SEND_MAIL`, `RECIPIENT`,
    `MESSAGE_SUBJECT`, and `MESSAGE_BODY`. Run the module and select the message.
-   Check the operation receipt and independently confirm delivery to the
-   intended recipient.
+   The module saves a recovery receipt before permitting the send. Check the
+   completion receipt and independently confirm delivery to the intended recipient.
 4. To establish persistent delegation, set `ACTION GRANT_LOGINAS` and
    `GRANTEE` to an existing account you control. Before a new grant is attempted,
    the module saves a recovery receipt containing the resolved account IDs.
@@ -130,13 +130,24 @@ proof that the client-side vulnerability executed.
    credentials and `ACTION LIST` or `READ` to verify access from a fresh session.
    Use its `REVOKE` action with owner credentials to remove the grant afterward.
 
-The result receiver authorizes one browser execution per run. It acknowledges
-an identical retried result without storing it twice. A second tab cannot claim
-the run, and the stage does not retry Zimbra writes. Before any mailbox operation,
-the stage confirms that the signed-in
-account is the configured `MAILTO` mailbox, including when `MAILTO` is an alias.
-A forwarded copy opened by another account is refused. Partial mail collection
-remains in loot if a later item fails.
+The result receiver authorizes one browser execution per run. The stage first
+confirms that the signed-in account is the configured `MAILTO` mailbox, including
+when `MAILTO` is an alias. A forwarded copy opened by another account is refused
+without consuming the run. After the intended account claims it, another tab
+cannot repeat the operation. The stage never retries Zimbra writes.
+
+The receiver acknowledges an identical retried result without storing it twice
+and remains available for two seconds after a terminal result is saved. A retry
+that arrives after shutdown may still fail. The browser preserves a completed
+mailbox operation separately from an unconfirmed collector receipt. Partial
+mail collection remains in loot if a later item fails.
+
+If a send is interrupted, use its recovery receipt to inspect Sent, the recipient
+mailbox, or administrator mail logs before starting another run. The receipt
+records the canonical sender account, recipient, subject, SHA-256 of the configured
+UTF-8 plain-text body, and Zimbra send UID. It records an intended send, not proof
+of acceptance or delivery. Zimbra's recent-send UID cache is not a durable
+exactly-once guarantee, and a successful send may have no retained Sent copy.
 
 If a new grant's final response is lost or the browser closes, wait for the
 request to settle, inspect the owner's `loginAs` permissions, and use the saved
@@ -281,9 +292,10 @@ JSON completion receipt. This action does not modify the mailbox.
 ### SEND_MAIL
 
 Uses `SendMsgRequest` and records the recipient and any saved-copy message ID
-as JSON loot. A successful response without an item ID means no Sent copy was
-retained. The SOAP response confirms server acceptance; recipient delivery
-should be verified separately.
+as JSON loot. A recovery receipt is saved before the request, and the completion
+receipt identifies the same send UID. A successful response without an item ID
+means no Sent copy was retained. The SOAP response confirms server acceptance;
+recipient delivery should be verified separately.
 
 ### GRANT_LOGINAS
 
