@@ -19,14 +19,18 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
     response
   end
 
+  # Homepage shaped like the real WP Rocket 3.24.1 output: dotted ?ver=
+  # asset versions, the inline beacon config (no trailing semicolon, as
+  # printed by Processor::inject_beacon) and the beacon script tag.
   def vulnerable_homepage(version = '3.24.1', nonce = 'a1b2c3d4e5f6')
     <<~HTML
       <!DOCTYPE html>
       <html>
       <head>
       <link rel='stylesheet' href='https://example.test/wp-content/plugins/wp-rocket/assets/css/critical.css?ver=#{version}'>
-      <script>rocket_beacon_data = {"url":"https://example.test","nonce":"#{nonce}","interval":0};</script>
-      <script src='https://example.test/wp-content/cache/wp-rocket/wpr-beacon.js'></script>
+      <link rel='preload' href='https://example.test/wp-content/cache/wp-rocket/wpr-assets.css?ver=#{version}'>
+      <script>var rocket_beacon_data = {"ajax_url":"https:\/\/example.test\/wp-admin\/admin-ajax.php","nonce":"#{nonce}","url":"https://example.test","is_mobile":false,"width_threshold":1600,"height_threshold":700,"delay":500,"debug":false,"status":[]}</script>
+      <script data-name="wpr-wpr-beacon" src='https://example.test/wp-content/plugins/wp-rocket/assets/js/wpr-beacon.min.js' async></script>
       </head>
       <body>
       <!-- This website is like a Rocket, isn't it? Performance optimized by WP Rocket. -->
@@ -36,7 +40,7 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
   end
 
   describe '#run_host' do
-    it 'reports a vulnerability for WP Rocket < 3.24.2 with an available nonce' do
+    it 'reports a vulnerability for versions inside the affected range with an available nonce' do
       allow(mod).to receive(:send_request_cgi).and_return(homepage_response(vulnerable_homepage))
 
       expect(mod).to receive(:report_vuln).with(
@@ -62,6 +66,14 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
 
     it 'does not report a vulnerability for patched versions' do
       allow(mod).to receive(:send_request_cgi).and_return(homepage_response(vulnerable_homepage('3.24.2')))
+
+      expect(mod).not_to receive(:report_vuln)
+
+      mod.run_host('192.0.2.55')
+    end
+
+    it 'does not report a vulnerability for versions below the vendor-affected range' do
+      allow(mod).to receive(:send_request_cgi).and_return(homepage_response(vulnerable_homepage('3.14.5')))
 
       expect(mod).not_to receive(:report_vuln)
 
@@ -94,7 +106,11 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
     end
 
     it 'ignores Unix timestamps in ?ver= cache-busting parameters' do
-      html = "<link rel='stylesheet' href='https://example.test/wp-content/plugins/wp-rocket/assets/css/critical.css?ver=1795453635'>"
+      # No dotted version in HTML; the readme.txt fallback returns no Stable tag either.
+      allow(mod).to receive(:send_request_cgi).and_return(
+        homepage_response("=== WP Rocket ===\nSome notes without a stable tag.\n")
+      )
+      html = "<link rel='stylesheet' href='https://example.test/wp-content/plugins/wp-rocket/assets/css/critical.css?ver=1795453635'"
       expect(mod.send(:wp_rocket_version, html)).to be_nil
     end
 
@@ -110,8 +126,13 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
       expect(mod.send(:wp_rocket_version, '<html>no assets</html>')).to eq('3.24.1')
     end
 
-    it 'extracts the guest beacon nonce' do
+    it 'extracts the guest beacon nonce from the real beacon data format' do
       expect(mod.send(:extract_beacon_nonce, vulnerable_homepage)).to eq('a1b2c3d4e5f6')
+    end
+
+    it 'ignores generic nonce values from unrelated components' do
+      html = '<script>var cfg = {"nonce":"fallback123"};</script>'
+      expect(mod.send(:extract_beacon_nonce, html)).to be_nil
     end
   end
 
@@ -134,8 +155,8 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
       mod.run_host('192.0.2.55')
     end
 
-    it 'makes a second read-only GET request for readme.txt when version is not in HTML' do
-      html_without_version = vulnerable_homepage.sub(/\?ver=[^'"]+/, '')
+    it 'makes a second read-only GET request for readme.txt when the version is not in HTML' do
+      html_without_version = vulnerable_homepage.gsub(/\?ver=[^'"]+/, '')
       allow(mod).to receive(:send_request_cgi).and_return(
         homepage_response(html_without_version),
         homepage_response("=== WP Rocket ===\nStable tag: 3.24.1\n")

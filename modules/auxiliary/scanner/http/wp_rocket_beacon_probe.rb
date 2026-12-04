@@ -16,6 +16,8 @@ class MetasploitModule < Msf::Auxiliary
   include Msf::Auxiliary::Report
 
   PATCHED_VERSION = '3.24.2'
+  # First release listed as affected in the vendor security advisory.
+  FIRST_AFFECTED_VERSION = '3.15'
 
   # WP Rocket releases use dotted version numbers (x.y or x.y.z...).
   # Cache-busting timestamps such as ?ver=1795453635 contain no dots,
@@ -30,22 +32,31 @@ class MetasploitModule < Msf::Auxiliary
         'Name' => 'WP Rocket Guest Beacon Probe (CVE-2026-125812)',
         'Description' => %q{
           This auxiliary module fingerprints WordPress installations running
-          WP Rocket and reports whether the preconditions for CVE-2026-125812
-          (unauthenticated path traversal to arbitrary file write / RCE,
-          patched in WP Rocket 3.24.2) are met.
+          WP Rocket and reports whether the version preconditions for
+          CVE-2026-125812 (unauthenticated path traversal to arbitrary file
+          write / RCE, vendor-affected range 3.15 - 3.24.1, patched in
+          WP Rocket 3.24.2) are met.
 
           For each RHOSTS entry the probe:
           1. Detects behavioural WP Rocket fingerprints on the homepage
           (footer comment, cache asset paths, beacon script markers).
           2. Determines the installed version from ?ver= asset URLs with
-          a wp-rocket readme.txt "Stable tag" fallback.
-          3. Extracts the public guest beacon nonce published as
-          rocket_beacon_data in the homepage HTML.
+          a wp-rocket readme.txt "Stable tag" fallback; cache-busting
+          timestamps are rejected.
+          3. Extracts the public guest beacon nonce published in the
+          rocket_beacon_data object in the homepage HTML.
 
-          A host is reported vulnerable when WP Rocket < 3.24.2 is detected
-          and the guest beacon nonce is available. Results are recorded with
-          report_vuln / report_note and the beacon nonce is stored as loot.
-          The probe sends read-only GET requests only.
+          A host is reported vulnerable when a WP Rocket version inside
+          3.15 - 3.24.1 is detected. Results are recorded with
+          report_vuln / report_note and the beacon nonce is stored as
+          loot. The probe sends read-only GET requests only.
+
+          Note: the actual exploit chain additionally requires the Auto
+          Preload Fonts and Host Fonts Locally options to be enabled;
+          these server-side settings cannot be confirmed remotely, so a
+          "vulnerable" report from this probe still needs a validated
+          run of the wp_rocket_font_cache_traversal_rce exploit module
+          against an authorized target.
         },
         'License' => MSF_LICENSE,
         'Author' => [
@@ -54,7 +65,8 @@ class MetasploitModule < Msf::Auxiliary
         'References' => [
           ['CVE', '2026-125812'],
           ['URL', 'https://wp-rocket.me/docs/wp-rocket-security-advisory-and-mitigation-steps-for-cve-2026-125812'],
-          ['URL', 'https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack']
+          ['URL', 'https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack'],
+          ['URL', 'https://github.com/advisories/GHSA-hgwq-x88p-q8gj']
         ],
         'DisclosureDate' => '2026-11-23',
         'Notes' => {
@@ -97,7 +109,7 @@ class MetasploitModule < Msf::Auxiliary
     print_good("#{ip}: WP Rocket detected (#{signals.join(', ')}#{version ? ", version #{version}" : ''})")
 
     if nonce
-      print_good("#{ip}: guest beacon nonce is published (rocket_beacon endpoint accepts guest reports)")
+      print_good("#{ip}: guest beacon nonce is published in the homepage HTML (required by the exploit module)")
       store_loot(
         'wp-rocket.beacon.nonce', 'text/plain', ip,
         nonce, 'rocket_beacon_nonce.txt', 'WP Rocket guest beacon nonce'
@@ -114,17 +126,20 @@ class MetasploitModule < Msf::Auxiliary
         update: :unique_data
       )
 
-      if Rex::Version.new(version) < Rex::Version.new(PATCHED_VERSION)
-        verdict = nonce ? 'VULNERABLE (version < 3.24.2, guest nonce available)' : 'LIKELY VULNERABLE (version < 3.24.2, nonce not found)'
+      detected = Rex::Version.new(version)
+      if detected >= Rex::Version.new(PATCHED_VERSION)
+        print_status("#{ip}: WP Rocket #{version} is patched (>= #{PATCHED_VERSION}) for CVE-2026-125812")
+      elsif detected < Rex::Version.new(FIRST_AFFECTED_VERSION)
+        print_status("#{ip}: WP Rocket #{version} predates the vendor-affected range (#{FIRST_AFFECTED_VERSION} - 3.24.1)")
+      else
+        verdict = nonce ? 'VULNERABLE (version in 3.15 - 3.24.1, guest nonce available)' : 'LIKELY VULNERABLE (version in 3.15 - 3.24.1, nonce not found)'
         print_good("#{ip}: #{verdict} - run the wp_rocket_font_cache_traversal_rce exploit module against an authorized target")
         report_vuln(
           host: ip,
           name: 'WP Rocket preload_fonts Unauthenticated Path Traversal RCE',
-          info: "WP Rocket #{version} with CVE-2026-125812 preconditions (#{verdict})",
+          info: "WP Rocket #{version} with CVE-2026-125812 version preconditions (#{verdict})",
           refs: ['CVE-2026-125812']
         )
-      else
-        print_status("#{ip}: WP Rocket #{version} is patched (>= #{PATCHED_VERSION}) for CVE-2026-125812")
       end
     else
       print_status("#{ip}: version could not be fingerprinted - manual verification required")
@@ -133,8 +148,9 @@ class MetasploitModule < Msf::Auxiliary
 
   private
 
-  # Behavioural WP Rocket fingerprints (footer comment, cache paths, beacon
-  # script markers) - mirrors the verified detection logic.
+  # Behavioural WP Rocket fingerprints (footer comment, cache paths,
+  # beacon script markers), kept identical to
+  # exploits/unix/webapp/wp_rocket_font_cache_traversal_rce.
   def wp_rocket_signals(html)
     signals = []
     if html =~ /like a Rocket, isn't it\?|Performance optimized by WP Rocket|<!--\s*Cached by WP Rocket/i
@@ -152,9 +168,8 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   # Version from ?ver=x.y.z on wp-rocket asset URLs, with a readme.txt
-  # "Stable tag" fallback. VERSION_REGEX requires at least one dotted
-  # component so cache-busting timestamps (e.g. ?ver=1795453635) are
-  # rejected instead of being treated as a very recent patched version.
+  # "Stable tag" fallback. Dotted versions only: cache-busting
+  # timestamps (no dots) are rejected.
   def wp_rocket_version(html)
     if (m = html.match(/['"][^'"]*wp-rocket[^'"]+\?ver=(#{VERSION_REGEX})/i))
       return m[1]
@@ -173,27 +188,36 @@ class MetasploitModule < Msf::Auxiliary
     nil
   end
 
-  # Guest beacon nonce extraction (multi-strategy, mirrors the verified
-  # logic): rocket_beacon_data JSON object first, then a generic quoted
-  # nonce, then a rocket_beacon_nonce fallback.
-  def extract_beacon_nonce(html)
+  # `var rocket_beacon_data = {json}</script>` - no trailing semicolon in
+  # the real plugin output; the JSON is flat so the non-greedy capture to
+  # the first closing brace is sufficient.
+  def parse_beacon_data(html)
     html = html.to_s
     return nil if html.empty?
 
-    if (m = html.match(/rocket_beacon_data\s*=\s*(\{.*?\})\s*;/m))
+    if (m = html.match(/rocket_beacon_data\s*=\s*(\{.*?\})/m))
       begin
         data = JSON.parse(m[1])
-        nonce = data['nonce']
-        return nonce if data.is_a?(Hash) && nonce.is_a?(String) && !nonce.empty?
+        return data if data.is_a?(Hash)
       rescue JSON::ParserError
-        # fall through to the next strategy
+        # fall through
       end
     end
 
-    if (m = html.match(/"nonce"\s*:\s*"([^"]+)"/))
-      return m[1]
+    nil
+  end
+
+  # WP-Rocket-specific nonce extraction only: the rocket_beacon_data
+  # object first, then a rocket_beacon_nonce attribute/variable. A
+  # generic "nonce" JSON pair from unrelated components must not be
+  # returned as a WP Rocket nonce.
+  def extract_beacon_nonce(html)
+    data = parse_beacon_data(html)
+    if data && data['nonce'].is_a?(String) && !data['nonce'].empty?
+      return data['nonce']
     end
 
+    html = html.to_s
     if (m = html.match(/rocket_beacon_nonce["']?\s*[:=]\s*["']([^"']+)["']/i))
       return m[1]
     end
