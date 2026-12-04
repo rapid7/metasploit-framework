@@ -115,7 +115,7 @@ module Msf::DBManager::Loot
 
       # If the user updates the path attribute (or filename) we need to update the file
       # on disk to reflect that.
-      if opts[:path] && File.exist?(loot.path)
+      if opts[:path] && loot_file_rename_allowed?(loot.path)
         File.rename(loot.path, opts[:path])
       end
 
@@ -145,5 +145,11 @@ module Msf::DBManager::Loot
 
       return deleted
     }
+  end
+
+  private
+
+  def loot_file_rename_allowed?(path)
+    File.exist?(path)
   end
 end
