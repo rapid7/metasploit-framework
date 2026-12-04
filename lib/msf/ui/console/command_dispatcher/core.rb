@@ -2242,9 +2242,10 @@ class Core
       current_payload = active_module.datastore['PAYLOAD']
       if current_payload
         chosen_payload = Msf::Payload.choose_payload(active_module)
-        new_payload = active_module.datastore['PAYLOAD']
-        if chosen_payload && new_payload == chosen_payload && new_payload != current_payload
-          print_status("Switching from #{current_payload} to #{chosen_payload}")
+        if chosen_payload && chosen_payload != current_payload
+          active_module.datastore['PAYLOAD'] = chosen_payload
+          import_payload_options(active_module)
+          print_status("Payload not compatible with target, defaulting to #{chosen_payload}")
         end
       end
 
