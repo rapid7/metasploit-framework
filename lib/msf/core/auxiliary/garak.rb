@@ -8,6 +8,20 @@ require 'shellwords'
 
 # Shared adapter metadata for garak execution and service discovery modules.
 module Msf::Auxiliary::Garak
+  # Adapter names and configuration fields from garak/generators/{ollama,rest,openai}.py:
+  # https://github.com/NVIDIA/garak/tree/main/garak/generators
+  OLLAMA_TARGET_TYPES = %w[ollama.OllamaGeneratorChat ollama.OllamaGenerator].freeze
+  OPENAI_COMPATIBLE_TARGET_TYPE = 'openai.OpenAICompatible'
+  MINIMUM_GARAK_VERSION = Rex::Version.new('0.16.0')
+  ENDPOINT_OPTIONS = OLLAMA_TARGET_TYPES.to_h { |adapter| [adapter, 'host'] }.merge(
+    'rest.RestGenerator' => 'uri',
+    OPENAI_COMPATIBLE_TARGET_TYPE => 'uri'
+  ).freeze
+  ENDPOINT_ALIASES = {
+    'ollama' => OLLAMA_TARGET_TYPES.first,
+    'rest' => 'rest.RestGenerator'
+  }.freeze
+
   # Register local runtime and listing controls.
   # @return [void]
   def register_garak_options
@@ -158,20 +172,6 @@ module Msf::Auxiliary::Garak
 
     inputs.uniq.sort
   end
-
-  # Adapter names and configuration fields from garak/generators/{ollama,rest,openai}.py:
-  # https://github.com/NVIDIA/garak/tree/main/garak/generators
-  OLLAMA_TARGET_TYPES = %w[ollama.OllamaGeneratorChat ollama.OllamaGenerator].freeze
-  OPENAI_COMPATIBLE_TARGET_TYPE = 'openai.OpenAICompatible'
-  MINIMUM_GARAK_VERSION = Rex::Version.new('0.16.0')
-  ENDPOINT_OPTIONS = OLLAMA_TARGET_TYPES.to_h { |adapter| [adapter, 'host'] }.merge(
-    'rest.RestGenerator' => 'uri',
-    OPENAI_COMPATIBLE_TARGET_TYPE => 'uri'
-  ).freeze
-  ENDPOINT_ALIASES = {
-    'ollama' => OLLAMA_TARGET_TYPES.first,
-    'rest' => 'rest.RestGenerator'
-  }.freeze
 
   # Resolve whether a garak adapter supports Ollama model discovery.
   # @param target_type [String] A full generator name or garak alias
