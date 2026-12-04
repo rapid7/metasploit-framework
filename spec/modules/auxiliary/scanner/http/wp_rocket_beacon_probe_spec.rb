@@ -93,6 +93,11 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
       expect(signals).to include('html_comment', 'plugin_path_refs', 'beacon_data', 'beacon_script', 'html_cache_refs')
     end
 
+    it 'ignores Unix timestamps in ?ver= cache-busting parameters' do
+      html = "<link rel='stylesheet' href='https://example.test/wp-content/plugins/wp-rocket/assets/css/critical.css?ver=1795453635'>"
+      expect(mod.send(:wp_rocket_version, html)).to be_nil
+    end
+
     it 'extracts the version from wp-rocket asset URLs' do
       expect(mod.send(:wp_rocket_version, vulnerable_homepage('3.23.9'))).to eq('3.23.9')
     end
@@ -122,11 +127,23 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
     it 'only sends read-only GET requests' do
       allow(mod).to receive(:send_request_cgi).and_return(homepage_response(vulnerable_homepage))
 
+      expect(mod).to receive(:send_request_cgi).with(hash_including('method' => 'GET')).exactly(1).times
+      allow(mod).to receive(:report_vuln)
+      allow(mod).to receive(:report_note)
+      allow(mod).to receive(:store_loot)
+      mod.run_host('192.0.2.55')
+    end
+
+    it 'makes a second read-only GET request for readme.txt when version is not in HTML' do
+      html_without_version = vulnerable_homepage.sub(/\?ver=[^'"]+/, '')
+      allow(mod).to receive(:send_request_cgi).and_return(
+        homepage_response(html_without_version),
+        homepage_response("=== WP Rocket ===\nStable tag: 3.24.1\n")
+      )
       expect(mod).to receive(:send_request_cgi).with(hash_including('method' => 'GET')).exactly(2).times
       allow(mod).to receive(:report_vuln)
       allow(mod).to receive(:report_note)
       allow(mod).to receive(:store_loot)
-
       mod.run_host('192.0.2.55')
     end
   end

@@ -17,6 +17,12 @@ class MetasploitModule < Msf::Auxiliary
 
   PATCHED_VERSION = '3.24.2'
 
+  # WP Rocket releases use dotted version numbers (x.y or x.y.z...).
+  # Cache-busting timestamps such as ?ver=1795453635 contain no dots,
+  # so requiring at least one dotted component filters them out and
+  # prevents the module from mis-reading a timestamp as a version.
+  VERSION_REGEX = '[0-9]+\.[0-9]+(?:\.[0-9]+)*'
+
   def initialize(info = {})
     super(
       update_info(
@@ -146,10 +152,12 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   # Version from ?ver=x.y.z on wp-rocket asset URLs, with a readme.txt
-  # "Stable tag" fallback.
+  # "Stable tag" fallback. VERSION_REGEX requires at least one dotted
+  # component so cache-busting timestamps (e.g. ?ver=1795453635) are
+  # rejected instead of being treated as a very recent patched version.
   def wp_rocket_version(html)
-    if (m = html.match(/['"]([^'"]*wp-rocket[^'"]+)\?ver=([0-9][0-9A-Za-z.-]*)/i))
-      return m[2]
+    if (m = html.match(/['"][^'"]*wp-rocket[^'"]+\?ver=(#{VERSION_REGEX})/i))
+      return m[1]
     end
 
     res = send_request_cgi(
@@ -158,9 +166,11 @@ class MetasploitModule < Msf::Auxiliary
     )
     return nil unless res && res.code == 200 && res.body.to_s.downcase.include?('wp rocket')
 
-    if (m = res.body.to_s.match(/Stable tag:\s*([0-9][0-9A-Za-z.-]*)/i))
-      m[1]
+    if (m = res.body.to_s.match(/Stable tag:\s*(#{VERSION_REGEX})/i))
+      return m[1]
     end
+
+    nil
   end
 
   # Guest beacon nonce extraction (multi-strategy, mirrors the verified
