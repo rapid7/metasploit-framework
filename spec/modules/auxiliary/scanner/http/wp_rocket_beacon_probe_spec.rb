@@ -64,6 +64,17 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
       mod.run_host('192.0.2.55')
     end
 
+    it 'does not record a vulnerability when no guest beacon nonce is published' do
+      html = vulnerable_homepage.gsub('"nonce":"a1b2c3d4e5f6",', '')
+      allow(mod).to receive(:send_request_cgi).and_return(homepage_response(html))
+
+      expect(mod).not_to receive(:report_vuln)
+      expect(mod).to receive(:report_note).with(hash_including(type: 'wp-rocket.version'))
+      expect(mod).to receive(:report_note).with(hash_including(type: 'wp-rocket.likely-vulnerable'))
+
+      mod.run_host('192.0.2.55')
+    end
+
     it 'does not report a vulnerability for patched versions' do
       allow(mod).to receive(:send_request_cgi).and_return(homepage_response(vulnerable_homepage('3.24.2')))
 
@@ -116,6 +127,12 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
 
     it 'extracts the version from wp-rocket asset URLs' do
       expect(mod.send(:wp_rocket_version, vulnerable_homepage('3.23.9'))).to eq('3.23.9')
+    end
+
+    it 'ignores asset versions from similarly named plugins such as wp-rocket-addon' do
+      html = "<link rel='stylesheet' href='https://example.test/wp-content/plugins/wp-rocket-addon/assets/foo.css?ver=1.0'>\n" + vulnerable_homepage('3.24.2')
+
+      expect(mod.send(:wp_rocket_version, html)).to eq('3.24.2')
     end
 
     it 'falls back to the readme.txt Stable tag' do
