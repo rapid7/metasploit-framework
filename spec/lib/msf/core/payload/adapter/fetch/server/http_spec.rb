@@ -181,4 +181,60 @@ RSpec.describe Msf::Payload::Adapter::Fetch::Server::HTTP do
       end
     end
   end
+
+  describe '#start_http_server' do
+    let(:server_harness_class) do
+      Class.new do
+        include Msf::Payload::Adapter::Fetch
+        include Msf::Payload::Adapter::Fetch::Server::HTTP
+
+        def initialize(datastore:, options:)
+          @datastore = datastore
+          @options = options
+        end
+
+        attr_reader :datastore, :options
+
+        def framework
+          nil
+        end
+
+        def cleanup_handler; end
+        def vprint_status(*); end
+
+        def fail_with(reason, msg = nil)
+          raise "#{reason}: #{msg}"
+        end
+      end
+    end
+
+    let(:datastore) do
+      {
+        'FETCH_SRVHOST' => '127.0.0.1',
+        'FETCH_SRVPORT' => 8080,
+        'FetchListenerBindAddress' => nil,
+        'FetchListenerBindPort' => nil,
+        'ListenerComm' => ''
+      }
+    end
+    let(:options) { { 'FETCH_SRVPORT' => double('opt'), 'FETCH_SRVHOST' => double('opt') } }
+
+    subject(:server_harness) { server_harness_class.new(datastore: datastore, options: options) }
+
+    it 'raises an option-aware Rex::BindFailed when the port is already in use' do
+      allow(Rex::ServiceManager).to receive(:start).and_raise(Rex::BindFailed.new('127.0.0.1', 8080))
+      expect(server_harness).to receive(:cleanup_handler)
+
+      expect { server_harness.start_http_server }
+        .to raise_error(Rex::BindFailed, /FETCH_SRVPORT \(currently 8080, or FetchListenerBindPort\).*FETCH_SRVHOST \(currently 127\.0\.0\.1, or FetchListenerBindAddress\)/)
+    end
+
+    it 'still fails with BadConfig on other StandardError failures' do
+      allow(Rex::ServiceManager).to receive(:start).and_raise(RuntimeError, 'invalid ssl configuration')
+      expect(server_harness).to receive(:cleanup_handler)
+
+      expect { server_harness.start_http_server(true) }
+        .to raise_error(RuntimeError, /#{Msf::Exploit::Failure::BadConfig}: Fetch handler failed to start on 127\.0\.0\.1:8080/)
+    end
+  end
 end

@@ -24,11 +24,13 @@ module Msf::Payload::Adapter::Fetch::Server::FTP
 
   def start_ftp_server(srvport, srvhost)
     vprint_status("Starting FTP server on #{Rex::Socket.to_authority(srvhost, srvport)}")
-    Rex::ServiceManager.start(
-      Rex::Proto::Ftp::Server,
-      srvport, srvhost,
-      { 'Msf' => framework, 'MsfExploit' => self }
-    )
+    with_fetch_bind_error_handling(srvhost, srvport) do
+      Rex::ServiceManager.start(
+        Rex::Proto::Ftp::Server,
+        srvport, srvhost,
+        { 'Msf' => framework, 'MsfExploit' => self }
+      )
+    end
   end
 
   def add_resource(fetch_service, uri, srv_entry)
