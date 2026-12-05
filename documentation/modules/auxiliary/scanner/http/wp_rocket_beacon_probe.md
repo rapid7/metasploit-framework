@@ -10,18 +10,22 @@ in `RHOSTS` it:
 
 1. Detects behavioural WP Rocket fingerprints on the homepage (footer comment,
    cache asset paths, beacon script markers).
-2. Determines the installed version from `?ver=` asset URLs with a
-   `readme.txt` "Stable tag" fallback; cache-busting timestamps (no dots) are
-   rejected so they cannot be misread as a version.
+2. Determines the installed version from `?ver=` asset URLs on genuine WP
+   Rocket plugin paths (similarly named plugins such as `wp-rocket-addon` are
+   ignored) with a `readme.txt` "Stable tag" fallback; cache-busting
+   timestamps (no dots) are rejected so they cannot be misread as a version.
 3. Extracts the public guest beacon nonce published in the
    `rocket_beacon_data` object in the homepage HTML (only WP-Rocket-specific
    locations are used; generic `nonce` JSON pairs from other components are
    ignored).
 
-A host is reported with `report_vuln` when the detected version lies inside
-3.15 - 3.24.1. Patched versions (>= 3.24.2) and versions predating the
-vendor-affected range (< 3.15) are reported as not vulnerable. The beacon
-nonce is stored as loot.
+A vulnerability is recorded with `report_vuln` only when both preconditions
+are observed: the version lies inside 3.15 - 3.24.1 **and** the guest beacon
+nonce is published. When the version is affected but no nonce is published the
+probe only prints a `LIKELY VULNERABLE` verdict and records a note (the
+exploit chain needs the nonce). Patched versions (>= 3.24.2) and versions
+predating the vendor-affected range (< 3.15) are reported as not vulnerable.
+The beacon nonce is stored as loot.
 
 Note: the actual exploit chain additionally requires the **Auto Preload
 Fonts** and **Host Fonts Locally** options to be enabled; these server-side
@@ -44,17 +48,54 @@ Base path of the WordPress installation. Default `/`.
 
 ## Scenarios
 
-### WordPress with WP Rocket 3.24.1
+Output from a verification run against a local harness that simulates the
+WP Rocket homepage output for each version (authorized lab; read-only GET
+requests only).
+
+### WordPress with WP Rocket 3.24.1 and a published beacon nonce
 
 ```
-[+] 192.0.2.55:80    - WP Rocket detected (html_comment, plugin_path_refs, beacon_data, beacon_script, version 3.24.1)
-[+] 192.0.2.55:80    - guest beacon nonce is published in the homepage HTML (required by the exploit module)
-[+] 192.0.2.55:80    - VULNERABLE (version in 3.15 - 3.24.1, guest nonce available) - run the wp_rocket_font_cache_traversal_rce exploit module against an authorized target
+msf6 > use auxiliary/scanner/http/wp_rocket_beacon_probe
+msf6 auxiliary(scanner/http/wp_rocket_beacon_probe) > set RHOSTS 127.0.0.1
+RHOSTS => 127.0.0.1
+msf6 auxiliary(scanner/http/wp_rocket_beacon_probe) > set RPORT 8090
+RPORT => 8090
+msf6 auxiliary(scanner/http/wp_rocket_beacon_probe) > run
+
+[+] 127.0.0.1: WP Rocket detected (html_comment, plugin_path_refs, beacon_data, beacon_script, html_cache_refs, version 3.24.1)
+[+] 127.0.0.1: guest beacon nonce is published in the homepage HTML (required by the exploit module)
+[+] 127.0.0.1: VULNERABLE (version in 3.15 - 3.24.1, guest nonce available) - run the wp_rocket_font_cache_traversal_rce exploit module against an authorized target
+[*] Scanned 1 of 1 hosts (100% complete)
+[*] Auxiliary module execution completed
 ```
 
 ### WordPress with WP Rocket 3.24.2 (patched)
 
 ```
-[+] 192.0.2.56:80    - WP Rocket detected (html_comment, plugin_path_refs, beacon_data, version 3.24.2)
-[*] 192.0.2.56:80    - WP Rocket 3.24.2 is patched (>= 3.24.2) for CVE-2026-125812
+msf6 auxiliary(scanner/http/wp_rocket_beacon_probe) > set RPORT 8091
+RPORT => 8091
+msf6 auxiliary(scanner/http/wp_rocket_beacon_probe) > run
+
+[+] 127.0.0.1: WP Rocket detected (html_comment, plugin_path_refs, beacon_data, beacon_script, html_cache_refs, version 3.24.2)
+[+] 127.0.0.1: guest beacon nonce is published in the homepage HTML (required by the exploit module)
+[*] 127.0.0.1: WP Rocket 3.24.2 is patched (>= 3.24.2) for CVE-2026-125812
+[*] Scanned 1 of 1 hosts (100% complete)
+[*] Auxiliary module execution completed
 ```
+
+### WordPress with WP Rocket 3.24.1 but no published beacon nonce
+
+```
+msf6 auxiliary(scanner/http/wp_rocket_beacon_probe) > set RPORT 8092
+RPORT => 8092
+msf6 auxiliary(scanner/http/wp_rocket_beacon_probe) > run
+
+[+] 127.0.0.1: WP Rocket detected (html_comment, plugin_path_refs, beacon_data, beacon_script, html_cache_refs, version 3.24.1)
+[*] 127.0.0.1: no guest beacon nonce found - beacon gating or a WAF may be in place
+[+] 127.0.0.1: LIKELY VULNERABLE (version in 3.15 - 3.24.1, nonce not found) - run the wp_rocket_font_cache_traversal_rce exploit module against an authorized target
+[*] Scanned 1 of 1 hosts (100% complete)
+[*] Auxiliary module execution completed
+```
+
+In the last scenario no `report_vuln` is recorded (a note is stored instead),
+because the exploit chain cannot start without the guest beacon nonce.
