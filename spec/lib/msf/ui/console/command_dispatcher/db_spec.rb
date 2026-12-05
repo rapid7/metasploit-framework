@@ -669,6 +669,19 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Db do
         db.cmd_workspace("-D")
         expect(framework.db.workspaces.size).to eq 1
       end
+
+      it "re-registers live sessions removed with the default workspace" do
+        session = instance_double(Msf::Session, sid: 1, db_record: nil)
+        allow(session).to receive(:db_record=)
+        allow(framework.sessions).to receive(:each_value).and_yield(session)
+
+        expect(framework.db).to receive(:report_session).with(
+          session: session,
+          workspace: framework.db.default_workspace
+        )
+
+        db.cmd_workspace("-D")
+      end
     end
 
     describe "-h" do
