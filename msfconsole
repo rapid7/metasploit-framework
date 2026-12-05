@@ -18,6 +18,9 @@ begin
   require 'metasploit/framework/profiler'
   Metasploit::Framework::Profiler.start
 
+  # RbReadline captures the terminal encoding before Framework initialization switches to binary.
+  require 'readline' if $stdin.tty? && Encoding.default_external == Encoding::UTF_8
+
   require 'msfenv'
   require 'metasploit/framework/command/console'
   Metasploit::Framework::Command::Console.start
