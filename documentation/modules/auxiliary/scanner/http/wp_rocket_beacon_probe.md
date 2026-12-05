@@ -33,6 +33,27 @@ settings cannot be confirmed remotely. A "vulnerable" report from this probe
 should be confirmed with a validated run of the exploit module against an
 authorized target.
 
+### Setting up a test environment
+
+Any WordPress installation with WP Rocket active can serve as a target; the
+probe only issues read-only GET requests against the homepage and the
+plugin's `readme.txt`.
+
+1. Install WordPress (any recent PHP 8 + Apache/Nginx stack) and the WP
+   Rocket version under test (`wp-media/wp-rocket` GitHub tags: `v3.24.1`
+   for an affected version, `v3.24.2` for a patched one).
+2. Load the site once in an uncached browser session so the homepage carries
+   the WP Rocket footer comment and, with an active licence, the inline
+   `rocket_beacon_data` script publishing the guest nonce.
+3. Keep the default WP Rocket asset URLs in the HTML so `?ver=x.y.z`
+   fingerprinting works, or leave the plugin `readme.txt` readable for the
+   "Stable tag" fallback.
+
+For quick offline verification, the scenarios below were produced against a
+small local harness that serves the three homepage shapes covered by the
+module specs: an affected version with a published nonce, a patched version,
+and an affected version without a published nonce.
+
 ## Verification Steps
 
 1. Start `msfconsole`.
@@ -40,6 +61,19 @@ authorized target.
 3. `set RHOSTS <targets>`
 4. `set TARGETURI <wp-base-path>`
 5. `run`
+
+Expected outcome per host:
+
+- **VULNERABLE** - WP Rocket 3.15 - 3.24.1 detected and the guest beacon
+  nonce is published: the nonce is stored as loot and a `report_vuln` record
+  is created (first scenario below).
+- **LIKELY VULNERABLE** - version in the affected range but no nonce
+  published: a `wp-rocket.likely-vulnerable` note is recorded instead of a
+  `report_vuln`, because the exploit chain cannot start without the nonce
+  (third scenario below).
+- **Patched (>= 3.24.2) / predates the affected range (< 3.15)** -
+  informational status only, no vulnerability record (second scenario below).
+- **No WP Rocket fingerprints** - the host is skipped.
 
 ## Options
 

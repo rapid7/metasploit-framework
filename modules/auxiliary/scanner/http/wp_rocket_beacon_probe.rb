@@ -75,8 +75,7 @@ class MetasploitModule < Msf::Auxiliary
         'DisclosureDate' => '2026-11-23',
         'Notes' => {
           'Stability' => [CRASH_SAFE],
-          'SideEffects' => [IOC_IN_LOGS],
-          'Reliability' => []
+          'SideEffects' => [IOC_IN_LOGS]
         }
       )
     )
