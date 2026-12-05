@@ -49,10 +49,10 @@ class MetasploitModule < Msf::Auxiliary
       end
       print_good("#{peer}\nVersion: #{banner}\nData: #{JSON.pretty_generate(response)}")
     elsif res
-      vprint_errord("Invalid response #{res.code} for etcd open keys response")
+      vprint_error("Invalid response #{res.code} for etcd open keys response")
       return
     else
-      verbose_error("No response for etcd open keys probe")
+      vprint_error("No response for etcd open keys probe")
       return
     end
   end
