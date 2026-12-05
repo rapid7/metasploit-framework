@@ -173,7 +173,7 @@ class MetasploitModule < Msf::Auxiliary
     port = ''
     if data =~ /[\x00]{8,}[\x01][\x00]{3,3}([\x0-9a-f]{4,4})([\x0-9a-f]{2,2})/
       server = Regexp.last_match[1].unpack('C*').join('.')
-      port = Regexp.last_match[2].unpack('S')
+      port = Regexp.last_match[2].unpack1('S')
     end
     if /[\x00]{16,}(?<ftpuser>[[:print:]]+)[\x00]{16,}(?<ftppass>[[:print:]]+)/ =~ data
       ftpuser.strip!
@@ -183,14 +183,7 @@ class MetasploitModule < Msf::Auxiliary
         print_good("#{peer} --  NAS Port: #{port}")
         print_good("#{peer} -- FTP User: #{ftpuser}")
         print_good("#{peer} -- FTP Pass: #{ftppass}")
-        report_creds(
-          host: server,
-          port: port,
-          user: ftpuser,
-          pass: ftppass,
-          type: "FTP",
-          active: true
-        )
+        report_nas_cred(server, port, ftpuser, ftppass)
       end
     end
   end
@@ -358,6 +351,33 @@ class MetasploitModule < Msf::Auxiliary
     }.merge(service_data)
 
     create_credential_login(login_data)
+  end
+
+  def report_nas_cred(nas_server, nas_port, nas_user, nas_pass)
+    # The NAS address is not always present in the response. Keep the credential either way,
+    # and only create a login when we know which service it belongs to.
+    nas_known = !nas_server.blank? && !nas_port.blank?
+
+    service_data = {
+      address: nas_known ? nas_server : rhost,
+      port: nas_known ? nas_port : rport,
+      service_name: nas_known ? 'ftp' : 'dvr',
+      protocol: 'tcp',
+      workspace_id: myworkspace_id
+    }
+
+    credential_data = {
+      module_fullname: fullname,
+      origin_type: :service,
+      private_data: nas_pass,
+      private_type: :password,
+      username: nas_user
+    }.merge(service_data)
+
+    core = create_credential(credential_data)
+    return unless nas_known
+
+    create_credential_login({ core: core, status: Metasploit::Model::Login::Status::UNTRIED }.merge(service_data))
   end
 
   def report_ddns_cred(ddns_server, ddns_port, ddns_user, ddns_pass)
