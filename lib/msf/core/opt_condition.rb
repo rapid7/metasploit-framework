@@ -54,25 +54,70 @@ module Msf
       end
     end
 
-    # Check an OPTION conditions. This function supports
-    # dump_options()
+    # Check whether an option's conditions are active for a module.
+    #
+    # @param mod [Msf::Module] The module providing datastore and selection context
+    # @param opt [Msf::OptBase] The option whose conditions are checked
+    # @return [Boolean]
     def self.show_option(mod, opt)
       return true if opt.conditions.empty?
 
-      left_source = opt.conditions[0]
-      operator = opt.conditions[1]
-      right_value = opt.conditions[2]
+      option_active?(opt, datastore: mod.datastore, context: mod)
+    end
+
+    # Check whether an option's conditions are met.
+    #
+    # @param opt [Msf::OptBase] The option whose conditions are checked
+    # @param datastore [Msf::DataStore, Hash, nil] The datastore holding the values the conditions refer to
+    # @param context [Msf::Module, nil] The module used to resolve ACTION and TARGET
+    # @return [Boolean] false only when the conditions can be evaluated and are not met
+    def self.option_active?(opt, datastore:, context: nil)
+      return true if opt.conditions.empty? || datastore.nil?
+
+      left_source, operator, right_value = opt.conditions
       if left_source == 'ACTION'
-        left_value = mod.action ? mod.action.name.to_s : nil
+        return true unless context
+
+        left_value = context.action&.name&.to_s
       elsif left_source == 'TARGET'
-        left_value = mod.target.name.to_s
+        return true unless context
+
+        left_value = context.target.name.to_s
       else
-        left_value = mod.datastore[left_source] || opt.default
+        resolved = datastore_condition_value(datastore, left_source)
+        return true unless resolved[:found]
+
+        left_value = resolved[:value]
       end
 
-      show = eval_condition(left_value, operator, right_value)
-      show ||= eval_condition(left_value.to_s, operator, right_value) if left_value.is_a?(Symbol)
-      show
+      condition_met?(left_value, operator, right_value)
     end
+
+    # Resolve a condition source while retaining the distinction between a
+    # source that is absent and one whose effective value is nil.
+    #
+    # @param datastore [Msf::DataStore, Hash] The datastore holding the source
+    # @param source [String] The condition source option
+    # @return [Hash] Whether the source was found and its effective value
+    def self.datastore_condition_value(datastore, source)
+      if datastore.respond_to?(:search_for)
+        result = datastore.search_for(source)
+        { found: result.found?, value: result.value }
+      else
+        { found: datastore.key?(source), value: datastore[source] }
+      end
+    end
+    private_class_method :datastore_condition_value
+
+    # @param left_value [Object] The resolved left hand side of the condition
+    # @param operator [String] The conditions comparison operator
+    # @param right_value [Object] The right hand side of the condition
+    # @return [Boolean]
+    def self.condition_met?(left_value, operator, right_value)
+      met = eval_condition(left_value, operator, right_value)
+      met ||= eval_condition(left_value.to_s, operator, right_value) if left_value.is_a?(Symbol)
+      met
+    end
+    private_class_method :condition_met?
   end
 end

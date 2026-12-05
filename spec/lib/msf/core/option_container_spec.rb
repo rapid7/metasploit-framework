@@ -1,6 +1,7 @@
 # -*- coding:binary -*-
 
 require 'spec_helper'
+require 'rex/text'
 
 RSpec.describe Msf::OptionContainer do
   describe '#add_option' do
@@ -94,6 +95,89 @@ RSpec.describe Msf::OptionContainer do
         expect(datastore['FloatValue']).to eq '2.0'
         expect(options_with_rhosts.validate(datastore)).to be true
         expect(datastore['FloatValue']).to eq 2.0
+      end
+    end
+
+    context 'when a required option has conditions' do
+      let(:conditional_options) do
+        described_class.new(
+          [
+            Msf::OptEnum.new('MODE', required: true, default: 'disk', enums: %w[disk memory]),
+            Msf::OptString.new('WRITE_DIR', required: true, default: nil, conditions: %w[MODE == disk]),
+            Msf::OptInt.new('WRITE_PORT', required: true, default: nil, conditions: %w[MODE == disk])
+          ]
+        )
+      end
+      let(:datastore) do
+        Msf::ModuleDataStore.new(nil).tap { |ds| ds.import_options(conditional_options) }
+      end
+
+      it 'accepts a missing value when the conditions make the option inapplicable' do
+        datastore['MODE'] = 'memory'
+        expect(conditional_options.validate(datastore)).to be true
+      end
+
+      it 'rejects a missing value when the conditions make the option applicable' do
+        datastore['MODE'] = 'disk'
+        expect { conditional_options.validate(datastore) }.to raise_error(Msf::OptionValidateError) { |error|
+          expect(error.options).to contain_exactly('WRITE_DIR', 'WRITE_PORT')
+        }
+      end
+
+      it 'still rejects an invalid non-blank value when the conditions make the option inapplicable' do
+        datastore['MODE'] = 'memory'
+        datastore.store('WRITE_PORT', 'not-a-number')
+        expect { conditional_options.validate(datastore) }.to raise_error(Msf::OptionValidateError) { |error|
+          expect(error.options).to eq(['WRITE_PORT'])
+        }
+      end
+
+      it 'rejects a missing value when the condition requires a false boolean that is set' do
+        bool_options = described_class.new([Msf::OptBool.new('USE_MEMORY', default: true), Msf::OptString.new('WRITE_DIR', required: true, conditions: ['USE_MEMORY', '==', false])])
+        bool_datastore = Msf::ModuleDataStore.new(nil).tap { |ds| ds.import_options(bool_options) }
+        bool_datastore['USE_MEMORY'] = false
+        expect { bool_options.validate(bool_datastore) }.to raise_error(Msf::OptionValidateError)
+      end
+    end
+
+    context 'when validating the Linux fetch payload options' do
+      let(:fetch_options) do
+        base = Class.new do
+          attr_reader :registered
+
+          def initialize(_info = {}); end
+
+          def fetch_protocol
+            'HTTP'
+          end
+
+          def register_options(options, _owner = nil)
+            (@registered ||= []).concat(options)
+          end
+        end
+        host_class = Class.new(base) { include Msf::Payload::Adapter::Fetch::LinuxOptions }
+        described_class.new(host_class.new.registered)
+      end
+      let(:datastore) do
+        Msf::ModuleDataStore.new(nil).tap { |ds| ds.import_options(fetch_options) }
+      end
+
+      it 'keeps FETCH_WRITABLE_DIR statically required' do
+        expect(fetch_options['FETCH_WRITABLE_DIR'].required?).to be true
+      end
+
+      it 'accepts a missing FETCH_WRITABLE_DIR when FETCH_FILELESS is shell-search' do
+        datastore['FETCH_FILELESS'] = 'shell-search'
+        datastore['FETCH_WRITABLE_DIR'] = nil
+        expect { fetch_options.validate(datastore) }.not_to raise_error
+      end
+
+      it 'rejects a missing FETCH_WRITABLE_DIR when FETCH_FILELESS is none' do
+        datastore['FETCH_FILELESS'] = 'none'
+        datastore['FETCH_WRITABLE_DIR'] = nil
+        expect { fetch_options.validate(datastore) }.to raise_error(Msf::OptionValidateError) { |error|
+          expect(error.options).to include('FETCH_WRITABLE_DIR')
+        }
       end
     end
 
