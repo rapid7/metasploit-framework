@@ -151,10 +151,10 @@ class Server
   def send_packet(ip, pkt)
     port = 68 # bootpc
     if ip
-      self.sock.sendto( pkt, ip, port )
+      self.sock.send(pkt, 0, ip, port)
     else
-      if not self.sock.sendto( pkt, '255.255.255.255', port )
-        self.sock.sendto( pkt, self.broadcasta, port )
+      if not self.sock.send(pkt, 0, '255.255.255.255', port)
+        self.sock.send(pkt, 0, self.broadcasta, port)
       end
     end
   end

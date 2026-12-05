@@ -64,7 +64,7 @@ class MetasploitModule < Msf::Auxiliary
 
     udp_sock = connect_udp
 
-    udp_sock.sendto('\n', '255.255.255.255', 33848, 0)
+      udp_sock.send('\n', 0, '255.255.255.255', 33848)
 
     # loop a few times to account for multiple or slow responders
     iter = 0
