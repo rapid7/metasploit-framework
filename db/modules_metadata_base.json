@@ -76123,7 +76123,7 @@
       "PHP In-Memory",
       "Unix/Linux Command Shell"
     ],
-    "mod_time": "2026-06-03 06:46:27 +0000",
+    "mod_time": "2026-12-04 09:20:03 +0000",
     "path": "/modules/exploits/linux/http/craftcms_preauth_rce_cve_2025_32432.rb",
     "is_install_path": true,
     "ref_name": "linux/http/craftcms_preauth_rce_cve_2025_32432",
