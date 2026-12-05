@@ -150,7 +150,7 @@ class MetasploitModule < Msf::Auxiliary
       'LocalPort' => datastore['PORT'],
       'Context' => { 'Msf' => framework, 'MsfExploit' => self }
     })
-    datastore['COUNT'].times { lsocket.sendto(DISCOVERY_MESSAGE_L3, '255.255.255.255', datastore['PORT'], 0) }
+    datastore['COUNT'].times { lsocket.send(DISCOVERY_MESSAGE_L3, 0, '255.255.255.255', datastore['PORT']) }
 
     # Collect responses with unicast or broadcast destination.
     loop do
@@ -290,7 +290,7 @@ class MetasploitModule < Msf::Auxiliary
     })
     print_status("Querying device number #{instance_number} in ip #{ip}")
     messages.each do |message|
-      ssocket.sendto(message, ip, datastore['PORT'], 0)
+      ssocket.send(message, 0, ip, datastore['PORT'])
       loop do
         res = ssocket.timed_recvfrom(65535, datastore['TIMEOUT'])
         break if res.nil?

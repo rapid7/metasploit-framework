@@ -67,7 +67,7 @@ class MetasploitModule < Msf::Auxiliary
 
       add_socket(udp_sock)
 
-      udp_sock.sendto(isakmp_pkt, ip, datastore['RPORT'].to_i)
+      udp_sock.send(isakmp_pkt, 0, ip, datastore['RPORT'].to_i)
       res = udp_sock.get(3)
       return unless res && res.length > 36 # ISAKMP + 36 -> Notitication Data...
 

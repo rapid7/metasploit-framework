@@ -185,7 +185,7 @@ class MetasploitModule < Msf::Auxiliary
     message = message.to_binary_s if message.respond_to?('to_binary_s')
     replies = []
     begin
-      udp_sock.sendto(message, host, port, 0)
+      udp_sock.send(message, 0, host, port)
     rescue ::Errno::EISCONN
       udp_sock.write(message)
     end

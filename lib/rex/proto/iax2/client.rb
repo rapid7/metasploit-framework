@@ -118,7 +118,7 @@ class Client
   end
 
   def send_data(call, data, inc_seq = true )
-    r = self.sock.sendto(data, self.server_host, self.server_port, 0)
+    r = self.sock.send(data, 0, self.server_host, self.server_port)
     if inc_seq
       call.oseq = (call.oseq + 1) & 0xff
     end

@@ -48,7 +48,7 @@ class MetasploitModule < Msf::Auxiliary
 
       batch.each do |ip|
         begin
-          udp_sock.sendto(create_probe(ip), ip, datastore['RPORT'].to_i, 0)
+          udp_sock.send(create_probe(ip), 0, ip, datastore['RPORT'].to_i)
         rescue ::Interrupt
           raise $!
         rescue ::Rex::HostUnreachable, ::Rex::ConnectionTimeout, ::Rex::ConnectionRefused

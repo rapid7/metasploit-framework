@@ -69,7 +69,7 @@ class MetasploitModule < Msf::Auxiliary
           end
 
           begin
-            udp_sock.sendto(data, ip, datastore['RPORT'].to_i, 0)
+            udp_sock.send(data, 0, ip, datastore['RPORT'].to_i)
           rescue ::Interrupt
             raise $!
           rescue ::Rex::HostUnreachable, ::Rex::ConnectionTimeout, ::Rex::ConnectionRefused
