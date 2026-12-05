@@ -735,10 +735,35 @@ RSpec.describe Msf::MCP::Security::InputValidator do
       }.to raise_error(Msf::MCP::Security::ValidationError, /exceeds.*chars/)
     end
 
-    it 'rejects non-scalar values (Array)' do
+    it 'accepts an Array value with scalar items for OptArray-style options' do
+      options = { 'AutoLoadExtensions' => ['stdapi', 'priv'], 'RHOSTS' => '192.0.2.10' }
+      expect(described_class.validate_module_options!(options)).to be true
+    end
+
+    it 'rejects an Array value with non-scalar items' do
       expect {
-        described_class.validate_module_options!('RHOSTS' => ['192.0.2.10'])
+        described_class.validate_module_options!('AutoLoadExtensions' => [{ 'nested' => 'value' }])
       }.to raise_error(Msf::MCP::Security::ValidationError, /must be a scalar/)
+    end
+
+    it 'rejects a nested Array value' do
+      expect {
+        described_class.validate_module_options!('AutoLoadExtensions' => [['stdapi']])
+      }.to raise_error(Msf::MCP::Security::ValidationError, /must be a scalar/)
+    end
+
+    it 'rejects an Array value with too many items' do
+      options = { 'AutoLoadExtensions' => ['stdapi'] * (described_class::MODULE_OPTIONS_MAX_ARRAY_ITEMS + 1) }
+      expect {
+        described_class.validate_module_options!(options)
+      }.to raise_error(Msf::MCP::Security::ValidationError, /too many items/)
+    end
+
+    it 'rejects an Array value with an oversized String item' do
+      oversized = 'A' * (described_class::MODULE_OPTIONS_VALUE_MAX_BYTES + 1)
+      expect {
+        described_class.validate_module_options!('AutoLoadExtensions' => [oversized])
+      }.to raise_error(Msf::MCP::Security::ValidationError, /exceeds .* bytes/)
     end
 
     it 'rejects non-scalar values (Hash)' do
