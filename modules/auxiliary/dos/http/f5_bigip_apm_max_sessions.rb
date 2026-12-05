@@ -92,7 +92,12 @@ class MetasploitModule < Msf::Auxiliary
     end
 
     # Check if attack has failed
-    res = send_request_cgi('method' => 'GET', 'uri' => uri)
+    res = send_request_cgi('method' => 'GET', 'uri' => '/')
+    unless res
+      print_error('No answer from the BigIP server')
+      return
+    end
+
     if res.headers['Location'] =~ %r{/my.policy}
       print_error('DoS attack failed. Try to increase the RLIMIT')
     else
