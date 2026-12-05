@@ -298,6 +298,27 @@ RSpec.describe Rex::Proto::Http::ClientRequest do
     it_behaves_like "with no evasions"
   end
 
+  # Regression: the uri_full_url absolute URI only omitted port 80, so an HTTPS
+  # request to the default port 443 produced "https://host:443/", disagreeing
+  # with the Host header (set_host_header treats both 80 and 443 as default).
+  describe "#set_uri with uri_full_url over HTTPS" do
+    let(:host) { 'www.example.com' }
+
+    it "omits the default HTTPS port, matching the Host header" do
+      req = Rex::Proto::Http::ClientRequest.new(
+        default_options.merge('uri_full_url' => true, 'ssl' => true, 'vhost' => host, 'port' => 443)
+      )
+      expect(req.send(:set_uri)).to eq("https://#{host}/")
+    end
+
+    it "keeps a non-default HTTPS port" do
+      req = Rex::Proto::Http::ClientRequest.new(
+        default_options.merge('uri_full_url' => true, 'ssl' => true, 'vhost' => host, 'port' => 8443)
+      )
+      expect(req.send(:set_uri)).to eq("https://#{host}:8443/")
+    end
+  end
+
   context 'body byte length' do
     let(:body) { 'café' }
     let(:options) { { 'method' => 'POST', 'uri' => '/', 'vhost' => '192.0.2.1', 'ctype' => 'text/plain', 'data' => body, 'cgi' => true } }
