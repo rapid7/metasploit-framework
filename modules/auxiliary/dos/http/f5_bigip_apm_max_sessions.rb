@@ -98,7 +98,9 @@ class MetasploitModule < Msf::Auxiliary
       return
     end
 
-    if res.headers['Location'] =~ %r{/my.policy}
+    if res.headers['Location'] =~ %r{/my\.logout\.php3\?errorcode=14}
+      print_good('DoS accomplished: The maximum number of concurrent user sessions has been reached.')
+    elsif res.headers['Location'] =~ %r{/my.policy}
       print_error('DoS attack failed. Try to increase the RLIMIT')
     else
       print_status('Result is undefined. Try to manually determine DoS attack result')
