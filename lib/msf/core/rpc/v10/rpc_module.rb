@@ -498,6 +498,10 @@ class RPC_Module < RPC_Base
   def rpc_execute(mtype, mname, opts)
     _validate_options!(opts)
     mod = _find_module(mtype,mname)
+    if mtype == 'exploit' && opts['PAYLOAD'].blank?
+      opts['PAYLOAD'] = Msf::Payload.choose_payload(mod)
+    end
+    _validate_array_options!(mod, opts, payload_options: %w[exploit evasion].include?(mtype))
 
     case mtype
       when 'exploit'
@@ -528,6 +532,7 @@ class RPC_Module < RPC_Base
   def rpc_check(mtype, mname, opts)
     _validate_options!(opts)
     mod = _find_module(mtype, mname)
+    _validate_array_options!(mod, opts)
     error(500, Msf::Exploit::CheckCode::Unsupported.message) unless mod.has_check?
     case mtype
     when 'exploit'
@@ -742,6 +747,8 @@ private
   RPC_MODULE_OPTIONS_MAX_KEYS = 100
   RPC_MODULE_OPTIONS_KEY_MAX_LENGTH = 128
   RPC_MODULE_OPTIONS_VALUE_MAX_BYTES = 8 * 1024
+  RPC_MODULE_OPTIONS_MAX_ARRAY_ITEMS = 100
+  RPC_MODULE_OPTIONS_TOTAL_MAX_BYTES = 256 * 1024
   RPC_MODULE_OPTION_SCALAR_TYPES = [String, Integer, Float, TrueClass, FalseClass, NilClass].freeze
 
   def _validate_options!(opts)
@@ -751,6 +758,7 @@ private
       error(400, "Module options has too many keys (max #{RPC_MODULE_OPTIONS_MAX_KEYS})")
     end
 
+    total_bytes = 0
     opts.each do |key, value|
       unless key.is_a?(String) || key.is_a?(Symbol)
         error(400, "Invalid module option key type: #{key.class}")
@@ -758,13 +766,59 @@ private
       if key.to_s.length > RPC_MODULE_OPTIONS_KEY_MAX_LENGTH
         error(400, "Module option key too long (max #{RPC_MODULE_OPTIONS_KEY_MAX_LENGTH} chars)")
       end
-      unless RPC_MODULE_OPTION_SCALAR_TYPES.any? { |klass| value.is_a?(klass) }
-        error(400, "Invalid module option value for #{key}: must be a scalar")
+      if value.is_a?(Array) && value.size > RPC_MODULE_OPTIONS_MAX_ARRAY_ITEMS
+        error(400, "Module option #{key} array value has too many items (max #{RPC_MODULE_OPTIONS_MAX_ARRAY_ITEMS})")
       end
-      if value.is_a?(String) && value.bytesize > RPC_MODULE_OPTIONS_VALUE_MAX_BYTES
-        error(400, "Module option #{key} string value exceeds #{RPC_MODULE_OPTIONS_VALUE_MAX_BYTES} bytes")
+      # Array values are checked against the module's declared options once
+      # the module is known (see _validate_array_options!).
+      values = value.is_a?(Array) ? value : [value]
+      values.each do |element|
+        unless RPC_MODULE_OPTION_SCALAR_TYPES.any? { |klass| element.is_a?(klass) }
+          error(400, "Invalid module option value for #{key}: must be a scalar or an Array of scalars")
+        end
+        if element.is_a?(String) && element.bytesize > RPC_MODULE_OPTIONS_VALUE_MAX_BYTES
+          error(400, "Module option #{key} string value exceeds #{RPC_MODULE_OPTIONS_VALUE_MAX_BYTES} bytes")
+        end
+        total_bytes += element.bytesize if element.is_a?(String)
+      end
+      if total_bytes > RPC_MODULE_OPTIONS_TOTAL_MAX_BYTES
+        error(400, "Module options exceed #{RPC_MODULE_OPTIONS_TOTAL_MAX_BYTES} bytes in total")
       end
     end
+  end
+
+  # Array values are only meaningful for options the module (or the selected
+  # payload) declares as an OptArray, and every member has to be a String.
+  def _validate_array_options!(mod, opts, payload_options: false)
+    opts.each do |key, value|
+      next unless value.is_a?(Array)
+
+      unless _array_option?(mod, opts, key, payload_options)
+        error(400, "Module option #{key} does not accept an Array value")
+      end
+      unless value.all?(String)
+        error(400, "Module option #{key} Array items must be Strings")
+      end
+    end
+  end
+
+  def _array_option?(mod, opts, key, payload_options)
+    return true if _declared_option(mod.options, key).is_a?(Msf::OptArray)
+    return false unless payload_options
+
+    payload_name = opts['PAYLOAD'] || opts[:PAYLOAD]
+    return false unless payload_name.is_a?(String) && !payload_name.empty?
+    return false unless framework.payloads.keys.include?(payload_name)
+
+    payload = framework.payloads.create(payload_name)
+    error(400, "Invalid payload #{payload_name}") unless payload
+    _declared_option(payload.options, key).is_a?(Msf::OptArray)
+  end
+
+  # Option names are matched the way the datastore matches them, ignoring case.
+  def _declared_option(options, key)
+    name = options.keys.find { |declared| declared.casecmp?(key.to_s) }
+    name && options[name]
   end
 
   # @param [String] mtype The module type
