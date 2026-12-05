@@ -242,7 +242,7 @@ class MetasploitModule < Msf::Auxiliary
     end
 
     print_status('Reporting Super Administrator credentials...')
-    store_valid_credentail(user: username, private: password)
+    store_valid_credential(user: username, private: password)
 
     print_status('Leaking Password database...')
     loot_passwords(cookie_su)
