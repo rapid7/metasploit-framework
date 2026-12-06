@@ -14,14 +14,16 @@ To be able to use post/windows/gather/hashdump, you must meet these requirements
 
 ### hashdump vs smart_hashdump
 
-Both modules dump local account hashes from the SAM database, but they work differently:
+On a normal Windows host both modules dump the local account hashes from the SAM database, but they work
+differently:
 
 * `hashdump` only reads the SAM through the registry. It needs to already be running as SYSTEM and has
   no options to change that. It prints the hashes and password hints to the console and, if a database
   is connected, saves the hashes as credentials (see `creds`).
 * `smart_hashdump` checks the privilege level, OS version and whether the host is a Domain Controller,
-  then picks a method. On a Domain Controller it uses the Meterpreter priv extension instead of the
-  registry, because the registry method does not work there. Its `GETSYSTEM` option can try to elevate
+  then picks a method. On a Domain Controller it uses the Meterpreter priv extension (`priv.sam_hashes`)
+  instead of the registry, because the registry method does not work there, and dumps the domain
+  account hashes (NTDS) rather than local ones. Its `GETSYSTEM` option can try to elevate
   to SYSTEM first, and it also saves the hashes to a loot file in John the Ripper format.
 
 Use `smart_hashdump` if you are not SYSTEM yet or the target is a Domain Controller.
