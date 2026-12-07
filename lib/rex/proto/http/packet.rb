@@ -15,7 +15,7 @@ DefaultProtocol = '1.1'
 class Packet
 
   # Distinguishes a configured body-size rejection from malformed HTTP.
-  class BodyTooLarge < ArgumentError; end
+  class BodyTooLarge < ::ArgumentError; end
 
   #
   # Parser processing codes
@@ -89,6 +89,12 @@ class Packet
 
   def body
     @body_bytes
+  end
+
+  # The received body size, excluding Request's query-string fallback.
+  # @return [Integer] decoded body bytes retained by the parser
+  def body_bytesize
+    @body_bytes.bytesize
   end
 
   #

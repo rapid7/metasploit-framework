@@ -125,7 +125,9 @@ test deployment without provisioning a trusted listener certificate.
    `auxiliary/admin/http/zimbra_loginas_delegation`
    with the grantee's credentials and `ACTION LIST` or `READ` to verify fresh
    delegated access. Start a new module instance so it obtains a new grantee
-   authentication token; confirm it can retrieve the fixture message. Use its `REVOKE` action with owner credentials afterward.
+   authentication token; confirm it can retrieve the fixture message. If the
+   result reports a newly changed grant, confirm it belongs to this test before
+   using `REVOKE` with owner credentials. Preserve pre-existing or unchanged access.
 
 The result receiver authorizes one browser execution per run. The stage first
 confirms that the signed-in account is the configured `MAILTO` mailbox, including
@@ -139,9 +141,11 @@ that arrives after shutdown may still fail. The browser preserves a completed
 mailbox operation separately from an unconfirmed collector receipt. If the
 receiver rejects a terminal result after approving a write, the job ends with an
 uncertain outcome and directs the operator to the recovery receipt. Stopping
-the job cancels pending intent acknowledgements; an acknowledgement already sent
-to a browser cannot be recalled. Partial
-mail collection remains in loot if a later item fails.
+the job cancels acknowledgements that have not begun transmission and waits for
+any acknowledgement already being transmitted. That response may still reach the
+browser and start a mailbox write after stopping was requested; it cannot be
+recalled. Direct cancellation also releases a waiting collector with an interrupted
+result. Partial mail collection remains in loot if a later item fails.
 
 If a send is interrupted, use its recovery receipt to inspect Sent, the recipient
 mailbox, or administrator mail logs before starting another run. The receipt

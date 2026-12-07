@@ -446,7 +446,7 @@ module Auxiliary::Report
 
     path = File.join(Msf::Config.loot_directory, name)
     full_path = ::File.expand_path(path)
-    File.open(full_path, "wb") do |fd|
+    File.open(full_path, 'wb', 0o600) do |fd|
       fd.write(data)
     end
 
