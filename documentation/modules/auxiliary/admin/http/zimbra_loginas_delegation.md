@@ -79,6 +79,11 @@ remains indeterminate: an absent ACE could still appear later, while an existing
 ACE could belong to another actor. Automatic cleanup does not revoke that
 ambiguous entry or declare the attempt complete.
 
+Automatic cleanup belongs to the GRANT execution that created the entry. A
+subsequent check, LIST, or READ cannot authorize that cleanup. If an acknowledged
+grant is still awaiting cleanup, the instance refuses another action except an
+explicit REVOKE; use the recorded target and account identities for recovery.
+
 A lost or malformed revoke acknowledgement also leaves an indeterminate
 operation, even if an ACL read currently shows no allow entry. The original
 request may still be running. The module retains its recovery receipt and

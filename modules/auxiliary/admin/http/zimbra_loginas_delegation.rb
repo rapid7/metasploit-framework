@@ -13,6 +13,8 @@ class MetasploitModule < Msf::Auxiliary
   include Msf::Auxiliary::Report
   prepend Msf::Exploit::Remote::AutoCheck
 
+  RECOVERY_RECEIPT_ERROR = 'Unable to save the loginAs recovery receipt; no permission change was submitted'
+
   def initialize(info = {})
     super(
       update_info(
@@ -82,6 +84,9 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def check
+    # check_simple invokes cleanup on this same instance. A check must never
+    # authorize a deferred ACL write from an earlier execution.
+    @grant_cleanup_authorized = false
     @soap_service = nil
     @checked_grant_api = nil
     reason = option_error
@@ -96,11 +101,12 @@ class MetasploitModule < Msf::Auxiliary
       return Msf::Exploit::CheckCode::Unknown('A matching loginAs deny entry already exists') if permission[:deny]
 
       if action.name == 'REVOKE'
-        return Msf::Exploit::CheckCode::Safe('The selected loginAs grant does not exist') unless permission[:allow]
-
         api = selected_api(context[:version])
         if api == 'ACCOUNT' && grant_path_state(context[:version], api) == :fixed
           return Msf::Exploit::CheckCode::Safe("#{revoke_request_name(api)} rejects loginAs on #{context[:version]}; select LEGACY_MAIL to remove the grant")
+        end
+        unless permission[:allow]
+          return Msf::Exploit::CheckCode::Detected('Zimbra SOAP was identified, but the selected loginAs grant is absent; revocation has not been attempted')
         end
 
         return Msf::Exploit::CheckCode::Detected('The selected loginAs grant exists; revocation has not been attempted')
@@ -134,6 +140,7 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def run
+    @grant_cleanup_authorized = false
     @soap_service = nil
     validate_options!
     if @pending_revoke
@@ -142,11 +149,12 @@ class MetasploitModule < Msf::Auxiliary
     if @created_grant && !@created_grant[:acknowledged]
       fail_with(Failure::BadConfig, "A previous loginAs grant is indeterminate; obtain server-side evidence that the original request finished before using a fresh module instance for recovery. Recovery receipt: #{@created_grant[:receipt]}")
     end
-    if @created_grant && action.name != 'REVOKE' && !cleanup_created_grant
-      fail_with(Failure::BadConfig, 'A previous loginAs grant still requires cleanup before this module can be reused')
+    if @created_grant && action.name != 'REVOKE'
+      fail_with(Failure::BadConfig, "A previous loginAs grant requires explicit recovery before another action can run; select REVOKE for the recorded target and accounts. Recovery receipt: #{@created_grant[:receipt]}")
     end
     case action.name
     when 'GRANT'
+      @grant_cleanup_authorized = true
       run_grant
     when 'LIST'
       run_list
@@ -169,7 +177,9 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def cleanup
-    cleanup_created_grant if @created_grant
+    # Framework cleanup also follows checks and failed LIST/READ runs. Only the
+    # GRANT execution that created this state authorizes automatic revocation.
+    cleanup_created_grant if @created_grant && @grant_cleanup_authorized && action.name == 'GRANT'
   ensure
     super
   end
@@ -279,6 +289,8 @@ class MetasploitModule < Msf::Auxiliary
     api = selected_api(context[:version])
     # Save recovery details before a request that may commit without returning.
     receipt = store_permission_recovery(context, api, grant: true, preflight: before)
+    fail_with(Failure::BadConfig, RECOVERY_RECEIPT_ERROR) unless receipt
+
     @created_grant = { context: context, api: api, target: cleanup_target, receipt: receipt, acknowledged: false }
     result = mutate_permission(context, api, grant: true)
     if result[:status] == :access_denied && result[:fault_code] == 'service.PERM_DENIED'
@@ -448,7 +460,10 @@ class MetasploitModule < Msf::Auxiliary
     # Absence at readback cannot establish that a timed-out revoke has finished.
     # Keep its receipt across cleanup/reuse so a delayed request cannot silently
     # remove an identical grant restored after we reported completion.
-    @pending_revoke = store_permission_recovery(context, api, grant: false, preflight: preflight)
+    receipt = store_permission_recovery(context, api, grant: false, preflight: preflight)
+    return { status: :bad_config, reason: RECOVERY_RECEIPT_ERROR } unless receipt
+
+    @pending_revoke = receipt
     result = mutate_permission(context, api, grant: false)
     if result[:status] == :success || (result[:status] == :access_denied && result[:fault_code] == 'service.PERM_DENIED')
       @pending_revoke = nil
@@ -472,11 +487,13 @@ class MetasploitModule < Msf::Auxiliary
       'zimbra.loginas.recovery', 'application/json', rhost, JSON.pretty_generate(record),
       'zimbra_loginas_recovery.json', "loginAs #{grant ? 'grant' : 'revoke'} attempt and recovery details", @soap_service
     )
+    raise IOError, 'Recovery receipt writer returned no path' unless path.is_a?(String) && !path.empty?
+
     print_status("#{grant ? 'Grant' : 'Revoke'} recovery receipt saved to #{path}")
     path
   rescue SystemCallError, IOError => e
     elog('Unable to save the loginAs recovery receipt', error: e)
-    fail_with(Failure::BadConfig, 'Unable to save the loginAs recovery receipt; no permission change was submitted')
+    nil
   end
 
   def cleanup_target
