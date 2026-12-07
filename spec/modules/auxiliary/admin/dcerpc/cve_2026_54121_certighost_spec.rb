@@ -43,10 +43,17 @@ RSpec.describe 'auxiliary/admin/dcerpc/cve_2026_54121_certighost' do
     end
   end
 
-  describe '#start_rogue_responders (scaffolding)' do
-    it 'fails with Failure::NotFound until the rogue responder is implemented' do
-      expect { subject.send(:start_rogue_responders, nil) }
-        .to raise_error(Msf::Auxiliary::Failed, /Rogue chase responder is not yet implemented/)
+  describe '#start_rogue_responders' do
+    it 'initializes rogue threads and servers arrays' do
+      computer_info = double('computer_info', name: 'FAKE01$', password: 'Password1')
+      allow(subject).to receive(:discover_domain_info)
+      allow(subject).to receive(:setup_netlogon_oracle).and_raise(RuntimeError, 'no DC')
+      allow(TCPServer).to receive(:new).and_return(double('server', close: nil))
+      allow(::Thread).to receive(:new).and_return(double('thread', alive?: false, kill: nil))
+      subject.send(:start_rogue_responders, computer_info)
+      expect(subject.instance_variable_get(:@rogue_threads)).to be_an(Array)
+      expect(subject.instance_variable_get(:@rogue_servers)).to be_an(Array)
+      expect(subject.instance_variable_get(:@rogue_computer_name)).to eq('FAKE01$')
     end
   end
 end
