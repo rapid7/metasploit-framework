@@ -43,6 +43,9 @@ class MetasploitModule < Msf::Evasion
     if raw_payload.blank?
       fail_with(Failure::BadConfig, 'Failed to generate payload')
     end
+    if Msf::Util::EXE.elf?(raw_payload)
+      fail_with(Failure::BadConfig, 'Cannot prepend the sandbox gate to an ELF payload without a compatible shellcode loader; set PayloadLinuxMinKernel to 3.17 or select a shellcode payload')
+    end
 
     gate_stub = sandbox_evasion(datastore['CORES'], datastore['UPTIME'], datastore['CHECK_DOCKER'], datastore['CHECK_VIRT'])
     if gate_stub.blank?
