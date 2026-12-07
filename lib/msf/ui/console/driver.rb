@@ -769,13 +769,14 @@ protected
   #
   # @return [void]
   def recover_rbreadline_invalid_input
-    return if defined?(::RbReadline.msf_invalid_byte_sequence?)
+    return if defined?(::RbReadline.msf_recovers_invalid_input?)
 
     ::RbReadline.instance_eval do
+      # An interrupted installation is retried, so keep the aliases pointing at the originals.
       class << self
-        alias_method :old_rl_get_char_len, :_rl_get_char_len
-        alias_method :old_rl_rubout, :rl_rubout
-        alias_method :old_readline, :readline
+        alias old_rl_get_char_len _rl_get_char_len unless method_defined?(:old_rl_get_char_len)
+        alias old_rl_rubout rl_rubout unless method_defined?(:old_rl_rubout)
+        alias old_readline readline unless method_defined?(:old_readline)
       end
 
       # @param src [String] the bytes held for the next character
@@ -807,6 +808,11 @@ protected
       def self.readline(prompt)
         @pending_bytes = String.new
         old_readline(prompt)
+      end
+
+      # Defined last, so it marks a complete installation.
+      def self.msf_recovers_invalid_input?
+        true
       end
     end
   end
