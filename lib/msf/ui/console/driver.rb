@@ -712,8 +712,8 @@ protected
     # keeps the terminal's encoding. US-ASCII is skipped because RbReadline
     # drops input bytes it cannot decode.
     if defined?(::RbReadline)
-      locale_encoding = Encoding.find('locale')
-      if locale_encoding.ascii_compatible? && locale_encoding != Encoding::US_ASCII
+      locale_encoding = ::Encoding.find('locale')
+      if locale_encoding.ascii_compatible? && locale_encoding != ::Encoding::US_ASCII
         ::RbReadline.instance_variable_set(:@encoding_name, locale_encoding)
       end
     end
