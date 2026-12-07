@@ -90,6 +90,51 @@ RSpec.describe 'HTTP request body limits' do
     expect(server.send(:request_body_limit, nil, Rex::Proto::Http::Request.new('POST', '/starting'))).to eq(0)
   end
 
+  context 'with a request-dependent route limit' do
+    let(:server) { Rex::Proto::Http::Server.new(max_request_body_size: 8) }
+    let(:policy) { proc { |packet| packet.method == 'POST' && packet.raw_uri == '/limited?token=secret' ? 16 : 0 } }
+
+    before do
+      server.add_resource('/limited', 'Proc' => proc {}, 'MaxRequestBodySize' => policy)
+    end
+
+    it 'checks the original method and request target before buffering' do
+      ['POST /limited', 'POST /limited?token=wrong', 'GET /limited?token=secret', 'POST /limited/child?token=secret'].each do |target|
+        packet = Rex::Proto::Http::Request.new
+        limit = proc { |parsed| server.send(:request_body_limit, nil, parsed) }
+        expect(packet.parse("#{target} HTTP/1.1\r\nContent-Length: 4\r\n\r\n", max_body_size: limit)).to eq(error)
+        expect(packet.error).to be_a(Rex::Proto::Http::Packet::BodyTooLarge)
+        # Request#body falls back to the query string when the body is empty.
+        expect(Rex::Proto::Http::Packet.instance_method(:body).bind_call(packet)).to be_empty
+      end
+    end
+
+    it 'allows an admitted request subject to the server-wide cap' do
+      limit = proc { |parsed| server.send(:request_body_limit, nil, parsed) }
+      expect(request.parse("POST /limited?token=secret HTTP/1.1\r\nContent-Length: 8\r\n\r\n12345678", max_body_size: limit)).to eq(completed)
+      expect(request.body).to eq('12345678')
+    end
+
+    it 'rechecks admission between reads' do
+      admitted = true
+      server.add_resource('/changing', 'Proc' => proc {}, 'MaxRequestBodySize' => proc { admitted ? 8 : 0 })
+      limit = proc { |parsed| server.send(:request_body_limit, nil, parsed) }
+      expect(request.parse("POST /changing HTTP/1.1\r\nContent-Length: 8\r\n\r\nab", max_body_size: limit)).to eq(partial)
+      admitted = false
+      expect(request.parse('cdefgh', max_body_size: limit)).to eq(error)
+      expect(request.body).to eq('ab')
+    end
+
+    it 'rejects invalid configuration and callable results' do
+      [false, -1, '8'].each do |invalid|
+        expect { server.add_resource('/invalid', 'Proc' => proc {}, 'MaxRequestBodySize' => invalid) }.to raise_error(ArgumentError)
+        server.add_resource('/invalid', 'Proc' => proc {}, 'MaxRequestBodySize' => proc { invalid })
+        expect { server.send(:request_body_limit, nil, Rex::Proto::Http::Request.new('POST', '/invalid')) }.to raise_error(ArgumentError)
+        server.remove_resource('/invalid')
+      end
+    end
+  end
+
   context 'with a server-wide body limit' do
     let(:server) { Rex::Proto::Http::Server.new(max_request_body_size: 4) }
 
