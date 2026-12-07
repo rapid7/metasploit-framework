@@ -30,18 +30,22 @@ end
 
 # A socket that answers every read by consuming the whole timeout it was given
 # and then returning a single byte. A caller that reads under a deadline makes
-# no progress against it and must give up rather than read forever.
+# no progress against it and must give up rather than read forever. The time is
+# spent on an OpcUaSpecClock (defined with the deadline examples below), not
+# waited out.
 class OpcUaSpecStallingSocket
   # @return [Integer] how many reads have been served.
   attr_reader :reads
 
-  def initialize
+  # @param clock [OpcUaSpecClock] the clock each read advances.
+  def initialize(clock)
+    @clock = clock
     @reads = 0
   end
 
   def get_once(_length, timeout)
     @reads += 1
-    sleep(timeout)
+    @clock.advance(timeout)
     "\x00".b
   end
 end
@@ -249,11 +253,13 @@ RSpec.describe 'Rex::Proto::OpcUa TCP transport' do
       # A peer that dribbles out bytes slowly enough would otherwise hold the
       # read open indefinitely, since every individual read makes progress.
       it 'gives up once the deadline has passed even while bytes are arriving' do
-        socket = OpcUaSpecStallingSocket.new
-        stream = described_class.new(socket, timeout: 0.05)
+        clock = OpcUaSpecClock.new
+        socket = OpcUaSpecStallingSocket.new(clock)
+        stream = described_class.new(socket, timeout: 5)
+        allow(stream).to receive(:now) { clock.time }
 
         expect { stream.read_exact(4) }
-          .to raise_error(Rex::Proto::OpcUa::Error::TimeoutError, /timed out after 0.05s with 1 read/)
+          .to raise_error(Rex::Proto::OpcUa::Error::TimeoutError, /timed out after 5s with 1 read/)
         expect(socket.reads).to eq 1
       end
     end
