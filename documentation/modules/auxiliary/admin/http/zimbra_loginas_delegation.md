@@ -69,7 +69,7 @@ ACL edits can therefore invalidate the preflight result, and a later revoke
 cannot distinguish the acknowledged grant from an identical replacement by
 another actor.
 
-Before submitting a grant, the module saves a JSON recovery receipt as
+Before submitting a grant or revoke, the module saves a JSON recovery receipt as
 `zimbra.loginas.recovery` loot. It contains the target settings, account names
 and UUIDs, selected handler, and intended cleanup policy, without credentials
 or authentication tokens. The receipt records an attempt, not its final result.
@@ -79,9 +79,14 @@ remains indeterminate: an absent ACE could still appear later, while an existing
 ACE could belong to another actor. Automatic cleanup does not revoke that
 ambiguous entry or declare the attempt complete.
 
+A lost or malformed revoke acknowledgement also leaves an indeterminate
+operation, even if an ACL read currently shows no allow entry. The original
+request may still be running. The module retains its recovery receipt and
+blocks automatic retries and reuse of that instance.
+
 After an interruption or indeterminate result, let the original request settle,
 inspect the owner's `zimbraACE` list, and compare the account UUIDs with the
-receipt. If removal is intended, select `ACTION REVOKE`, configure the recorded
+receipt. If removal is intended, use a fresh module instance, select `ACTION REVOKE`, configure the recorded
 target/accounts and `GRANT_API`, supply the owner password, and run the module.
 Confirm the complete ACL matches its intended state and fresh delegated access
 is denied. The receipt also survives termination of the Metasploit process.
@@ -225,8 +230,9 @@ This action does not create a CVE record from an existing grant.
 
 ### REVOKE
 
-Uses owner authority to remove the exact selected allow ACE, then verifies it
-is absent, including when the revoke acknowledgement is lost. It does not report revocation as a vulnerability.
+Uses owner authority to remove the exact selected allow ACE. Success requires
+an acknowledged revoke and an ACL read confirming absence. An unacknowledged
+revoke remains indeterminate. It does not report revocation as a vulnerability.
 
 ## Scenarios
 
