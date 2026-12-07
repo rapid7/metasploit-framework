@@ -504,3 +504,94 @@ RSpec.describe 'scanner/scada/opcua_endpoint_enum bounds' do
     end
   end
 end
+
+# The channel is the server's resource from the moment it issues a token. A
+# scan that stops after that point - for any reason - still has to give it
+# back, or the server holds it for the full lifetime the OPN asked for.
+RSpec.describe 'scanner/scada/opcua_endpoint_enum channel release' do
+  include_context 'an opcua_endpoint_enum replay'
+
+  def frames
+    sent.map { |frame| frame.byteslice(0, 4) }
+  end
+
+  def msg_with(payload)
+    body = [6, 1, 2, 2].pack('V4') + payload
+    'MSGF'.b + [8 + body.bytesize].pack('V') + body
+  end
+
+  def service_fault(status)
+    Rex::Proto::OpcUa::Types::OpcUaNodeId.four_byte_binary(Rex::Proto::OpcUa::Enums::NodeIds::SERVICE_FAULT) +
+      Rex::Proto::OpcUa::Services::ServiceFault.new(
+        response_header: { timestamp: 0, request_handle: 2, service_result: status }
+      ).to_binary_s
+  end
+
+  it 'releases the channel when GetEndpoints goes unanswered' do
+    run_against(ack + open_response)
+
+    expect(frames).to eq %w[HELF OPNF MSGF CLOF]
+  end
+
+  it 'releases the channel when GetEndpoints is refused with a ServiceFault' do
+    run_against(ack + open_response + msg_with(service_fault(0x800B0000)))
+
+    expect(output.last).to eq [:print_error, 'GetEndpoints ServiceResult=0x800B0000']
+    expect(frames).to eq %w[HELF OPNF MSGF CLOF]
+  end
+
+  it 'releases the channel when the server returns no endpoints' do
+    empty = get_endpoints_response.byteslice(0, 52) + [0].pack('l<')
+    empty[4, 4] = [empty.bytesize].pack('V')
+    run_against(ack + open_response + empty)
+
+    expect(output.last).to eq [:print_status, 'OPC-UA server returned no endpoints']
+    expect(frames).to eq %w[HELF OPNF MSGF CLOF]
+  end
+
+  it 'releases the channel when a response will not decode' do
+    oversize = get_endpoints_response.dup
+    oversize[52, 4] = [Rex::Proto::OpcUa::Services::MAX_ENDPOINTS + 1].pack('l<')
+    run_against(ack + open_response + oversize)
+
+    expect(frames).to eq %w[HELF OPNF MSGF CLOF]
+  end
+
+  it 'releases the channel when an error escapes the scan' do
+    allow(scanner).to receive(:report_endpoints)
+      .and_raise(Rex::Proto::OpcUa::Error::FramingError, 'escaped')
+    run_against(conversation)
+
+    expect(frames).to eq %w[HELF OPNF MSGF CLOF]
+  end
+
+  it 'releases the channel once, not twice, after a successful scan' do
+    run_against(conversation)
+
+    expect(frames.count('CLOF')).to eq 1
+  end
+
+  # No token, no channel: there is nothing to close and nothing to quote a
+  # CLO with.
+  it 'sends no CLO when the channel never opened' do
+    run_against(ack)
+
+    expect(frames).to eq %w[HELF OPNF]
+  end
+
+  # The peer that stopped answering GetEndpoints may also have stopped
+  # accepting writes. The CLO is attempted, fails, and the socket is still
+  # released.
+  it 'still disconnects when the CLO cannot be written' do
+    socket = socket_over(ack + open_response)
+    allow(socket).to receive(:put).and_wrap_original do |original, data|
+      raise ::Errno::EPIPE if data.start_with?('CLO')
+
+      original.call(data)
+    end
+    allow(scanner).to receive(:sock).and_return(socket)
+
+    expect(scanner).to receive(:disconnect)
+    expect { scanner.run_host('192.0.2.1') }.not_to raise_error
+  end
+end

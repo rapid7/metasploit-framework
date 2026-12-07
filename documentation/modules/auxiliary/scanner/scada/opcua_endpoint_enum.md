@@ -13,7 +13,8 @@ The module performs the following exchange:
    policy URI with null certificate fields.
 3. **MSG -> MSG** - the `GetEndpoints` service call.
 4. **CLO** - `CloseSecureChannel`, so the channel is released rather than left
-   open until its lifetime expires.
+   open until its lifetime expires. It is sent whenever a channel was opened,
+   including when `GetEndpoints` fails or its response cannot be decoded.
 
 `GetEndpoints` is specified as a discovery service that must be reachable
 without authentication, so that a client can learn how it is expected to

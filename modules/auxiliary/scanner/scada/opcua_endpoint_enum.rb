@@ -211,14 +211,6 @@ class MetasploitModule < Msf::Auxiliary
     end
 
     report_endpoints(ip, endpoints)
-
-    # Release the channel rather than leaving it open until its lifetime
-    # expires. Nothing is read back; the scan is finished either way.
-    begin
-      send_close_secure_channel(stream, token)
-    rescue ::Rex::ConnectionError, ::EOFError, ::Errno::ECONNRESET, ::Errno::EPIPE
-      nil
-    end
   # Every error the library raises descends from Rex::RuntimeError, and
   # Msf::Auxiliary::Scanner re-raises a bare ::RuntimeError out of its per host
   # loop rather than moving to the next host. One malformed server would
@@ -233,6 +225,12 @@ class MetasploitModule < Msf::Auxiliary
   rescue ::BinData::ValidityError, ::IOError => e
     print_error("Malformed OPC-UA response: #{e.message}")
   ensure
+    # Once a token has been issued the server is holding a channel for it, and
+    # closing the socket alone leaves the channel to expire on the server's
+    # schedule. Release it however the scan ended - a failed or empty
+    # GetEndpoints, a malformed response, a transport error - and not only
+    # when it succeeded.
+    close_secure_channel(stream, token) unless token.nil?
     disconnect
   end
 end
