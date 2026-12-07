@@ -5,13 +5,13 @@
 
 class MetasploitModule < Msf::Auxiliary
   include Msf::Exploit::Remote::Tcp
-  include Msf::Auxiliary::Scanner
-  include Msf::Auxiliary::Report
   # Must come after Msf::Exploit::Remote::Tcp. A later include sits earlier in
   # the ancestor chain, so its initialize registers options after Tcp's has
   # returned, which is what lets Opt::RPORT(4840) replace the bare Opt::RPORT
   # that Tcp registers. Reverse the two and the default is lost silently.
   include Msf::Exploit::Remote::OpcUaClient
+  include Msf::Auxiliary::Scanner
+  include Msf::Auxiliary::Report
 
   # Shorthand for the library namespace, whose Enums name the values the
   # endpoints below are described with. Everything that speaks the protocol is
@@ -46,7 +46,7 @@ class MetasploitModule < Msf::Auxiliary
           No credentials are used and no address space operations are performed.
         },
         'Author' => [
-          'Ethan Thomason <ethan@ethomason.com>'
+          'Ethan Thomason <ethan@ethomason.com>' # Research and module implementation
         ],
         'References' => [
           ['URL', 'https://reference.opcfoundation.org/Core/Part4/'],

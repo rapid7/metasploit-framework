@@ -728,3 +728,20 @@ RSpec.describe 'scanner/scada/opcua_endpoint_enum vulnerability record' do
     expect(info_for([endpoint('None', 2, 'Sign', 1)])).to be_nil
   end
 end
+
+# The module's own metadata, read off a freshly loaded instance rather than one
+# the replay context has configured.
+RSpec.describe 'scanner/scada/opcua_endpoint_enum metadata' do
+  include_context 'Msf::Simple::Framework#modules loading'
+
+  subject(:fresh) do
+    load_and_create_module(module_type: 'auxiliary', reference_name: 'scanner/scada/opcua_endpoint_enum')
+  end
+
+  # The include order guard: OpcUaClient has to follow Tcp for its
+  # Opt::RPORT(4840) to replace the one Tcp registers. Reordering the other
+  # mixins around it must not move it ahead of Tcp.
+  it 'defaults RPORT to the IANA OPC-UA port' do
+    expect(fresh.datastore['RPORT']).to eq 4840
+  end
+end
