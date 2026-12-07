@@ -5,6 +5,7 @@
 # Current source: https://github.com/rapid7/metasploit-framework
 ##
 
+require 'csv'
 require 'msf/core/exploit/remote/http/zimbra/mailbox'
 
 class MetasploitModule < Msf::Auxiliary
@@ -136,7 +137,10 @@ class MetasploitModule < Msf::Auxiliary
     @soap_service = nil
     validate_options!
     if @pending_revoke
-      fail_with(Failure::BadConfig, "A previous loginAs revocation is indeterminate; let it settle and inspect the ACL before using a fresh module instance. Recovery receipt: #{@pending_revoke}")
+      fail_with(Failure::BadConfig, "A previous loginAs revocation is indeterminate; obtain server-side evidence that the original request finished before further ACL changes. Recovery receipt: #{@pending_revoke}")
+    end
+    if @created_grant && !@created_grant[:acknowledged]
+      fail_with(Failure::BadConfig, "A previous loginAs grant is indeterminate; obtain server-side evidence that the original request finished before using a fresh module instance for recovery. Recovery receipt: #{@created_grant[:receipt]}")
     end
     if @created_grant && action.name != 'REVOKE' && !cleanup_created_grant
       fail_with(Failure::BadConfig, 'A previous loginAs grant still requires cleanup before this module can be reused')
@@ -356,9 +360,21 @@ class MetasploitModule < Msf::Auxiliary
     result[:messages].each { |message| table << message.values_at(:id, :folder, :from, :subject) }
     print_line(table.to_s)
 
+    # Quoting alone does not stop a spreadsheet from evaluating a cell. Keep
+    # the console values intact and mark formula-like CSV fields as text.
+    csv = CSV.generate(force_quotes: true) do |output|
+      output << table.columns
+      table.rows.each do |row|
+        output << row.map do |field|
+          value = field.to_s
+          value.match?(/\A[[:space:]\x00-\x1f\x7f\uFEFF]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/) ? "'#{value}" : value
+        end
+      end
+    end
+
     proof = "#{context[:grantee]} listed #{context[:victim]}'s mailbox through loginAs"
     path = store_loot(
-      'zimbra.loginas.messages', 'text/csv', rhost, table.to_csv,
+      'zimbra.loginas.messages', 'text/csv', rhost, csv,
       'zimbra_loginas_messages.csv', proof, @soap_service
     )
     print_good("Message summaries saved to #{path}")
@@ -381,7 +397,7 @@ class MetasploitModule < Msf::Auxiliary
 
   def cleanup_created_grant
     if @pending_revoke
-      print_warning("The revoke outcome is indeterminate; let the original request settle and inspect the ACL before further changes. Recovery receipt: #{@pending_revoke}")
+      print_warning("The revoke outcome is indeterminate; obtain server-side evidence that the original request finished before further ACL changes. Recovery receipt: #{@pending_revoke}")
       return false
     end
 
@@ -393,7 +409,7 @@ class MetasploitModule < Msf::Auxiliary
     unless @created_grant[:acknowledged]
       # An absent ACE cannot prove that an unacknowledged write has finished.
       # An observed ACE cannot prove that our write created it, either.
-      print_warning("The grant outcome is indeterminate; after the request settles, inspect the ACL and use ACTION REVOKE if needed. Recovery receipt: #{@created_grant[:receipt]}")
+      print_warning("The grant outcome is indeterminate; obtain server-side evidence that the original request finished, then inspect the ACL and use a fresh module instance for recovery. Recovery receipt: #{@created_grant[:receipt]}")
       return false
     end
 
@@ -450,7 +466,7 @@ class MetasploitModule < Msf::Auxiliary
       grantee: { name: context[:grantee], id: context[:grantee_uuid] },
       right: 'loginAs', operation: grant ? 'grant' : 'revoke', grant_api: api, revoke_after: datastore['REVOKE_AFTER'],
       preflight: preflight.slice(:allow, :deny),
-      recovery: 'After the request settles, inspect the owner ACL. Use a fresh module instance with ACTION REVOKE and these accounts if removal is intended.'
+      recovery: 'Obtain server-side evidence that the original request finished; an ACL read or elapsed time is insufficient. Then inspect the owner ACL. Use a fresh module instance with ACTION REVOKE and these accounts only if removal is intended. If request completion cannot be established, retain this receipt and treat the outcome as unresolved.'
     }
     path = store_loot(
       'zimbra.loginas.recovery', 'application/json', rhost, JSON.pretty_generate(record),

@@ -84,12 +84,18 @@ operation, even if an ACL read currently shows no allow entry. The original
 request may still be running. The module retains its recovery receipt and
 blocks automatic retries and reuse of that instance.
 
-After an interruption or indeterminate result, let the original request settle,
-inspect the owner's `zimbraACE` list, and compare the account UUIDs with the
-receipt. If removal is intended, use a fresh module instance, select `ACTION REVOKE`, configure the recorded
+After an interruption or indeterminate result, ask the Zimbra administrator to
+establish from server-side request-completion evidence that the original SOAP
+operation finished. An ACL read, repeated polling, or an arbitrary delay cannot
+prove this. If completion cannot be established, retain the receipt and keep
+the outcome unresolved. Once completion is established, inspect the owner's
+`zimbraACE` list and compare the account UUIDs with the receipt. If removal is
+intended, use a fresh module instance, select `ACTION REVOKE`, configure the recorded
 target/accounts and `GRANT_API`, supply the owner password, and run the module.
 Confirm the complete ACL matches its intended state and fresh delegated access
-is denied. The receipt also survives termination of the Metasploit process.
+is denied. A fresh instance cannot determine whether an earlier request is still
+running, and its successful revoke does not resolve that earlier uncertainty.
+The receipt also survives termination of the Metasploit process.
 
 ## Verification Steps
 
@@ -220,12 +226,16 @@ owner mailbox before the module reports the CVE for the selected handler.
 
 Lists message IDs, folders, From addresses, and subjects from the owner context
 and stores CSV loot. Every returned composite ID must have the resolved owner
-UUID prefix. This action does not create a CVE record from an existing grant.
+UUID prefix. Formula-like CSV cells receive a leading apostrophe so that their
+contents are treated as text by spreadsheet readers. This action does not create
+a CVE record from an existing grant.
 
 ### READ
 
 Retrieves the selected owner message as raw RFC 5322 MIME without marking it read and stores it as loot.
-The exact composite response ID and any same-origin content URL are validated before the result is accepted.
+The exact composite response ID and requested same-origin content URL are
+validated before the result is accepted. The module rejects inline SOAP content,
+which can normalize the original message's line endings.
 This action does not create a CVE record from an existing grant.
 
 ### REVOKE
