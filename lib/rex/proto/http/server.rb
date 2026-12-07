@@ -160,7 +160,9 @@ class Server
   # Proc      (proc) - The procedure to call when a request comes in for this resource.
   # LongCall  (bool) - Hints to the server that this resource may have long
   #                    request processing times.
-  # MaxRequestBodySize (integer) - Optional maximum decoded request-body bytes.
+  # MaxRequestBodySize (integer, callable) - Optional maximum decoded body bytes.
+  #   A callable receives the parsed request and returns a nonnegative integer
+  #   or nil. It is evaluated before buffering each body read.
   #
   def add_resource(name, opts)
     if (resources[name])
@@ -169,8 +171,8 @@ class Server
     end
 
     limit = opts['MaxRequestBodySize']
-    if limit && (!limit.is_a?(Integer) || limit.negative?)
-      raise ArgumentError, 'MaxRequestBodySize must be a nonnegative integer'
+    unless limit.nil? || limit.respond_to?(:call) || (limit.is_a?(Integer) && limit >= 0)
+      raise ArgumentError, 'MaxRequestBodySize must be a nonnegative integer or callable'
     end
 
     # If a procedure was passed, mount the resource with it.
@@ -344,6 +346,11 @@ protected
     # Other mounted handlers retain their independently configured limits.
     resource = resource_for(cli, request)[1]
     resource_limit = resource ? resource[3] : 0
+    resource_limit = resource_limit.call(request) if resource_limit.respond_to?(:call)
+    unless resource_limit.nil? || (resource_limit.is_a?(Integer) && resource_limit >= 0)
+      raise ArgumentError, 'MaxRequestBodySize returned an invalid limit'
+    end
+
     # A route can tighten the server-wide limit, including one set by a
     # colocated RPC service, but must never raise it.
     [max_request_body_size, resource_limit].compact.min
