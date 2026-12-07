@@ -715,6 +715,7 @@ protected
       locale_encoding = ::Encoding.find('locale')
       if locale_encoding.ascii_compatible? && locale_encoding != ::Encoding::US_ASCII
         ::RbReadline.instance_variable_set(:@encoding_name, locale_encoding)
+        recover_rbreadline_invalid_input
       end
     end
 
@@ -755,6 +756,57 @@ protected
           refresh_console_handle
           old_insert_some_chars(*args)
         end
+      end
+    end
+  end
+
+  # RbReadline holds the bytes of a multibyte character until they decode.
+  # Bytes that can never decode would be held forever, and every later key
+  # would be appended to them, so the console would stop accepting input.
+  # Drop such bytes instead: RbReadline cannot display undecodable bytes in a
+  # multibyte encoding. Backspace cancels an incomplete character, and each
+  # prompt starts without held bytes.
+  #
+  # @return [void]
+  def recover_rbreadline_invalid_input
+    return if defined?(::RbReadline.msf_invalid_byte_sequence?)
+
+    ::RbReadline.instance_eval do
+      class << self
+        alias_method :old_rl_get_char_len, :_rl_get_char_len
+        alias_method :old_rl_rubout, :rl_rubout
+        alias_method :old_readline, :readline
+      end
+
+      # @param src [String] the bytes held for the next character
+      # @return [Boolean] true when no further bytes can make src decode
+      def self.msf_invalid_byte_sequence?(src)
+        converter = ::Encoding::Converter.new(@encoding_name, ::Encoding::UTF_16LE)
+        converter.primitive_convert(src.b, String.new, nil, nil, partial_input: true) == :invalid_byte_sequence
+      rescue ::Encoding::ConverterNotFoundError
+        # Without a converter, stop waiting at the longest character length of the common multibyte encodings.
+        src.bytesize >= 4
+      end
+
+      # -2 means "wait for more bytes". Drop leading bytes that can never decode, then measure the rest.
+      def self._rl_get_char_len(src)
+        len = old_rl_get_char_len(src)
+        return len unless len == -2
+
+        src.replace(src.byteslice(1..)) while !src.empty? && msf_invalid_byte_sequence?(src)
+        src.empty? ? -2 : old_rl_get_char_len(src)
+      end
+
+      def self.rl_rubout(count, key)
+        return old_rl_rubout(count, key) if @pending_bytes.empty?
+
+        @pending_bytes = String.new
+        0
+      end
+
+      def self.readline(prompt)
+        @pending_bytes = String.new
+        old_readline(prompt)
       end
     end
   end
