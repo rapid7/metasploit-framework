@@ -96,7 +96,7 @@ module Rex::Proto::Kerberos::CredentialCache
     # @param [String] trace_mode One of metadata, ticket, full
     # @return [String] A human readable representation of a ccache credential
     def present_cred(cred, key: nil, trace_mode: TRACE_MODE_FULL)
-      return present_config_entry(cred) if cred.config_entry?
+      return present_config_entry(cred, trace_mode: trace_mode) if cred.config_entry?
       return present_cred_metadata(cred) if trace_mode == TRACE_MODE_METADATA
 
       output = []
@@ -150,10 +150,14 @@ module Rex::Proto::Kerberos::CredentialCache
     end
 
     # @param [Rex::Proto::Kerberos::CredentialCache::Krb5CcacheCredential] cred A cache configuration entry
-    # @return [String] The configuration key, the principal it applies to (if any) and its value, like klist -C
-    def present_config_entry(cred)
+    # @param [String] trace_mode One of metadata, ticket, full
+    # @return [String] The configuration key, the principal it applies to (if any) and its value, like klist -C.
+    #   Metadata mode shows the value's length instead of the value.
+    def present_config_entry(cred, trace_mode: TRACE_MODE_FULL)
       _conf_data, name, principal = cred.server.components.snapshot
       name = "#{name}(#{principal})" if principal
+      return "Config: #{name} (value length: #{cred.ticket.length})" if trace_mode == TRACE_MODE_METADATA
+
       "Config: #{name} = #{cred.ticket.value.inspect}"
     end
 

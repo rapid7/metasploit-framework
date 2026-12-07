@@ -354,8 +354,10 @@ RSpec.describe Rex::Proto::Kerberos::CredentialCache::Krb5CcachePresenter do
       expect(output).to include("Creds: 2\n  Credential[0]:\n    Config: fast_avail(krbtgt/WINDOMAIN.LOCAL@WINDOMAIN.LOCAL) = \"yes\"\n  Credential[1]:\n")
     end
 
-    it 'presents the configuration entry in a metadata trace' do
-      expect(subject.present_trace(trace_mode: 'metadata')).to include('Config: fast_avail(krbtgt/WINDOMAIN.LOCAL@WINDOMAIN.LOCAL) = "yes"')
+    it 'shows only the length of the configuration value in a metadata trace' do
+      output = subject.present_trace(trace_mode: 'metadata')
+      expect(output).to include('Config: fast_avail(krbtgt/WINDOMAIN.LOCAL@WINDOMAIN.LOCAL) (value length: 3)')
+      expect(output).not_to include('"yes"')
     end
   end
 
