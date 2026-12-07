@@ -135,6 +135,12 @@ class MetasploitModule < Msf::Auxiliary
       endpoint[:security_policy_uri] == OpcUa::Enums::NONE_POLICY_URI
   end
 
+  # Server-supplied text as it is shown on the console. The endpoint records
+  # and the note keep the raw values; only the console lines are escaped.
+  def printable(text)
+    OpcUa::Types::OpcUaString.printable(text)
+  end
+
   def anonymous?(endpoint)
     endpoint[:user_tokens].any? { |t| t[:token_type] == TOKEN_TYPE_ANONYMOUS }
   end
@@ -152,16 +158,16 @@ class MetasploitModule < Msf::Auxiliary
       identity = ep[:user_tokens].map { |t| t[:token_type_name] }.uniq.join(', ')
       identity = 'none advertised' if identity.empty?
 
-      print_status("  [#{idx}] #{ep[:endpoint_url]}")
-      print_status("      security: #{security}  identity: #{identity}")
+      print_status("  [#{idx}] #{printable(ep[:endpoint_url])}")
+      print_status("      security: #{printable(security)}  identity: #{printable(identity)}")
 
       if unsecured?(ep) && anonymous?(ep)
         print_warning('      endpoint accepts anonymous clients over an unencrypted channel')
       end
     end
 
-    print_status("  ApplicationUri: #{fingerprint}") if fingerprint
-    print_status("  ProductUri: #{product}") if product
+    print_status("  ApplicationUri: #{printable(fingerprint)}") if fingerprint
+    print_status("  ProductUri: #{printable(product)}") if product
 
     info = "OPC-UA server, #{endpoints.length} endpoint(s)"
     info << ", ApplicationUri #{fingerprint}" if fingerprint

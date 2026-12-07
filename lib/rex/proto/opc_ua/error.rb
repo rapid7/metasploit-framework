@@ -67,10 +67,13 @@ module Rex::Proto::OpcUa::Error
 
     # @return [String] what happened, then the StatusCode by name where it is
     #   one the enumeration carries, with the Reason appended when the server
-    #   supplied one.
+    #   supplied one. The message is for display, so the Reason appears with
+    #   its non-printing characters escaped; #reason keeps them.
     def generate_message
       name = status_code.nil? ? 'an undecodable status' : Rex::Proto::OpcUa::Enums.status_code_name(status_code)
-      reason.nil? ? "#{summary}: #{name}" : "#{summary}: #{name} - #{reason}"
+      return "#{summary}: #{name}" if reason.nil?
+
+      "#{summary}: #{name} - #{Rex::Proto::OpcUa::Types::OpcUaString.printable(reason)}"
     end
 
     # @return [String] the leading clause of the generated message.

@@ -211,3 +211,95 @@ RSpec.describe 'Rex::Proto::OpcUa length prefixed types' do
     end
   end
 end
+
+# Rendering server text for the console. Every string here is one a server
+# chooses, and the console passes control characters through to the
+# operator's terminal. The literals use \u escapes so they are UTF-8, as
+# decoded OPC-UA strings are, despite this file being binary encoded.
+RSpec.describe 'Rex::Proto::OpcUa::Types::OpcUaString.printable' do
+  def printable(text)
+    Rex::Proto::OpcUa::Types::OpcUaString.printable(text)
+  end
+
+  it 'leaves printable ASCII as it is' do
+    expect(printable('opc.tcp://ua-node:4840/UA/BackdraftTest')).to eq 'opc.tcp://ua-node:4840/UA/BackdraftTest'
+  end
+
+  it 'leaves printable non-ASCII as it is' do
+    expect(printable("caf\u00E9 \u65E5\u672C")).to eq "caf\u00E9 \u65E5\u672C"
+  end
+
+  # The forgery CodeRabbit described on #21829: a line break in an endpoint
+  # URL ends the module's line and starts one the server wrote.
+  it 'escapes a line break so the server cannot start a line of its own' do
+    rendered = printable("opc.tcp://x\u000D\u000A[+] Forged scanner result")
+
+    expect(rendered).to eq 'opc.tcp://x\x0D\x0A[+] Forged scanner result'
+    expect(rendered).not_to match(/[\r\n]/)
+  end
+
+  it 'escapes ESC so the server cannot send terminal sequences' do
+    expect(printable("\u001B[2J\u001B[31mred")).to eq '\x1B[2J\x1B[31mred'
+  end
+
+  it 'escapes DEL and the C1 controls' do
+    expect(printable("a\u007Fb\u0085c\u009Bd")).to eq 'a\x7Fb\x85c\x9Bd'
+  end
+
+  # U+202E reverses the text after it, so a crafted value can read as
+  # something other than what it is.
+  it 'escapes the bidirectional overrides' do
+    expect(printable("x\u202Egnp.exe")).to eq 'x\u{202E}gnp.exe'
+  end
+
+  it 'escapes a tab, which is a control character like the rest' do
+    expect(printable("a\u0009b")).to eq 'a\x09b'
+  end
+
+  it 'gives UTF-8' do
+    expect(printable('plain').encoding).to eq ::Encoding::UTF_8
+  end
+
+  it 'scrubs bytes that are not UTF-8 before escaping' do
+    expect(printable("ab\xFF\n".b)).to eq 'ab?\x0A'
+  end
+
+  it 'passes nil through' do
+    expect(printable(nil)).to be_nil
+  end
+
+  it 'leaves its argument alone' do
+    text = +"a\u000Ab"
+    printable(text)
+
+    expect(text).to eq "a\u000Ab"
+  end
+
+  # The escaping is for display only: the decoded value is what gets reported
+  # and stored, and it keeps the characters the server sent.
+  it 'is not applied on decode' do
+    raw = "a\nb".b
+    decoded = Rex::Proto::OpcUa::Types::OpcUaString.read([raw.bytesize].pack('l<') + raw).snapshot
+
+    expect(decoded).to eq "a\u000Ab"
+  end
+end
+
+# The ERR and abort errors carry the server's Reason into their message, which
+# is shown on the console wherever the error is reported.
+RSpec.describe 'Rex::Proto::OpcUa::Error::StatusReportError messages' do
+  let(:reason) { "busy\u000D\u000A[+] Forged" }
+
+  it 'escapes the Reason in the message' do
+    error = Rex::Proto::OpcUa::Error::ServerError.new(status_code: 0x807D0000, reason: reason)
+
+    expect(error.message).to eq 'server returned ERR: Bad_TcpServerTooBusy - busy\x0D\x0A[+] Forged'
+  end
+
+  it 'keeps the Reason the server sent' do
+    error = Rex::Proto::OpcUa::Error::AbortError.new(status_code: 0x807D0000, reason: reason)
+
+    expect(error.reason).to eq reason
+    expect(error.message).not_to match(/[\r\n]/)
+  end
+end

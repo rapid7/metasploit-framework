@@ -637,3 +637,46 @@ RSpec.describe 'scanner/scada/opcua_endpoint_enum security judgment' do
     expect(scanner.unsecured?(endpoint(9, basic256))).to be false
   end
 end
+
+# What a server chooses to put in its endpoint descriptions reaches the
+# console. These drive report_endpoints directly with a hostile description,
+# since the captured server's are well behaved.
+RSpec.describe 'scanner/scada/opcua_endpoint_enum console output' do
+  include_context 'an opcua_endpoint_enum replay'
+
+  let(:hostile) { "x\r\n[+] 192.0.2.9:4840 - Forged\e[2K" }
+  let(:endpoint) do
+    {
+      endpoint_url: "opc.tcp://#{hostile}",
+      application_uri: "urn:#{hostile}",
+      product_uri: "product#{hostile}",
+      security_mode: 3,
+      security_mode_name: 'SignAndEncrypt',
+      security_policy_uri: "http://example.invalid/policy##{hostile}",
+      security_policy_name: hostile,
+      user_tokens: [{ policy_id: 'p', token_type: 1, token_type_name: 'UserName' }]
+    }
+  end
+
+  before { scanner.report_endpoints('192.0.2.1', [endpoint]) }
+
+  it 'escapes every server-supplied field on the console' do
+    lines = output.map(&:last)
+
+    expect(lines.join).not_to match(/[\r\n\e]/)
+    expect(lines).to include '  [0] opc.tcp://x\x0D\x0A[+] 192.0.2.9:4840 - Forged\x1B[2K'
+  end
+
+  it 'escapes the ApplicationUri and ProductUri lines' do
+    expect(output).to include [:print_status, '  ApplicationUri: urn:x\x0D\x0A[+] 192.0.2.9:4840 - Forged\x1B[2K']
+    expect(output).to include [:print_status, '  ProductUri: productx\x0D\x0A[+] 192.0.2.9:4840 - Forged\x1B[2K']
+  end
+
+  # The note is the discovery record; it keeps what the server sent.
+  it 'stores the raw values' do
+    stored = report_for(:report_note)[:data][:endpoints].first
+
+    expect(stored[:endpoint_url]).to eq "opc.tcp://#{hostile}"
+    expect(stored[:application_uri]).to eq "urn:#{hostile}"
+  end
+end

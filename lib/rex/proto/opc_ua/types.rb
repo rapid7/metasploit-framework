@@ -83,6 +83,37 @@ module Rex::Proto::OpcUa::Types
     # Substituted for each malformed byte sequence.
     REPLACEMENT_CHARACTER = '?'
 
+    # Characters that steer a terminal rather than appear on it: the C0 and C1
+    # controls and DEL (Unicode category Cc), which include CR, LF and the ESC
+    # that opens an ANSI sequence, and the invisible format characters
+    # (category Cf), which include the bidirectional overrides that reorder
+    # how a line reads. Built from a UTF-8 source string because this file is
+    # coding: binary, where a Unicode property cannot appear in a literal.
+    NON_PRINTING = Regexp.new('[\p{Cc}\p{Cf}]'.dup.force_encoding(::Encoding::UTF_8))
+
+    # Render a decoded string for a console line.
+    #
+    # Scrubbing on read repairs malformed UTF-8 but leaves valid control
+    # characters in place, so a server could otherwise end a line early and
+    # print one of its own, or recolor or rewrite what is already on the
+    # operator's screen. Each non-printing character is shown as an escape
+    # instead: \xHH below U+0100, \u{H} above. Printable text, non-ASCII
+    # included, passes through unchanged.
+    #
+    # This is for display only. The decoded value itself, which is what is
+    # reported and stored, keeps the characters the server sent.
+    #
+    # @param text [String, nil] the text to render.
+    # @return [String, nil] the text with its non-printing characters escaped,
+    #   or nil for nil.
+    def self.printable(text)
+      return nil if text.nil?
+
+      str = text.to_s
+      str = str.dup.force_encoding('UTF-8').scrub(REPLACEMENT_CHARACTER) unless str.encoding == ::Encoding::UTF_8 && str.valid_encoding?
+      str.gsub(NON_PRINTING) { |char| char.ord < 0x100 ? format('\\x%02X', char.ord) : format('\\u{%X}', char.ord) }
+    end
+
     private
 
     def read_and_return_value(io)
