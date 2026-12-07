@@ -149,10 +149,13 @@ browser and start a mailbox write after stopping was requested; it cannot be
 recalled. Direct cancellation also releases a waiting collector with an interrupted
 result. Partial mail collection remains in loot if a later item fails.
 There is no automatic receipt deadline. If the browser closes or every receipt
-acknowledgement is lost, stop the job manually and inspect the saved loot and
-mailbox before retrying.
+acknowledgement is lost, stop the job manually. Follow the recovery steps below
+for any approved send or grant before retrying.
 
-If a send is interrupted, use its recovery receipt to inspect Sent, the recipient
+If a send is interrupted, first establish that the browser-approved request has
+completed or otherwise settled. A missing Sent copy or a fixed delay cannot prove
+this. If settlement cannot be established, retain the receipt and keep the outcome
+unresolved. Once it has settled, use the receipt to inspect Sent, the recipient
 mailbox, or administrator mail logs before starting another run. The receipt
 records the canonical sender account, recipient, subject, SHA-256 of the configured
 UTF-8 plain-text body, and Zimbra send UID. It records an intended send, not proof
@@ -324,7 +327,7 @@ browser session. The relevant authorization flaw is distinct from COUNTER XSS.
 
 The following December 1, 2026 output was captured on the licensed ZCS
 `10.1.16.GA.4655.UBUNTU22_64 NETWORK` lab. It predates the randomized carrier
-identifiers and PRODID; the UID and listener path shown were supplied by the
+identifiers, PRODID, and escaped User-Agent display; the UID and listener path shown were supplied by the
 test harness. Account credentials and network addresses are redacted.
 
 The module used no SMTP or mailbox credentials. A separate victim browser
