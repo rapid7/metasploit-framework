@@ -135,6 +135,17 @@ class MetasploitModule < Msf::Auxiliary
       endpoint[:security_policy_uri] == OpcUa::Enums::NONE_POLICY_URI
   end
 
+  # What made the flagged endpoints unsecured, as the policy/mode pairs they
+  # advertise: None/None for the ordinary case, and None/Sign or
+  # None/SignAndEncrypt where only the policy matched. The vulnerability
+  # record says which it was rather than naming one condition for both.
+  #
+  # @param flagged [Array<Hash>] the endpoints counted as weak.
+  # @return [String] the distinct pairs, comma separated.
+  def matched_security(flagged)
+    flagged.map { |ep| "#{ep[:security_policy_name]}/#{ep[:security_mode_name]}" }.uniq.join(', ')
+  end
+
   # Server-supplied text as it is shown on the console. The endpoint records
   # and the note keep the raw values; only the console lines are escaped.
   def printable(text)
@@ -146,7 +157,8 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def report_endpoints(ip, endpoints)
-    weak = endpoints.count { |ep| unsecured?(ep) && anonymous?(ep) }
+    flagged = endpoints.select { |ep| unsecured?(ep) && anonymous?(ep) }
+    weak = flagged.length
 
     print_good("OPC-UA server enumerated - #{endpoints.length} endpoint(s), #{weak} unauthenticated and unencrypted")
 
@@ -196,7 +208,9 @@ class MetasploitModule < Msf::Auxiliary
       port: rport,
       proto: 'tcp',
       name: 'OPC-UA endpoint accepting anonymous identity without encryption',
-      info: "#{weak} of #{endpoints.length} advertised endpoint(s) accept the Anonymous user identity token over a channel with MessageSecurityMode None",
+      info: "#{weak} of #{endpoints.length} advertised endpoint(s) offer the Anonymous user identity token " \
+            "with no message security (policy/mode #{matched_security(flagged)}); " \
+            'read from the GetEndpoints advertisement, not verified by connecting',
       refs: references
     )
   end

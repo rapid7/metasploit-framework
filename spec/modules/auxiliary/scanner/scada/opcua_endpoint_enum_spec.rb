@@ -179,8 +179,9 @@ RSpec.describe 'scanner/scada/opcua_endpoint_enum' do
       expect(vuln[:port]).to eq 4840
       expect(vuln[:proto]).to eq 'tcp'
       expect(vuln[:name]).to eq 'OPC-UA endpoint accepting anonymous identity without encryption'
-      expect(vuln[:info]).to eq '1 of 7 advertised endpoint(s) accept the Anonymous user identity token ' \
-                                'over a channel with MessageSecurityMode None'
+      expect(vuln[:info]).to eq '1 of 7 advertised endpoint(s) offer the Anonymous user identity token ' \
+                                'with no message security (policy/mode None/None); ' \
+                                'read from the GetEndpoints advertisement, not verified by connecting'
     end
 
     # Constraint 3. report_note serializes this into the database and the
@@ -678,5 +679,52 @@ RSpec.describe 'scanner/scada/opcua_endpoint_enum console output' do
 
     expect(stored[:endpoint_url]).to eq "opc.tcp://#{hostile}"
     expect(stored[:application_uri]).to eq "urn:#{hostile}"
+  end
+end
+
+# The vulnerability record names the condition that matched. Endpoint
+# descriptions are built directly, since the captured server advertises only
+# the ordinary None/None case.
+RSpec.describe 'scanner/scada/opcua_endpoint_enum vulnerability record' do
+  include_context 'an opcua_endpoint_enum replay'
+
+  def endpoint(policy_name, mode, mode_name, token_type)
+    {
+      endpoint_url: 'opc.tcp://192.0.2.1:4840',
+      security_mode: mode,
+      security_mode_name: mode_name,
+      security_policy_uri: "http://opcfoundation.org/UA/SecurityPolicy##{policy_name}",
+      security_policy_name: policy_name,
+      user_tokens: [{ policy_id: 'p', token_type: token_type, token_type_name: 'x' }]
+    }
+  end
+
+  let(:none_sign) { endpoint('None', 2, 'Sign', 0) }
+  let(:none_none) { endpoint('None', 1, 'None', 0) }
+  let(:secured) { endpoint('Basic256Sha256', 3, 'SignAndEncrypt', 0) }
+
+  def info_for(endpoints)
+    scanner.report_endpoints('192.0.2.1', endpoints)
+    report_for(:report_vuln)&.fetch(:info)
+  end
+
+  # Before, this case was recorded as "MessageSecurityMode None", which the
+  # endpoint's mode is not.
+  it 'names the policy when only the policy matched' do
+    expect(info_for([none_sign, secured])).to include '(policy/mode None/Sign)'
+    expect(info_for([none_sign, secured])).not_to include 'MessageSecurityMode None'
+  end
+
+  it 'names each distinct pair once when several matched' do
+    expect(info_for([none_none, none_sign, none_none])).to include '(policy/mode None/None, None/Sign)'
+  end
+
+  it 'says the finding is advertised and not verified' do
+    expect(info_for([none_none])).to end_with 'read from the GetEndpoints advertisement, not verified by connecting'
+  end
+
+  # Unsecured is not enough on its own: the Anonymous token is the other half.
+  it 'records nothing for a None-policy endpoint that does not offer Anonymous' do
+    expect(info_for([endpoint('None', 2, 'Sign', 1)])).to be_nil
   end
 end
