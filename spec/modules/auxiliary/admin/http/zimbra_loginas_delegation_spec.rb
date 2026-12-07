@@ -106,4 +106,61 @@ RSpec.describe 'Zimbra loginAs delegation' do
     expect(mod.instance_variable_get(:@created_grant)).to equal(pending)
     expect(mod.instance_variable_get(:@pending_revoke)).to be_nil
   end
+
+  describe 'fresh-session grant verification' do
+    let(:context) do
+      {
+        status: :success, token: 'owner-token', version: Rex::Version.new('10.1.22'),
+        victim: 'owner@example.test', victim_uuid: '11111111-1111-4111-8111-111111111111',
+        grantee: 'grantee@example.test', grantee_uuid: '22222222-2222-4222-8222-222222222222'
+      }
+    end
+    let(:delegated) { context.merge(token: 'grantee-token') }
+    let(:absent) { { status: :success, allow: false, deny: false } }
+    let(:present) { { status: :success, allow: true, deny: false } }
+
+    before do
+      mod.datastore.merge!('ACTION' => 'GRANT', 'GRANT_API' => 'LEGACY_MAIL', 'REVOKE_AFTER' => false)
+      allow(mod).to receive(:prepare_owner_context).and_return(context)
+      allow(mod).to receive(:prepare_grantee_context).and_return(delegated)
+      allow(mod).to receive(:permission_state).with(context).and_return(absent, present)
+      allow(mod).to receive(:store_permission_recovery).with(context, 'LEGACY_MAIL', grant: true, preflight: absent).and_return('/tmp/grant-recovery.json')
+      allow(mod).to receive(:mutate_permission).with(context, 'LEGACY_MAIL', grant: true).and_return(status: :success, changed: true)
+    end
+
+    it 'reports fresh access when both account identities match' do
+      expect(mod).to receive(:delegated_search).with(delegated, limit: 1).and_return(status: :success)
+      expect(mod).to receive(:report_confirmation).with(/fresh grantee session accessed the owner mailbox/, 'LEGACY_MAIL')
+      expect(mod).not_to receive(:cleanup_created_grant)
+
+      mod.run
+      expect(mod.instance_variable_get(:@created_grant)).to be_nil
+    end
+
+    %i[victim_uuid grantee_uuid].each do |identity|
+      it "rejects a changed #{identity} and cleans up using the original grant identities" do
+        delegated[identity] = '33333333-3333-4333-8333-333333333333'
+        allow(mod).to receive(:permission_state).with(context).and_return(absent, present, present, absent)
+        expect(mod).to receive(:store_permission_recovery).with(context, 'LEGACY_MAIL', grant: false, preflight: present).and_return('/tmp/revoke-recovery.json')
+        expect(mod).to receive(:mutate_permission).with(context, 'LEGACY_MAIL', grant: false).and_return(status: :success, changed: true)
+        expect(mod).not_to receive(:delegated_search)
+        expect(mod).not_to receive(:report_confirmation)
+
+        expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /account UUIDs changed/)
+        expect(mod.instance_variable_get(:@created_grant)).to be_nil
+        expect(mod.instance_variable_get(:@pending_revoke)).to be_nil
+      end
+    end
+
+    it 'retains the authenticated grantee UUID in the prepared context' do
+      allow(mod).to receive(:prepare_grantee_context).and_call_original
+      allow(mod).to receive(:zimbra_authenticate).with('grantee@example.test', 'grantee-password').and_return(status: :success, token: 'grantee-token')
+      allow(mod).to receive(:record_authentication)
+      allow(mod).to receive(:report_soap_service)
+      allow(mod).to receive(:zimbra_get_info).with('grantee-token').and_return(status: :success, name: context[:grantee], id: context[:grantee_uuid], version: context[:version])
+      allow(mod).to receive(:zimbra_account_info).with('grantee-token', context[:victim]).and_return(status: :success, name: context[:victim], id: context[:victim_uuid])
+
+      expect(mod.send(:prepare_grantee_context)).to include(victim_uuid: context[:victim_uuid], grantee_uuid: context[:grantee_uuid])
+    end
+  end
 end

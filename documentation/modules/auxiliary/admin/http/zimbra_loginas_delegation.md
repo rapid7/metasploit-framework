@@ -80,9 +80,12 @@ ACE could belong to another actor. Automatic cleanup does not revoke that
 ambiguous entry or declare the attempt complete.
 
 Automatic cleanup belongs to the GRANT execution that created the entry. A
-subsequent check, LIST, or READ cannot authorize that cleanup. If an acknowledged
-grant is still awaiting cleanup, the instance refuses another action except an
-explicit REVOKE; use the recorded target and account identities for recovery.
+subsequent check, LIST, or READ cannot authorize that cleanup. When an acknowledged
+grant still needs cleanup, direct reuse of that execution instance refuses actions
+other than REVOKE. Normal console runs use fresh module instances, so this guard
+cannot prevent a later LIST or READ while the grant remains. Follow the receipt-based recovery procedure below
+before taking another action; if removal is intended, use a fresh instance with
+`ACTION REVOKE` and the recorded target and account identities.
 
 A lost or malformed revoke acknowledgement also leaves an indeterminate
 operation, even if an ACL read currently shows no allow entry. The original
