@@ -105,25 +105,66 @@ test deployment without provisioning a trusted listener certificate.
 
 1. Configure SMTP delivery and select `CLIENT CLASSIC` or `CLIENT MODERN` as
    above. Set `SRVSSL true`, `URIHOST`, and `SSLCert` for an HTTPS listener whose
-   certificate the victim browser trusts. Background result requests from HTTPS
-   webmail normally cannot use an HTTP receiver.
+   certificate the victim browser trusts. The module requires HTTPS unless
+   `AllowInsecureCallback` is explicitly enabled; HTTPS webmail normally blocks
+   background requests to an HTTP receiver.
 2. Set `ACTION READ_MAIL`, a fixture-specific `QUERY`, and `MAX_MESSAGES`.
    Run the module, open its message, and click **Accept Share**. Inspect the
    `.eml` loot and confirm that an attachment and the message's read state were
    preserved.
 3. Set `ACTION SEND_MAIL`, `RECIPIENT`, `MESSAGE_SUBJECT`, and `MESSAGE_BODY`.
-   Run and trigger the new invitation. Inspect the JSON receipt and independently
-   confirm delivery from the victim's account.
+   Run and trigger the new invitation. The module saves a recovery receipt before
+   permitting the send. Inspect the completion receipt and independently confirm
+   delivery from the victim's account.
 4. Set `ACTION GRANT_LOGINAS` and `GRANTEE` to an existing test account. Run and
-   trigger the invitation. Use `auxiliary/admin/http/zimbra_loginas_delegation`
+   trigger the invitation. Before a new grant is attempted, the module saves a
+   recovery receipt containing the resolved account IDs. Use
+   `auxiliary/admin/http/zimbra_loginas_delegation`
    with the grantee's credentials and `ACTION LIST` or `READ` to verify fresh
    delegated access. Use its `REVOKE` action with owner credentials afterward.
 
-The receiver permits one execution per run. Reopening a stored invitation does
-not repeat a send or grant using the same stage. The stage also verifies that
-the signed-in account is the configured `MAILTO`; a forwarded copy opened by a
-different account is refused. Partial mail collection remains in loot if a
-later item fails. A successful `loginAs` grant intentionally persists.
+The result receiver authorizes one browser execution per run. The stage first
+confirms that the signed-in account is the configured `MAILTO` mailbox, including
+when `MAILTO` is an alias. A forwarded copy opened by another account is refused
+without consuming the run. After the intended account claims it, another tab
+cannot repeat the operation. The stage never retries Zimbra writes.
+
+The receiver acknowledges an identical retried result without storing it twice
+and remains available for two seconds after a terminal result is saved. A retry
+that arrives after shutdown may still fail. The browser preserves a completed
+mailbox operation separately from an unconfirmed collector receipt. Partial
+mail collection remains in loot if a later item fails.
+
+If a send is interrupted, use its recovery receipt to inspect Sent, the recipient
+mailbox, or administrator mail logs before starting another run. The receipt
+records the canonical sender account, recipient, subject, SHA-256 of the configured
+UTF-8 plain-text body, and Zimbra send UID. It records an intended send, not proof
+of acceptance or delivery. Zimbra's recent-send UID cache is not a durable
+exactly-once guarantee, and a successful send may have no retained Sent copy.
+
+If a new grant's final response is lost or the browser closes, wait for the
+request to settle, inspect the owner's `loginAs` permissions, and use the saved
+recovery receipt to identify the owner and grantee. Remove the permission only
+when that is the intended final state. Zimbra supplies no per-grant ownership
+identifier, so the module does not automatically revoke an uncertain grant.
+
+The companion delegation module is proposed in [PR 22223][loginas-pr]. If it is
+not installed, a Zimbra administrator can inspect and remove the same allow
+entry using the UUIDs in the recovery receipt. First confirm that both UUIDs
+still identify the intended accounts. Run the revoke only when the desired
+final state is that the grantee has no `loginAs` access:
+
+```bash
+sudo -iu zimbra zmprov ga '<owner-uuid>' zimbraId zimbraMailDeliveryAddress zimbraACE
+sudo -iu zimbra zmprov ga '<grantee-uuid>' zimbraId zimbraMailDeliveryAddress
+sudo -iu zimbra zmprov rvr account '<owner-uuid>' usr '<grantee-uuid>' loginAs
+sudo -iu zimbra zmprov ckr account '<owner-uuid>' '<grantee-uuid>' loginAs
+```
+
+The final rights check should deny access. Compare the owner's complete ACL
+with its intended state and confirm denial from a fresh grantee session.
+
+[loginas-pr]: https://github.com/rapid7/metasploit-framework/pull/22223
 
 If SMTP delivery is interrupted, the module identifies the Message-ID whose
 delivery is uncertain. Inspect the recipient mailbox before retrying. Remove
@@ -210,9 +251,17 @@ its canonical address and account ID before inspecting or changing permissions.
 preserves a matching allow entry and refuses to replace an explicit denial.
 The action verifies the permission through `GetPermissionRequest`; fresh
 grantee-session access is a separate check. A successful grant persists until
-the mailbox owner or an administrator revokes it. If a newly attempted grant
-fails verification, the browser tries to revoke that exact allow entry and
-reports when cleanup cannot be confirmed.
+the mailbox owner or an administrator revokes it. The completion receipt records
+both the preflight state and whether `GrantPermissionResponse` acknowledged a
+changed entry. The earlier `zimbra.xss.recovery` loot file survives an interrupted
+operation and contains no credentials or authentication tokens.
+
+### AllowInsecureCallback
+
+Defaults to false. Set it true only when plaintext HTTP is acceptable for the
+selected mailbox operation. This sends collected messages, result details, and
+the receiver's capability over HTTP. It does not override the browser's mixed
+content restrictions.
 
 ### SRVHOST, SRVPORT, SRVSSL, URIHOST, URIPORT, and URIPATH
 
@@ -242,9 +291,10 @@ JSON completion receipt. This action does not modify the mailbox.
 ### SEND_MAIL
 
 Uses `SendMsgRequest` and records the recipient and any saved-copy message ID
-as JSON loot. A successful response without an item ID means no Sent copy was
-retained. The SOAP response confirms server acceptance; recipient delivery
-should be verified separately.
+as JSON loot. A recovery receipt is saved before the request, and the completion
+receipt identifies the same send UID. A successful response without an item ID
+means no Sent copy was retained. The SOAP response confirms server acceptance;
+recipient delivery should be verified separately.
 
 ### GRANT_LOGINAS
 
@@ -310,36 +360,47 @@ mountpoints matched their starting state.
 
 ### ZCS 10.1.16 Network Edition on Ubuntu 22.04 x64 - Bundled mailbox actions
 
-The December 3 current-source matrix exercised all five actions in each client.
-Modern used its ordinary login form, which initializes the web client's CSRF
-token. Both clients recovered byte-identical raw MIME with a binary attachment
-without changing the fixture's read state, delivered a Unicode message from
-the victim, and established a grant usable by a fresh grantee session. A second
-grant operation preserved the existing allow entry. Size-limit, wrong-mailbox,
-and self-grant cases were rejected. The fixture then revoked its grant, verified
-fresh delegated access was denied, removed its exact messages, and restored
-permissions, filters, display preferences, and mountpoints.
+The December 7 source matrix exercised ten cases in each client. Modern used
+its ordinary login form to initialize the CSRF token. Both clients recovered
+byte-identical raw MIME and a binary attachment without changing the fixture's
+unread state. A forwarded copy opened by the wrong account left the receiver
+unclaimed; the intended recipient then completed the same run.
+
+SEND_MAIL delivered once when its first terminal HTTP acknowledgement was
+lost, and its identical receipt retry succeeded. A separate send completed
+without retaining a Sent copy. Both clients saved the pre-send and pre-grant
+recovery records, established fresh delegated access, preserved an existing
+allow entry, and rejected self-grants and oversized collection. The fixture
+used the recorded UUIDs for administrator revocation, verified denial from a
+fresh grantee session, removed its exact messages, and restored permissions,
+filters, display preferences, and mountpoints.
 
 The following output is sanitized from those actual module runs.
 
 #### Classic mailbox actions
 
 ```text
-[+] <target-host>:25 - Message 528 saved to <loot-file.eml>
 [+] <target-host>:25 - READ_MAIL completed: {"mailbox":"<victim>","messages":1}
-[+] <target-host>:25 - SEND_MAIL completed: {"mailbox":"<victim>","id":"533","saved":true,"recipient":"<grantee>"}
-[+] <target-host>:25 - GRANT_LOGINAS completed: {"mailbox":"<victim>","grantee":"<grantee>","granteeId":"<grantee-id>","preexisting":false,"right":"loginAs"}
-[+] <target-host>:25 - GRANT_LOGINAS completed: {"mailbox":"<victim>","grantee":"<grantee>","granteeId":"<grantee-id>","preexisting":true,"right":"loginAs"}
+[*] <target-host>:25 - Send recovery receipt saved to <loot-file>
+[+] <target-host>:25 - SEND_MAIL completed: {"mailbox":"<victim>","mailboxId":"<account-uuid>","recipient":"<attacker>","sendUid":"<send-uid>","id":"495","saved":true}
+[*] <target-host>:25 - Send recovery receipt saved to <loot-file>
+[+] <target-host>:25 - SEND_MAIL completed: {"mailbox":"<victim>","mailboxId":"<account-uuid>","recipient":"<attacker>","sendUid":"<send-uid>","id":null,"saved":false}
+[*] <target-host>:25 - Grant recovery receipt saved to <loot-file>
+[+] <target-host>:25 - GRANT_LOGINAS completed: {"mailbox":"<victim>","mailboxId":"<account-uuid>","grantee":"<attacker>","granteeId":"<account-uuid>","preexisting":false,"right":"loginAs","changed":true}
+[+] <target-host>:25 - GRANT_LOGINAS completed: {"mailbox":"<victim>","mailboxId":"<account-uuid>","grantee":"<attacker>","granteeId":"<account-uuid>","preexisting":true,"right":"loginAs","changed":false}
 ```
 
 #### Modern mailbox actions
 
 ```text
-[+] <target-host>:25 - Message 543 saved to <loot-file.eml>
 [+] <target-host>:25 - READ_MAIL completed: {"mailbox":"<victim>","messages":1}
-[+] <target-host>:25 - SEND_MAIL completed: {"mailbox":"<victim>","id":"548","saved":true,"recipient":"<grantee>"}
-[+] <target-host>:25 - GRANT_LOGINAS completed: {"mailbox":"<victim>","grantee":"<grantee>","granteeId":"<grantee-id>","preexisting":false,"right":"loginAs"}
-[+] <target-host>:25 - GRANT_LOGINAS completed: {"mailbox":"<victim>","grantee":"<grantee>","granteeId":"<grantee-id>","preexisting":true,"right":"loginAs"}
+[*] <target-host>:25 - Send recovery receipt saved to <loot-file>
+[+] <target-host>:25 - SEND_MAIL completed: {"mailbox":"<victim>","mailboxId":"<account-uuid>","recipient":"<attacker>","sendUid":"<send-uid>","id":"507","saved":true}
+[*] <target-host>:25 - Send recovery receipt saved to <loot-file>
+[+] <target-host>:25 - SEND_MAIL completed: {"mailbox":"<victim>","mailboxId":"<account-uuid>","recipient":"<attacker>","sendUid":"<send-uid>","id":null,"saved":false}
+[*] <target-host>:25 - Grant recovery receipt saved to <loot-file>
+[+] <target-host>:25 - GRANT_LOGINAS completed: {"mailbox":"<victim>","mailboxId":"<account-uuid>","grantee":"<attacker>","granteeId":"<account-uuid>","preexisting":false,"right":"loginAs","changed":true}
+[+] <target-host>:25 - GRANT_LOGINAS completed: {"mailbox":"<victim>","mailboxId":"<account-uuid>","grantee":"<attacker>","granteeId":"<account-uuid>","preexisting":true,"right":"loginAs","changed":false}
 ```
 
 ## Side Effects
