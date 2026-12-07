@@ -108,7 +108,10 @@ test deployment without provisioning a trusted listener certificate.
    certificate the victim browser trusts. The module requires HTTPS unless
    `AllowInsecureCallback` is explicitly enabled; HTTPS webmail normally blocks
    background requests to an HTTP receiver.
-2. Set `ACTION READ_MAIL`, a fixture-specific `QUERY`, and `MAX_MESSAGES`.
+2. Deliver a uniquely titled test message with a small binary attachment to the
+   victim mailbox and leave it unread. Retain the original message and attachment
+   for comparison. Set `ACTION READ_MAIL`, a `QUERY` matching that title, and
+   `MAX_MESSAGES`.
    Run the module, open its message, and click **Accept Share**. Inspect the
    `.eml` loot and confirm that an attachment and the message's read state were
    preserved.
@@ -121,7 +124,8 @@ test deployment without provisioning a trusted listener certificate.
    recovery receipt containing the resolved account IDs. Use
    `auxiliary/admin/http/zimbra_loginas_delegation`
    with the grantee's credentials and `ACTION LIST` or `READ` to verify fresh
-   delegated access. Use its `REVOKE` action with owner credentials afterward.
+   delegated access. Start a new module instance so it obtains a new grantee
+   authentication token; confirm it can retrieve the fixture message. Use its `REVOKE` action with owner credentials afterward.
 
 The result receiver authorizes one browser execution per run. The stage first
 confirms that the signed-in account is the configured `MAILTO` mailbox, including
@@ -132,7 +136,11 @@ cannot repeat the operation. The stage never retries Zimbra writes.
 The receiver acknowledges an identical retried result without storing it twice
 and remains available for two seconds after a terminal result is saved. A retry
 that arrives after shutdown may still fail. The browser preserves a completed
-mailbox operation separately from an unconfirmed collector receipt. Partial
+mailbox operation separately from an unconfirmed collector receipt. If the
+receiver rejects a terminal result after approving a write, the job ends with an
+uncertain outcome and directs the operator to the recovery receipt. Stopping
+the job cancels pending intent acknowledgements; an acknowledgement already sent
+to a browser cannot be recalled. Partial
 mail collection remains in loot if a later item fails.
 
 If a send is interrupted, use its recovery receipt to inspect Sent, the recipient

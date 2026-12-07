@@ -1,0 +1,82 @@
+require 'spec_helper'
+require 'rex/proto/http/packet'
+require 'rex/proto/http/packet/header'
+require 'rex/proto/http/request'
+require 'rex/proto/http/response'
+require 'rex/proto/http/handler'
+require 'rex/proto/http/handler/proc'
+require 'rex/proto/http/server'
+
+RSpec.describe 'HTTP request body limits' do
+  let(:request) { Rex::Proto::Http::Request.new }
+  let(:partial) { Rex::Proto::Http::Packet::ParseCode::Partial }
+  let(:completed) { Rex::Proto::Http::Packet::ParseCode::Completed }
+  let(:error) { Rex::Proto::Http::Packet::ParseCode::Error }
+
+  it 'rejects an oversized Content-Length before retaining body bytes' do
+    expect(request.parse("POST /limited HTTP/1.1\r\nContent-Length: 1000000\r\n\r\n", max_body_size: 4)).to eq(error)
+    expect(request.error).to be_a(Rex::Proto::Http::Packet::BodyTooLarge)
+    expect(request.body).to be_empty
+  end
+
+  it 'accepts the exact byte boundary across reads' do
+    expect(request.parse("POST / HTTP/1.1\r\nContent-Length: 4\r\n\r\nab", max_body_size: 4)).to eq(partial)
+    expect(request.parse('cd')).to eq(completed)
+    expect(request.body).to eq('abcd')
+  end
+
+  it 'rejects a chunk before accumulating beyond the decoded limit' do
+    expect(request.parse("POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab\r\n", max_body_size: 4)).to eq(partial)
+    expect(request.parse("3\r\ncde\r\n0\r\n\r\n")).to eq(error)
+    expect(request.body).to eq('ab')
+  end
+
+  it 'bounds incomplete chunk framing' do
+    request.parse("POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n", max_body_size: 4)
+    expect(request.parse('f' * 65_541)).to eq(error)
+    expect(request.bufq.bytesize).to be <= 65_540
+    expect(request.body).to be_empty
+  end
+
+  it 'resets the limit between keep-alive requests' do
+    request.parse("POST / HTTP/1.1\r\nContent-Length: 0\r\n\r\n", max_body_size: 0)
+    request.reset
+    expect(request.parse("POST / HTTP/1.1\r\nContent-Length: 5\r\n\r\nabcde")).to eq(completed)
+  end
+
+  it 'resolves the policy after parsing the request target' do
+    policy = proc { |packet| packet.resource == '/limited' ? 2 : nil }
+    expect(request.parse("POST /limited HTTP/1.1\r\nContent-Length: 3\r\n\r\n", max_body_size: policy)).to eq(error)
+  end
+
+  it 'applies the mounted limit through the server parser without dispatching' do
+    server = Rex::Proto::Http::Server.new(0, '127.0.0.1', false, nil)
+    client = double('client', request: request)
+    server.add_resource('/limited', 'Proc' => proc { raise 'Oversized request dispatched' }, 'MaxRequestBodySize' => 4)
+    expect(client).to receive(:read).with(65_535).and_return("POST /limited HTTP/1.1\r\nContent-Length: 1000000\r\n\r\n")
+    expect(client).to receive(:send_response) { |response| expect(response.code).to eq(413) }
+    expect(server).to receive(:close_client).with(client)
+    server.send(:on_client_data, client)
+    expect(request.body).to be_empty
+  end
+
+  it 'leaves unrelated routes unlimited and honors the longest mounted match' do
+    server = Rex::Proto::Http::Server.new
+    server.add_resource('/', 'Proc' => proc {}, 'MaxRequestBodySize' => 1)
+    server.add_resource('/limited', 'Proc' => proc {}, 'MaxRequestBodySize' => 4)
+    server.add_resource('/unlimited', 'Proc' => proc {})
+    expect(server.send(:request_body_limit, nil, Rex::Proto::Http::Request.new('POST', '/limited/subpath'))).to eq(4)
+    expect(server.send(:request_body_limit, nil, Rex::Proto::Http::Request.new('POST', '/unlimited'))).to be_nil
+  end
+
+  it 'does not buffer bodies for an unmatched route on a bounded listener' do
+    server = Rex::Proto::Http::Server.new
+    server.add_resource('/limited', 'Proc' => proc {}, 'MaxRequestBodySize' => 4)
+    expect(server.send(:request_body_limit, nil, Rex::Proto::Http::Request.new('POST', '/unknown'))).to eq(0)
+  end
+
+  it 'does not buffer a body before the first handler is mounted' do
+    server = Rex::Proto::Http::Server.new
+    expect(server.send(:request_body_limit, nil, Rex::Proto::Http::Request.new('POST', '/starting'))).to eq(0)
+  end
+end
