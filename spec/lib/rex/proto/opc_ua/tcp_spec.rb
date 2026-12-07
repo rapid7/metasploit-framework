@@ -696,3 +696,166 @@ RSpec.describe 'Rex::Proto::OpcUa::Tcp::MessageStream bounds' do
     end
   end
 end
+
+# A clock the deadline examples move by hand. MessageStream reads the time
+# through its private #now, which those examples point here, so the reads below
+# take exactly as long as they say and the examples do not depend on how
+# promptly the host wakes a sleeping thread.
+class OpcUaSpecClock
+  # @return [Integer] the current time, in seconds.
+  attr_reader :time
+
+  def initialize
+    @time = 1000
+  end
+
+  # @param seconds [Integer] how far to move the clock forward.
+  def advance(seconds)
+    @time += seconds
+  end
+end
+
+# A socket that answers every read after a fixed delay on an OpcUaSpecClock,
+# and records the timeout each read was given. Each read on its own finishes
+# well inside the stream's timeout; what it tests is whether the stream lets
+# those reads add up. Like a Rex socket, it gives up and returns nil when the
+# timeout it is handed is shorter than the wait.
+class OpcUaSpecSlowSocket
+  # @return [Array<Integer>] the timeout passed to each get_once, in order.
+  attr_reader :timeouts
+
+  # @param data [String] the bytes to hand out.
+  # @param clock [OpcUaSpecClock] the clock each read advances.
+  # @param delay [Integer] seconds each read takes to answer.
+  # @param segment [Integer, nil] the most bytes to return from a single read.
+  def initialize(data, clock:, delay:, segment: nil)
+    @data = data.dup.b
+    @clock = clock
+    @delay = delay
+    @segment = segment
+    @timeouts = []
+  end
+
+  def get_once(length, timeout)
+    @timeouts << timeout
+    return nil if @data.empty?
+
+    if @delay > timeout
+      @clock.advance(timeout)
+      return nil
+    end
+
+    @clock.advance(@delay)
+    @data.slice!(0, @segment ? [length, @segment].min : length)
+  end
+end
+
+RSpec.describe 'Rex::Proto::OpcUa::Tcp::MessageStream deadline' do
+  def frame(message_type, chunk_type, body)
+    (message_type + chunk_type).b + [Rex::Proto::OpcUa::Tcp::HEADER_LEN + body.bytesize].pack('V') + body
+  end
+
+  def msg_chunk(chunk_type, payload)
+    frame('MSG', chunk_type, [1, 2, 3, 4].pack('V4') + payload)
+  end
+
+  # Each read takes 3 seconds against a 10 second budget, so no single read
+  # comes close to the timeout. A chunk takes two reads, header then body, so
+  # three chunks take six reads and 18 seconds - past the budget for the
+  # response as a whole while never past it for any one read. Under a per-read
+  # or per-message deadline all of it would be accepted. The seconds are on
+  # OpcUaSpecClock, so none of them is waited out.
+  let(:delay) { 3 }
+  let(:timeout) { 10 }
+  let(:clock) { OpcUaSpecClock.new }
+  let(:three_chunks) { msg_chunk('C', 'one-') + msg_chunk('C', 'two-') + msg_chunk('F', 'three') }
+
+  def stream_over(data, segment: nil)
+    socket = OpcUaSpecSlowSocket.new(data, clock: clock, delay: delay, segment: segment)
+    stream = Rex::Proto::OpcUa::Tcp::MessageStream.new(socket, timeout: timeout)
+    allow(stream).to receive(:now) { clock.time }
+    [stream, socket]
+  end
+
+  describe '#recv_service_response' do
+    it 'gives up on a response whose chunks each arrive in time but together do not' do
+      stream, = stream_over(three_chunks)
+
+      expect { stream.recv_service_response }.to raise_error(Rex::Proto::OpcUa::Error::TimeoutError)
+    end
+
+    # The same reads, each one well inside the timeout, so the only thing that
+    # could have failed the example above is their sum.
+    it 'accepts each of those chunks when it is the whole response' do
+      stream, = stream_over(msg_chunk('F', 'three'))
+
+      expect(stream.recv_service_response).to eq 'three'
+    end
+
+    # Reads start at 0, 3, 6 and 9 seconds. The fourth is offered the one second
+    # left, which is shorter than a read takes, and the fifth is never made.
+    it 'reads no further once the budget is spent' do
+      stream, socket = stream_over(three_chunks)
+
+      expect { stream.recv_service_response }.to raise_error(Rex::Proto::OpcUa::Error::TimeoutError)
+      expect(socket.timeouts.length).to eq 4
+    end
+
+    # What each read is offered is what is left of the one budget, so it
+    # shrinks from read to read, across the chunk boundary after the second
+    # read, rather than starting over at every chunk.
+    it 'offers each read only what is left of the budget' do
+      stream, socket = stream_over(three_chunks)
+
+      expect { stream.recv_service_response }.to raise_error(Rex::Proto::OpcUa::Error::TimeoutError)
+      expect(socket.timeouts).to eq [10, 7, 4, 1]
+    end
+  end
+
+  describe '#recv_message' do
+    # Header and body share a deadline. In eight byte segments the header takes
+    # one read and the 24 byte body three: 3 seconds and 9, each inside the
+    # budget on its own and past it together.
+    it 'gives up on a message whose header and body each arrive in time but together do not' do
+      stream, socket = stream_over(msg_chunk('F', 'x' * 8), segment: 8)
+
+      expect { stream.recv_message }.to raise_error(Rex::Proto::OpcUa::Error::TimeoutError)
+      expect(socket.timeouts).to eq [10, 7, 4, 1]
+    end
+
+    it 'starts the body on what the header left rather than a fresh budget' do
+      stream, socket = stream_over(msg_chunk('F', 'x'))
+
+      stream.recv_message
+
+      expect(socket.timeouts).to eq [timeout, timeout - delay]
+    end
+
+    it 'takes a deadline from the caller in place of its own' do
+      stream, socket = stream_over(msg_chunk('F', 'x'))
+
+      stream.recv_message(deadline: clock.time + 50)
+
+      expect(socket.timeouts).to eq [50, 50 - delay]
+    end
+  end
+
+  describe '#read_exact' do
+    it 'raises at once when handed a deadline that has already passed' do
+      stream, socket = stream_over('abcd')
+
+      expect { stream.read_exact(4, deadline: clock.time - 1) }
+        .to raise_error(Rex::Proto::OpcUa::Error::TimeoutError, /with 0 read/)
+      expect(socket.timeouts).to be_empty
+    end
+  end
+
+  # The examples above replace #now, so this pins what they replace: a clock
+  # that a wall-clock step cannot move.
+  it 'measures time on the monotonic clock' do
+    stream = Rex::Proto::OpcUa::Tcp::MessageStream.new(OpcUaSpecSlowSocket.new('', clock: clock, delay: 0), timeout: 1)
+    expect(::Process).to receive(:clock_gettime).with(::Process::CLOCK_MONOTONIC).and_return(42.0)
+
+    expect(stream.send(:now)).to eq 42.0
+  end
+end

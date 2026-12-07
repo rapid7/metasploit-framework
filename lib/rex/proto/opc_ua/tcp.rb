@@ -203,11 +203,16 @@ module Rex::Proto::OpcUa::Tcp
   # Building the body of a request belongs to the layer above; what belongs here
   # is the header that wraps it, so that a caller cannot get MessageSize wrong.
   class MessageStream
-    # Seconds allowed per read when the caller gives no timeout of its own.
+    # Seconds allowed for one response when the caller gives no timeout of its
+    # own.
     DEFAULT_TIMEOUT = 5
 
-    # @return [Integer, Float] seconds allowed for satisfying one read. The
-    #   header and the body of a message are each read under a fresh deadline.
+    # @return [Integer, Float] seconds allowed for one response: a single
+    #   message, or a whole service response however many chunks it spans. The
+    #   budget is set once when the response is first awaited and every read
+    #   that goes towards it spends from the same deadline, so a peer cannot
+    #   hold a read open longer by dribbling bytes, by splitting a message
+    #   across many segments, or by splitting a response across many chunks.
     attr_reader :timeout
 
     # @return [Integer] the largest single chunk currently accepted. This is
@@ -216,7 +221,7 @@ module Rex::Proto::OpcUa::Tcp
     attr_reader :max_chunk_size
 
     # @param sock [#get_once, #put] the socket to work over.
-    # @param timeout [Integer, Float] seconds allowed per read.
+    # @param timeout [Integer, Float] seconds allowed for one response.
     # @return [MessageStream]
     def initialize(sock, timeout: DEFAULT_TIMEOUT)
       @sock = sock
@@ -289,16 +294,19 @@ module Rex::Proto::OpcUa::Tcp
     #
     # @param len [Integer] the number of bytes to read. Zero or fewer reads
     #   nothing.
+    # @param deadline [Float, nil] the monotonic time by which the bytes must
+    #   have arrived, shared with whatever other reads belong to the same
+    #   response. Without one, the read gets #timeout to itself.
     # @return [String] exactly len bytes, binary encoded.
     # @raise [Rex::Proto::OpcUa::Error::TimeoutError] if the bytes did not
     #   arrive in time.
-    def read_exact(len)
+    def read_exact(len, deadline: nil)
       return ''.b unless len.positive?
 
       buf = ''.b
-      deadline = ::Process.clock_gettime(::Process::CLOCK_MONOTONIC) + timeout
+      deadline ||= deadline_from_now
       while buf.bytesize < len
-        left = deadline - ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
+        left = deadline - now
         unless left.positive?
           raise Error::TimeoutError, "read of #{len} bytes timed out after #{timeout}s with #{buf.bytesize} read"
         end
@@ -318,15 +326,21 @@ module Rex::Proto::OpcUa::Tcp
       buf
     end
 
-    # Read one framed message.
+    # Read one framed message. The header and the body are read under one
+    # deadline, so the time allowed for a message does not double because it
+    # arrives in two parts.
     #
+    # @param deadline [Float, nil] the monotonic time by which the whole
+    #   message must have arrived. Without one, the message gets #timeout to
+    #   itself.
     # @return [Message] the message type, chunk type and body.
     # @raise [Rex::Proto::OpcUa::Error::TimeoutError] if the message did not
     #   arrive in time.
     # @raise [Rex::Proto::OpcUa::Error::FramingError] if the declared size is
     #   unusable.
-    def recv_message
-      header = MessageHeader.read(read_exact(HEADER_LEN))
+    def recv_message(deadline: nil)
+      deadline ||= deadline_from_now
+      header = MessageHeader.read(read_exact(HEADER_LEN, deadline: deadline))
       size = header.message_size.snapshot
       if size < HEADER_LEN || size > max_chunk_size
         raise Error::FramingError, "message size #{size} outside #{HEADER_LEN}..#{max_chunk_size}"
@@ -335,7 +349,7 @@ module Rex::Proto::OpcUa::Tcp
       Message.new(
         header.message_type.snapshot,
         header.chunk_type.snapshot,
-        read_exact(size - HEADER_LEN)
+        read_exact(size - HEADER_LEN, deadline: deadline)
       )
     end
 
@@ -345,6 +359,11 @@ module Rex::Proto::OpcUa::Tcp
     # stripped before concatenation. The returned buffer therefore starts at the
     # response TypeId, not at the SecureChannelId.
     #
+    # The whole response is read under the one deadline. Bounding each chunk
+    # separately would let a peer that delays every read until just short of
+    # the timeout hold a scanner thread for MAX_CHUNKS times two reads' worth of
+    # it - at the defaults, over ten minutes for a single host.
+    #
     # @return [String] the reassembled service payload, binary encoded.
     # @raise [Rex::Proto::OpcUa::Error::ServerError] if the server answered with
     #   ERR.
@@ -352,13 +371,14 @@ module Rex::Proto::OpcUa::Tcp
     #   response.
     # @raise [Rex::Proto::OpcUa::Error::FramingError] if the framing is unusable
     #   or the response ran past the chunk ceiling.
-    # @raise [Rex::Proto::OpcUa::Error::TimeoutError] if a chunk did not arrive
-    #   in time.
+    # @raise [Rex::Proto::OpcUa::Error::TimeoutError] if the response was not
+    #   complete in time.
     def recv_service_response
       payload = ''.b
+      deadline = deadline_from_now
 
       MAX_CHUNKS.times do
-        msg = recv_message
+        msg = recv_message(deadline: deadline)
         raise server_error(msg.body) if msg.error?
 
         unless msg.message_type == MessageType::MESSAGE
@@ -389,6 +409,16 @@ module Rex::Proto::OpcUa::Tcp
     end
 
     private
+
+    # @return [Float] the current monotonic time, in seconds.
+    def now
+      ::Process.clock_gettime(::Process::CLOCK_MONOTONIC)
+    end
+
+    # @return [Float] the deadline for a response first awaited now.
+    def deadline_from_now
+      now + timeout
+    end
 
     # Build the exception for an ERR message.
     #
