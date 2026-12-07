@@ -181,8 +181,11 @@ class MetasploitModule < Msf::Auxiliary
     print_status("  ApplicationUri: #{printable(fingerprint)}") if fingerprint
     print_status("  ProductUri: #{printable(product)}") if product
 
+    # The service and vulnerability info strings are one-line summaries that
+    # the services and vulns views print as they are, so server text in them
+    # is escaped like the console lines. The raw values are in the note.
     info = "OPC-UA server, #{endpoints.length} endpoint(s)"
-    info << ", ApplicationUri #{fingerprint}" if fingerprint
+    info << ", ApplicationUri #{printable(fingerprint)}" if fingerprint
 
     report_service(
       host: ip,
@@ -209,7 +212,7 @@ class MetasploitModule < Msf::Auxiliary
       proto: 'tcp',
       name: 'OPC-UA endpoint accepting anonymous identity without encryption',
       info: "#{weak} of #{endpoints.length} advertised endpoint(s) offer the Anonymous user identity token " \
-            "with no message security (policy/mode #{matched_security(flagged)}); " \
+            "with no message security (policy/mode #{printable(matched_security(flagged))}); " \
             'read from the GetEndpoints advertisement, not verified by connecting',
       refs: references
     )

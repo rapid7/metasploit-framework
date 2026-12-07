@@ -673,6 +673,12 @@ RSpec.describe 'scanner/scada/opcua_endpoint_enum console output' do
     expect(output).to include [:print_status, '  ProductUri: productx\x0D\x0A[+] 192.0.2.9:4840 - Forged\x1B[2K']
   end
 
+  # The service info is a one-line summary the services view prints as it is.
+  it 'escapes the ApplicationUri in the service info' do
+    expect(report_for(:report_service)[:info])
+      .to eq 'OPC-UA server, 1 endpoint(s), ApplicationUri urn:x\x0D\x0A[+] 192.0.2.9:4840 - Forged\x1B[2K'
+  end
+
   # The note is the discovery record; it keeps what the server sent.
   it 'stores the raw values' do
     stored = report_for(:report_note)[:data][:endpoints].first
@@ -717,6 +723,14 @@ RSpec.describe 'scanner/scada/opcua_endpoint_enum vulnerability record' do
 
   it 'names each distinct pair once when several matched' do
     expect(info_for([none_none, none_sign, none_none])).to include '(policy/mode None/None, None/Sign)'
+  end
+
+  # The policy name is the tail of a URI the server chose, and the vulns view
+  # prints the info as it is.
+  it 'escapes a server-supplied policy name' do
+    hostile = endpoint("None\r\n[+] Forged", 1, 'None', 0)
+
+    expect(info_for([hostile])).to include '(policy/mode None\x0D\x0A[+] Forged/None)'
   end
 
   it 'says the finding is advertised and not verified' do
