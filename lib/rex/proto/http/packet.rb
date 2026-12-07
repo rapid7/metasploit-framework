@@ -14,6 +14,9 @@ DefaultProtocol = '1.1'
 ###
 class Packet
 
+  # Raised when an opt-in parser limit rejects a body before accumulation.
+  class BodyTooLarge < RuntimeError; end
+
   #
   # Parser processing codes
   #
@@ -91,16 +94,27 @@ class Packet
   # @param [String] buf The buffer to parse; possibly not a complete request/response
   # @param [Hash] opts Parsing options
   # @option [Boolean] orig_method The HTTP method used in an associated request, if applicable
+  # @option [Integer, Proc] max_body_size Maximum body bytes, or a callable that
+  #   receives the parsed packet headers and returns a limit (nil disables it).
   def parse(buf, opts={})
-
-    # HTTP framing counts bytes, regardless of the caller's string encoding.
-    self.bufq += buf.to_s.b
-
     begin
+      # Bound incomplete chunk framing as well as the decoded body. The HTTP
+      # server reads at most 65535 bytes at a time.
+      data = buf.to_s.b
+      if @body_size_limit && @body_bytes.bytesize + bufq.bytesize + data.bytesize > @body_size_limit + 65_536
+        raise BodyTooLarge, 'HTTP body exceeds its configured limit'
+      end
+
+      self.bufq += data
 
       # Process the header
       if(self.state == ParseState::ProcessingHeader)
         parse_header(opts)
+        if state == ParseState::ProcessingBody
+          limit = opts[:max_body_size]
+          @body_size_limit = limit.respond_to?(:call) ? limit.call(self) : limit
+          check_body_size(body_bytes_left) unless transfer_chunked
+        end
       end
 
       # Continue on to the body if the header was processed
@@ -128,6 +142,7 @@ class Packet
   # Reset the parsing state and buffers.
   #
   def reset
+    @body_size_limit = nil
     self.state = ParseState::ProcessingHeader
     self.transfer_chunked = false
     self.inside_chunk     = false
@@ -140,6 +155,7 @@ class Packet
   # Reset the parsing state but leave the buffers.
   #
   def reset_except_queue
+    @body_size_limit = nil
     self.state = ParseState::ProcessingHeader
     self.transfer_chunked = false
     self.inside_chunk     = false
@@ -282,6 +298,12 @@ class Packet
 
 protected
 
+  def check_body_size(size)
+    if @body_size_limit && size > @body_size_limit
+      raise BodyTooLarge, 'HTTP body exceeds its configured limit'
+    end
+  end
+
   attr_writer   :incomplete
   attr_accessor :body_bytes_left
   attr_accessor :inside_chunk
@@ -410,6 +432,7 @@ protected
       end
 
       self.body_bytes_left = clen.to_i(16)
+      check_body_size(@body_bytes.bytesize + body_bytes_left)
 
       if (self.body_bytes_left == 0)
         self.bufq.sub!(/^\r?\n/s,'')
@@ -424,11 +447,13 @@ protected
     # If there are bytes remaining, slice as many as we can and append them
     # to our body state.
     if (self.body_bytes_left > 0)
+      check_body_size(@body_bytes.bytesize + [bufq.bytesize, body_bytes_left].min)
       part = self.bufq.slice!(0, self.body_bytes_left)
       @body_bytes += part
       self.body_bytes_left -= part.length
     # Otherwise, just read it all.
     else
+      check_body_size(@body_bytes.bytesize + bufq.bytesize)
       @body_bytes += self.bufq
       self.bufq  = ''
     end

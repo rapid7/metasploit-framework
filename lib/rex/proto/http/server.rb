@@ -157,6 +157,7 @@ class Server
   # Proc      (proc) - The procedure to call when a request comes in for this resource.
   # LongCall  (bool) - Hints to the server that this resource may have long
   #                    request processing times.
+  # MaxRequestBodySize (integer) - Optional maximum decoded request-body bytes.
   #
   def add_resource(name, opts)
     if (resources[name])
@@ -164,9 +165,15 @@ class Server
         "The supplied resource '#{name}' is already added.", caller
     end
 
+    limit = opts['MaxRequestBodySize']
+    if limit && (!limit.is_a?(Integer) || limit.negative?)
+      raise ArgumentError, 'MaxRequestBodySize must be a nonnegative integer'
+    end
+
     # If a procedure was passed, mount the resource with it.
     if opts['Proc']
       mount(name, Handler::Proc, false, opts['Proc'], opts['VirtualDirectory'])
+      resources[name][3] = limit
     else
       raise ArgumentError, "You must specify a procedure."
     end
@@ -247,7 +254,7 @@ protected
       raise ::EOFError if not data
       raise ::EOFError if data.empty?
 
-      case cli.request.parse(data)
+      case cli.request.parse(data, max_body_size: proc { |request| request_body_limit(cli, request) })
         when Packet::ParseCode::Completed
           dispatch_request(cli, cli.request)
           cli.reset_cli
@@ -258,6 +265,14 @@ protected
           return
 
         when Packet::ParseCode::Error
+          if cli.request.error.is_a?(Packet::BodyTooLarge)
+            begin
+              cli.send_response(Response.new(413, 'Payload Too Large'))
+            ensure
+              close_client(cli)
+            end
+            return
+          end
           close_client(cli)
       end
     rescue EOFError
@@ -280,11 +295,54 @@ protected
       cli.keepalive = true
     end
 
+    resource_id, p, root = resource_for(cli, request)
+    request.conn_id = resource_id
+
+    if (p)
+      # Create an instance of the handler for this resource
+      handler = p[0].new(self, *p[2])
+
+      # If the handler class requires a relative resource...
+      if (handler.relative_resource_required?)
+        # Substituted the mount point root in the request to make things
+        # relative to the mount point.
+        request.relative_resource = request.resource.gsub(/^#{root}/, '')
+        request.relative_resource = '/' + request.relative_resource if (request.relative_resource !~ /^\//)
+      end
+
+      if (p[1] == true)
+        Rex::ThreadFactory.spawn("HTTPServerRequestHandler", false) {
+          handler.on_request(cli, request)
+        }
+      else
+        handler.on_request(cli, request)
+      end
+    else
+      elog("Failed to find handler for resource: #{request.resource}", LogSource)
+      send_e404(cli, request)
+    end
+
+    close_client(cli) if cli.keepalive == false
+  end
+
+  def request_body_limit(cli, request)
+    # The listener starts before its first resource is mounted. There is no
+    # handler that can consume a body during that interval.
+    return 0 if resources.empty?
+    return unless resources.each_value.any? { |resource| !resource[3].nil? }
+
+    # An unmatched request will be rejected, so it needs no buffered body.
+    # Other mounted handlers retain their independently configured limits.
+    resource = resource_for(cli, request)[1]
+    resource ? resource[3] : 0
+  end
+
+  # Resolve limits and dispatch through the same mounted resource.
+  def resource_for(cli, request)
     # first, try to match up the request with a handler based on a matching
     # function that's present in the context, if specified.
     expl = self.context['MsfExploit'] if self.context
     resource_id = expl.find_resource_id(cli, request) if expl && expl.respond_to?(:find_resource_id)
-    request.conn_id = resource_id
 
     if resource_id && resources[resource_id]
       p = resources[resource_id]
@@ -313,38 +371,7 @@ protected
       }
     end
 
-    if (p)
-      # Create an instance of the handler for this resource
-      handler = p[0].new(self, *p[2])
-
-      # If the handler class requires a relative resource...
-      if (handler.relative_resource_required?)
-        # Substituted the mount point root in the request to make things
-        # relative to the mount point.
-        request.relative_resource = request.resource.gsub(/^#{root}/, '')
-        request.relative_resource = '/' + request.relative_resource if (request.relative_resource !~ /^\//)
-      end
-
-
-      # If we found the resource handler for this resource, call its
-      # procedure.
-      if (p[1] == true)
-        Rex::ThreadFactory.spawn("HTTPServerRequestHandler", false) {
-          handler.on_request(cli, request)
-        }
-      else
-        handler.on_request(cli, request)
-      end
-    else
-      elog("Failed to find handler for resource: #{request.resource}", LogSource)
-
-      send_e404(cli, request)
-    end
-
-    # If keep-alive isn't enabled for this client, close the connection
-    if (cli.keepalive == false)
-      close_client(cli)
-    end
+    [resource_id, p, root]
   end
 
 end

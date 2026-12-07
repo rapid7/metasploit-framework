@@ -139,7 +139,11 @@ cannot repeat the operation. The stage never retries Zimbra writes.
 The receiver acknowledges an identical retried result without storing it twice
 and remains available for two seconds after a terminal result is saved. A retry
 that arrives after shutdown may still fail. The browser preserves a completed
-mailbox operation separately from an unconfirmed collector receipt. Partial
+mailbox operation separately from an unconfirmed collector receipt. If the
+receiver rejects a terminal result after approving a write, the job ends with an
+uncertain outcome and directs the operator to the recovery receipt. Stopping
+the job cancels pending intent acknowledgements; an acknowledgement already sent
+to a browser cannot be recalled. Partial
 mail collection remains in loot if a later item fails.
 
 If a send is interrupted, use its recovery receipt to inspect Sent, the recipient
