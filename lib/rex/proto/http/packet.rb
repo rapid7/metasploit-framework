@@ -14,9 +14,6 @@ DefaultProtocol = '1.1'
 ###
 class Packet
 
-  # Distinguishes a configured body-size rejection from malformed HTTP.
-  class BodyTooLarge < ::ArgumentError; end
-
   #
   # Parser processing codes
   #
@@ -91,12 +88,6 @@ class Packet
     @body_bytes
   end
 
-  # The received body size, excluding Request's query-string fallback.
-  # @return [Integer] decoded body bytes retained by the parser
-  def body_bytesize
-    @body_bytes.bytesize
-  end
-
   #
   # Parses the supplied buffer.  Returns one of the two parser processing
   # codes (Completed, Partial, or Error).
@@ -104,8 +95,6 @@ class Packet
   # @param [String] buf The buffer to parse; possibly not a complete request/response
   # @param [Hash] opts Parsing options
   # @option [Boolean] orig_method The HTTP method used in an associated request, if applicable
-  # @option [Integer, Proc] max_body_size Maximum body bytes, or a callable that
-  #   receives the parsed packet headers and returns a limit (nil disables it).
   def parse(buf, opts={})
 
     # HTTP framing counts bytes, regardless of the caller's string encoding.
@@ -121,10 +110,8 @@ class Packet
       # Continue on to the body if the header was processed
       if(self.state == ParseState::ProcessingBody)
         max_body_size = opts[:max_body_size]
-        max_body_size = max_body_size.call(self) if max_body_size.respond_to?(:call)
-        @body_size_limit = max_body_size
         if max_body_size && !transfer_chunked && body_bytes_left > max_body_size
-          raise BodyTooLarge, "HTTP body is too large (maximum #{max_body_size} bytes)"
+          raise ArgumentError, "HTTP body is too large (maximum #{max_body_size} bytes)"
         end
 
         # Chunked encoding sets the parsing state on its own.
@@ -146,14 +133,14 @@ class Packet
           # Completed, any bytes left in bufq belong to a different,
           # pipelined message and must not count against this one.
           if max_body_size && self.state != ParseState::Completed && bufq.bytesize > max_body_size + MAX_CHUNK_FRAMING_OVERHEAD
-            raise BodyTooLarge, "HTTP body is too large (maximum #{max_body_size} bytes)"
+            raise ArgumentError, "HTTP body is too large (maximum #{max_body_size} bytes)"
           end
 
           # Measure the raw body buffer directly rather than `body`, which
           # subclasses (e.g. Request) may override to substitute in query/post
           # params when the raw body is still empty.
           if max_body_size && @body_bytes.bytesize > max_body_size
-            raise BodyTooLarge, "HTTP body is too large (maximum #{max_body_size} bytes)"
+            raise ArgumentError, "HTTP body is too large (maximum #{max_body_size} bytes)"
           end
         end
       end
@@ -171,7 +158,6 @@ class Packet
   # Reset the parsing state and buffers.
   #
   def reset
-    @body_size_limit = nil
     self.state = ParseState::ProcessingHeader
     self.transfer_chunked = false
     self.inside_chunk     = false
@@ -184,7 +170,6 @@ class Packet
   # Reset the parsing state but leave the buffers.
   #
   def reset_except_queue
-    @body_size_limit = nil
     self.state = ParseState::ProcessingHeader
     self.transfer_chunked = false
     self.inside_chunk     = false
@@ -327,12 +312,6 @@ class Packet
 
 protected
 
-  def check_body_size(size)
-    if @body_size_limit && size > @body_size_limit
-      raise BodyTooLarge, "HTTP body is too large (maximum #{@body_size_limit} bytes)"
-    end
-  end
-
   attr_writer   :incomplete
   attr_accessor :body_bytes_left
   attr_accessor :inside_chunk
@@ -461,8 +440,6 @@ protected
       end
 
       self.body_bytes_left = clen.to_i(16)
-      # Reject the announced decoded size before retaining any of this chunk.
-      check_body_size(@body_bytes.bytesize + body_bytes_left)
 
       if (self.body_bytes_left == 0)
         self.bufq.sub!(/^\r?\n/s,'')
@@ -477,13 +454,11 @@ protected
     # If there are bytes remaining, slice as many as we can and append them
     # to our body state.
     if (self.body_bytes_left > 0)
-      check_body_size(@body_bytes.bytesize + [bufq.bytesize, body_bytes_left].min)
       part = self.bufq.slice!(0, self.body_bytes_left)
       @body_bytes += part
       self.body_bytes_left -= part.length
     # Otherwise, just read it all.
     else
-      check_body_size(@body_bytes.bytesize + bufq.bytesize)
       @body_bytes += self.bufq
       self.bufq  = ''
     end

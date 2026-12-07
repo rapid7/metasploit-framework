@@ -148,6 +148,9 @@ any acknowledgement already being transmitted. That response may still reach the
 browser and start a mailbox write after stopping was requested; it cannot be
 recalled. Direct cancellation also releases a waiting collector with an interrupted
 result. Partial mail collection remains in loot if a later item fails.
+There is no automatic receipt deadline. If the browser closes or every receipt
+acknowledgement is lost, stop the job manually and inspect the saved loot and
+mailbox before retrying.
 
 If a send is interrupted, use its recovery receipt to inspect Sent, the recipient
 mailbox, or administrator mail logs before starting another run. The receipt
@@ -231,7 +234,7 @@ in an HTML textarea and is not constrained by the RFC From-address length.
 ### EXIT_ON_CALLBACK
 
 The default is true. `PROBE` finishes after the first callback containing the run's random token.
-Its HTTP resource is removed without stopping other modules that share the listener.
+Its HTTP resource is removed when the job finishes.
 Set it false to keep the listener available until the background job is stopped manually.
 
 ### QUERY, MAX_MESSAGES, and MAX_ITEM_BYTES
@@ -273,9 +276,13 @@ content restrictions.
 ### SRVHOST, SRVPORT, SRVSSL, URIHOST, URIPORT, and URIPATH
 
 These inherited HTTP server options control the callback/result listener and the
-URL placed in the message. `URIHOST` and `URIPORT` describe the address visible
-to the browser when it differs from the listener. If `SRVSSL` is enabled, use a
-certificate that the target browser accepts.
+URL placed in the message. Each job requires an unused `SRVPORT` and owns a
+dedicated listener. Other HTTP or RPC jobs cannot share it. The upstream HTTP
+parser's body limit is installed before listening; an oversized request closes
+the connection. The receiver checks the callback capability after parsing.
+`URIHOST` and `URIPORT` describe the browser-visible address when it differs
+from the listener. If `SRVSSL` is enabled, use a certificate that the target
+browser accepts.
 
 ## Actions
 
