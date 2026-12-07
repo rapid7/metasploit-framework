@@ -116,8 +116,25 @@ class MetasploitModule < Msf::Auxiliary
   # Reporting
   # ---------------------------------------------------------------------------
 
-  def unencrypted?(endpoint)
-    endpoint[:security_mode_name] == 'None' || endpoint[:security_policy_name] == 'None'
+  # Whether messages on the endpoint's channel are protected at all.
+  #
+  # The values compared are the ones the server sent, not the display names
+  # derived from them, so an unrecognized mode or a policy URI that merely
+  # ends in "#None" cannot be mistaken for either.
+  #
+  # MessageSecurityMode None is the ordinary case, and Part 2, section 4.8
+  # allows it only with security Profile None. The policy is tested as well
+  # for the converse, which the specification does not forbid: a Sign or
+  # SignAndEncrypt endpoint under the None policy applies the None algorithms
+  # (Part 7, SecurityPolicy - None), so its traffic is no more protected than
+  # under mode None, whatever the mode says.
+  #
+  # A Sign endpoint under a real policy is unencrypted too, but is not counted:
+  # its traffic cannot be altered in flight, and what is flagged below is an
+  # endpoint any host on the network can read and write through.
+  def unsecured?(endpoint)
+    endpoint[:security_mode] == SECURITY_MODE_NONE ||
+      endpoint[:security_policy_uri] == OpcUa::Enums::NONE_POLICY_URI
   end
 
   def anonymous?(endpoint)
@@ -125,7 +142,7 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def report_endpoints(ip, endpoints)
-    weak = endpoints.count { |ep| unencrypted?(ep) && anonymous?(ep) }
+    weak = endpoints.count { |ep| unsecured?(ep) && anonymous?(ep) }
 
     print_good("OPC-UA server enumerated - #{endpoints.length} endpoint(s), #{weak} unauthenticated and unencrypted")
 
@@ -140,7 +157,7 @@ class MetasploitModule < Msf::Auxiliary
       print_status("  [#{idx}] #{ep[:endpoint_url]}")
       print_status("      security: #{security}  identity: #{identity}")
 
-      if unencrypted?(ep) && anonymous?(ep)
+      if unsecured?(ep) && anonymous?(ep)
         print_warning('      endpoint accepts anonymous clients over an unencrypted channel')
       end
     end

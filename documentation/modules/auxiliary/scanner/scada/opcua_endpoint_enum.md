@@ -36,7 +36,9 @@ the product and distinguish, for example, an Ignition OPC-UA server from Kepware
 or a bare open62541 instance.
 
 An endpoint that accepts the **Anonymous** identity token over a channel with
-`MessageSecurityMode` **None** is flagged, and a vulnerability is recorded. Such
+`MessageSecurityMode` **None** is flagged, and a vulnerability is recorded. So
+is one advertising the **None** `SecurityPolicy` with any other mode, since the
+None policy signs and encrypts nothing whatever mode it is paired with. Such
 an endpoint allows any host that can reach the port to connect with no
 credentials over an unencrypted channel, which on most deployments is sufficient
 to read live process data and, depending on the server's node permissions, to

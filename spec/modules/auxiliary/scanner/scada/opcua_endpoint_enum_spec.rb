@@ -595,3 +595,45 @@ RSpec.describe 'scanner/scada/opcua_endpoint_enum channel release' do
     expect { scanner.run_host('192.0.2.1') }.not_to raise_error
   end
 end
+
+# Which endpoints count as weak. The values tested are the ones the server
+# sent, never the names derived from them for display.
+RSpec.describe 'scanner/scada/opcua_endpoint_enum security judgment' do
+  include_context 'an opcua_endpoint_enum replay'
+
+  let(:none_uri) { Rex::Proto::OpcUa::Enums::NONE_POLICY_URI }
+  let(:basic256) { 'http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256' }
+
+  def endpoint(mode, policy_uri)
+    { security_mode: mode, security_policy_uri: policy_uri }
+  end
+
+  it 'counts MessageSecurityMode None as unsecured' do
+    expect(scanner.unsecured?(endpoint(1, none_uri))).to be true
+  end
+
+  # Part 7's None policy names no signing or encryption algorithm, so a Sign
+  # endpoint under it is no more protected than mode None. Part 2, section 4.8
+  # does not forbid a server from advertising one.
+  it 'counts the None policy as unsecured whatever mode is advertised with it' do
+    expect(scanner.unsecured?(endpoint(2, none_uri))).to be true
+    expect(scanner.unsecured?(endpoint(3, none_uri))).to be true
+  end
+
+  it 'does not count Sign or SignAndEncrypt under a real policy' do
+    expect(scanner.unsecured?(endpoint(2, basic256))).to be false
+    expect(scanner.unsecured?(endpoint(3, basic256))).to be false
+  end
+
+  # The display name of an unrecognized mode is "Unknown(n)", and the display
+  # name of a policy is whatever follows its last "#". Neither can be None by
+  # accident when the raw values are what is compared.
+  it 'is not fooled by a policy URI that only ends in #None' do
+    expect(scanner.unsecured?(endpoint(3, 'http://example.invalid/policy#None'))).to be false
+  end
+
+  it 'does not count an Invalid or unrecognized mode' do
+    expect(scanner.unsecured?(endpoint(0, basic256))).to be false
+    expect(scanner.unsecured?(endpoint(9, basic256))).to be false
+  end
+end
