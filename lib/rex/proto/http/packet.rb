@@ -14,8 +14,8 @@ DefaultProtocol = '1.1'
 ###
 class Packet
 
-  # Raised when an opt-in parser limit rejects a body before accumulation.
-  class BodyTooLarge < RuntimeError; end
+  # Distinguishes a configured body-size rejection from malformed HTTP.
+  class BodyTooLarge < ArgumentError; end
 
   #
   # Parser processing codes
@@ -35,6 +35,10 @@ class Packet
     Completed        = 3
   end
 
+  # Allowance added on top of :max_body_size when bounding bufq while chunked
+  # transfer-encoding framing (chunk-length lines, trailing CRLFs) is still
+  # incomplete and hasn't yet been counted as body bytes.
+  MAX_CHUNK_FRAMING_OVERHEAD = 8192
 
   #
   # Initializes an instance of an HTTP packet.
@@ -97,35 +101,54 @@ class Packet
   # @option [Integer, Proc] max_body_size Maximum body bytes, or a callable that
   #   receives the parsed packet headers and returns a limit (nil disables it).
   def parse(buf, opts={})
-    begin
-      # Bound incomplete chunk framing as well as the decoded body. The HTTP
-      # server reads at most 65535 bytes at a time.
-      data = buf.to_s.b
-      if @body_size_limit && @body_bytes.bytesize + bufq.bytesize + data.bytesize > @body_size_limit + 65_536
-        raise BodyTooLarge, 'HTTP body exceeds its configured limit'
-      end
 
-      self.bufq += data
+    # HTTP framing counts bytes, regardless of the caller's string encoding.
+    self.bufq += buf.to_s.b
+
+    begin
 
       # Process the header
       if(self.state == ParseState::ProcessingHeader)
         parse_header(opts)
-        if state == ParseState::ProcessingBody
-          limit = opts[:max_body_size]
-          @body_size_limit = limit.respond_to?(:call) ? limit.call(self) : limit
-          check_body_size(body_bytes_left) unless transfer_chunked
-        end
       end
 
       # Continue on to the body if the header was processed
       if(self.state == ParseState::ProcessingBody)
+        max_body_size = opts[:max_body_size]
+        max_body_size = max_body_size.call(self) if max_body_size.respond_to?(:call)
+        @body_size_limit = max_body_size
+        if max_body_size && !transfer_chunked && body_bytes_left > max_body_size
+          raise BodyTooLarge, "HTTP body is too large (maximum #{max_body_size} bytes)"
+        end
+
         # Chunked encoding sets the parsing state on its own.
         # HEAD requests can return immediately.
         orig_method = opts.fetch(:orig_method) { '' }
         if (self.body_bytes_left == 0 && (!self.transfer_chunked || orig_method == 'HEAD'))
           self.state = ParseState::Completed
         else
+          # Consume every complete chunk available before bounding what's left,
+          # so framing overhead for already-decoded chunks (e.g. many tiny
+          # chunks) never counts against the limit.
           parse_body
+
+          # Chunked framing (e.g. a chunk-length line with no terminating
+          # newline yet) can still accumulate in bufq without ever being
+          # counted by body_bytes_left or body.bytesize, so bound whatever
+          # parse_body couldn't consume here too -- but only while this
+          # message's body is still incomplete. Once state flips to
+          # Completed, any bytes left in bufq belong to a different,
+          # pipelined message and must not count against this one.
+          if max_body_size && self.state != ParseState::Completed && bufq.bytesize > max_body_size + MAX_CHUNK_FRAMING_OVERHEAD
+            raise BodyTooLarge, "HTTP body is too large (maximum #{max_body_size} bytes)"
+          end
+
+          # Measure the raw body buffer directly rather than `body`, which
+          # subclasses (e.g. Request) may override to substitute in query/post
+          # params when the raw body is still empty.
+          if max_body_size && @body_bytes.bytesize > max_body_size
+            raise BodyTooLarge, "HTTP body is too large (maximum #{max_body_size} bytes)"
+          end
         end
       end
     rescue
@@ -300,7 +323,7 @@ protected
 
   def check_body_size(size)
     if @body_size_limit && size > @body_size_limit
-      raise BodyTooLarge, 'HTTP body exceeds its configured limit'
+      raise BodyTooLarge, "HTTP body is too large (maximum #{@body_size_limit} bytes)"
     end
   end
 
@@ -432,6 +455,7 @@ protected
       end
 
       self.body_bytes_left = clen.to_i(16)
+      # Reject the announced decoded size before retaining any of this chunk.
       check_body_size(@body_bytes.bytesize + body_bytes_left)
 
       if (self.body_bytes_left == 0)

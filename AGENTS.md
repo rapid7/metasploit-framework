@@ -221,6 +221,10 @@ AutoCheck must use `prepend`, not `include` (the module raises `NotImplementedEr
 - Initialize state needed by run/exploit even with AutoCheck disabled; never assume check already ran.
 - Prefer `prepend Msf::Exploit::Remote::AutoCheck` over manually invoking check; follow the Mixin Ordering rules.
 
+## Plugin Development
+
+- Document new plugins, and behavioral changes to existing plugins (new/changed options, commands, or output), in [`docs/metasploit-framework.wiki/How-To-Use-Plugins.md`](docs/metasploit-framework.wiki/How-To-Use-Plugins.md).
+
 ## Library Code
 
 When writing or modifying code in `lib/`:

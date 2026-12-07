@@ -148,7 +148,7 @@ class Rex::Proto::Amqp::Version091::Client
         raise Rex::TimeoutError, 'Failed to read the response data due to timeout.'
       end
 
-      Error::InvalidFrameError.new
+      raise Error::InvalidFrameError.new
     end
 
     case header.frame_type

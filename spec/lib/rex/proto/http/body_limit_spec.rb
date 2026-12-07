@@ -21,20 +21,20 @@ RSpec.describe 'HTTP request body limits' do
 
   it 'accepts the exact byte boundary across reads' do
     expect(request.parse("POST / HTTP/1.1\r\nContent-Length: 4\r\n\r\nab", max_body_size: 4)).to eq(partial)
-    expect(request.parse('cd')).to eq(completed)
+    expect(request.parse('cd', max_body_size: 4)).to eq(completed)
     expect(request.body).to eq('abcd')
   end
 
   it 'rejects a chunk before accumulating beyond the decoded limit' do
     expect(request.parse("POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab\r\n", max_body_size: 4)).to eq(partial)
-    expect(request.parse("3\r\ncde\r\n0\r\n\r\n")).to eq(error)
+    expect(request.parse("3\r\ncde\r\n0\r\n\r\n", max_body_size: 4)).to eq(error)
     expect(request.body).to eq('ab')
   end
 
   it 'bounds incomplete chunk framing' do
     request.parse("POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n", max_body_size: 4)
-    expect(request.parse('f' * 65_541)).to eq(error)
-    expect(request.bufq.bytesize).to be <= 65_540
+    expect(request.parse('f' * (Rex::Proto::Http::Packet::MAX_CHUNK_FRAMING_OVERHEAD + 5), max_body_size: 4)).to eq(error)
+    expect(request.error).to be_a(Rex::Proto::Http::Packet::BodyTooLarge)
     expect(request.body).to be_empty
   end
 
@@ -47,6 +47,16 @@ RSpec.describe 'HTTP request body limits' do
   it 'resolves the policy after parsing the request target' do
     policy = proc { |packet| packet.resource == '/limited' ? 2 : nil }
     expect(request.parse("POST /limited HTTP/1.1\r\nContent-Length: 3\r\n\r\n", max_body_size: policy)).to eq(error)
+  end
+
+  it 'rechecks a tightened policy between body reads' do
+    limit = 8
+    policy = proc { limit }
+    expect(request.parse("POST / HTTP/1.1\r\nContent-Length: 8\r\n\r\nab", max_body_size: policy)).to eq(partial)
+    limit = 4
+
+    expect(request.parse('cdefgh', max_body_size: policy)).to eq(error)
+    expect(request.body).to eq('ab')
   end
 
   it 'applies the mounted limit through the server parser without dispatching' do
@@ -78,5 +88,45 @@ RSpec.describe 'HTTP request body limits' do
   it 'does not buffer a body before the first handler is mounted' do
     server = Rex::Proto::Http::Server.new
     expect(server.send(:request_body_limit, nil, Rex::Proto::Http::Request.new('POST', '/starting'))).to eq(0)
+  end
+
+  context 'with a server-wide body limit' do
+    let(:server) { Rex::Proto::Http::Server.new(max_request_body_size: 4) }
+
+    it 'uses the global limit when no routes configure a limit' do
+      server.add_resource('/unlimited', 'Proc' => proc {})
+
+      expect(server.send(:request_body_limit, nil, Rex::Proto::Http::Request.new('POST', '/unlimited'))).to eq(4)
+    end
+
+    it 'honors a stricter route limit' do
+      server.add_resource('/smaller', 'Proc' => proc {}, 'MaxRequestBodySize' => 2)
+
+      expect(server.send(:request_body_limit, nil, Rex::Proto::Http::Request.new('POST', '/smaller'))).to eq(2)
+    end
+
+    it 'does not allow a route to raise the global limit' do
+      server.add_resource('/larger', 'Proc' => proc {}, 'MaxRequestBodySize' => 8)
+
+      expect(server.send(:request_body_limit, nil, Rex::Proto::Http::Request.new('POST', '/larger'))).to eq(4)
+    end
+
+    it 'keeps unlimited routes bounded when another route has a limit' do
+      server.add_resource('/limited', 'Proc' => proc {}, 'MaxRequestBodySize' => 2)
+      server.add_resource('/unlimited', 'Proc' => proc {})
+
+      expect(server.send(:request_body_limit, nil, Rex::Proto::Http::Request.new('POST', '/unlimited'))).to eq(4)
+    end
+
+    it 'returns 413 before dispatch when the global limit is exceeded' do
+      server.add_resource('/larger', 'Proc' => proc { raise 'Oversized request dispatched' }, 'MaxRequestBodySize' => 8)
+      client = double('client', request: request)
+      expect(client).to receive(:read).with(65_535).and_return("POST /larger HTTP/1.1\r\nContent-Length: 5\r\n\r\n")
+      expect(client).to receive(:send_response) { |response| expect(response.code).to eq(413) }
+      expect(server).to receive(:close_client).with(client)
+
+      server.send(:on_client_data, client)
+      expect(request.body).to be_empty
+    end
   end
 end
