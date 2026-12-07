@@ -710,8 +710,9 @@ protected
     # character boundaries. Framework sets that encoding to binary, which makes
     # Backspace remove one byte of a multibyte character. The locale encoding
     # keeps the terminal's encoding. US-ASCII is skipped because RbReadline
-    # drops input bytes it cannot decode.
-    if defined?(::RbReadline)
+    # drops input bytes it cannot decode. Piped input is not edited, so it
+    # keeps the binary encoding and passes every byte through unchanged.
+    if defined?(::RbReadline) && $stdin.tty?
       locale_encoding = ::Encoding.find('locale')
       if locale_encoding.ascii_compatible? && locale_encoding != ::Encoding::US_ASCII
         ::RbReadline.instance_variable_set(:@encoding_name, locale_encoding)

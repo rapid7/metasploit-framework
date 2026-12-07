@@ -36,11 +36,12 @@ RSpec.describe 'msfconsole terminal input' do
           match
         end
         prompt = /msf[0-9]*[^\r\n]*?> /n
-        setg = lambda do |key, typed|
-          input.write("setg #{key} ".b + typed.b + "\r".b)
-          result = read_until.call(/#{key} => ([^\r\n]*)\r?\n/n)
+        # before: bytes typed at the start of the line, ahead of "setg"
+        setg = lambda do |key, typed, before: ''|
+          input.write(before.b + "setg #{key} ".b + typed.b + "\r".b)
+          result = read_until.call(/#{key} => ([^\r\n]*)\r?\n|Unknown command[^\r\n]*/n)
           read_until.call(prompt)
-          result[1]
+          result[1] || result[0]
         end
         waited = false
         Timeout.timeout(45) do
@@ -97,12 +98,31 @@ RSpec.describe 'msfconsole terminal input' do
     end
   end
 
+  it 'passes piped input through byte for byte' do
+    Dir.mktmpdir('msfconsole-piped') do |directory|
+      File.write(File.join(directory, 'config'), "[framework/features]\nskip_checksum_validation=true\n")
+      env = { 'LC_ALL' => 'C.UTF-8', 'MSF_CFGROOT_CONFIG' => directory }
+      executable = File.expand_path('../../msfconsole', __dir__)
+      command = [RbConfig.ruby, executable, '-q', '-n', '--defer-module-loads']
+      output = IO.popen(env, command, 'r+', err: %i[child out]) do |console|
+        console.binmode
+        # A valid ° followed by 0xC3, which is not valid UTF-8 on its own
+        console.write('setg AuditPiped a°'.b + "\xC3b\nexit\n".b)
+        console.close_write
+        Timeout.timeout(45) { console.read }
+      end
+      expect(output[/AuditPiped => ([^\r\n]*)/n, 1]).to eq('a°'.b + "\xC3b".b)
+    end
+  end
+
   it 'starts each prompt without the bytes of an unfinished character' do
     with_utf8_console do |setg|
       aggregate_failures 'both prompts' do
         expect(setg.call('AuditTrailing', "a\xC3")).to eq('a')
-        # Carried over, 0xC3 and 0xA7 would form "ç". Alone, 0xA7 is discarded.
-        expect(setg.call('AuditNextPrompt', "\xA7cd")).to eq('cd')
+        # 0xA7 is the first byte of the next line. Carried over, 0xC3 and 0xA7
+        # would form "ç" and turn the line into an unknown command. Alone,
+        # 0xA7 cannot start a character and is discarded.
+        expect(setg.call('AuditNextPrompt', 'cd', before: "\xA7")).to eq('cd')
       end
     end
   end
