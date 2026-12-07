@@ -706,6 +706,18 @@ protected
   def setup_readline
     require 'readline'
 
+    # RbReadline uses the external encoding from when it was loaded to find
+    # character boundaries. Framework sets that encoding to binary, which makes
+    # Backspace remove one byte of a multibyte character. The locale encoding
+    # keeps the terminal's encoding. US-ASCII is skipped because RbReadline
+    # drops input bytes it cannot decode.
+    if defined?(::RbReadline)
+      locale_encoding = Encoding.find('locale')
+      if locale_encoding.ascii_compatible? && locale_encoding != Encoding::US_ASCII
+        ::RbReadline.instance_variable_set(:@encoding_name, locale_encoding)
+      end
+    end
+
     # Only Windows requires a monkey-patched RbReadline
     return unless Rex::Compat.is_windows
 
