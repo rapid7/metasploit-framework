@@ -20,7 +20,7 @@ class MetasploitModule < Msf::Evasion
         'Author' => ['Massimo Bertocchi'],
         'License' => MSF_LICENSE,
         'Platform' => 'linux',
-        'Arch' => [ARCH_x86],
+        'Arch' => [ARCH_X86],
         'Targets' => [['Linux x86', {}]],
         'DefaultTarget' => 0,
         'DefaultOptions' => { 'PayloadLinuxMinKernel' => '3.17' }
