@@ -19,6 +19,7 @@ class Service
   attr_accessor :job_status_tracker, :max_request_size
 
   def initialize(framework, options={})
+    @service_mutex = Mutex.new
     self.framework = framework
     self.handlers = {}
     self.options  = {
@@ -53,45 +54,67 @@ class Service
     add_handler("db",      Msf::RPC::RPC_Db.new(self))
   end
 
+  # Register this RPC endpoint and its owned cap on a compatible HTTP service.
+  # @return [Rex::Proto::Http::Server] the shared listener
   def start
-    self.service = Rex::ServiceManager.start(
-      Rex::Proto::Http::Server,
-      self.srvport,
-      self.srvhost,
-      self.options[:ssl],
-      self.options[:context],
-      self.options[:comm],
-      self.options[:cert],
-      max_request_body_size: max_request_size
-    )
+    @service_mutex.synchronize do
+      return service if service
 
-    # Rex::ServiceManager may return an existing shared Rex::Proto::Http::Server
-    # instance keyed only on host/port/comm (see Rex::Proto::Http::Server.hardcore_alias),
-    # without ever running Server#initialize -- in which case the max_request_body_size:
-    # keyword above is silently dropped. Reconcile explicitly: never let a nil (unlimited)
-    # value stand in for a configured limit, and never let sharing weaken either side's
-    # limit, by taking the smaller of the two.
-    existing_limit = self.service.max_request_body_size
-    self.service.max_request_body_size =
-      if existing_limit.nil?
-        max_request_size
-      else
-        [existing_limit, max_request_size].min
+      path = uri.dup.freeze
+      stopped = Rex::Sync::Event.new(false, false)
+      http_service = Rex::ServiceManager.start(
+        Rex::Proto::Http::Server,
+        srvport, srvhost, options[:ssl], options[:context], options[:comm], options[:cert]
+      )
+      begin
+        # The listener can already belong to another HTTP consumer. Keep the
+        # RPC cap owned, so leaving never weakens or strands another limit.
+        http_service.register_request_body_limit(self, max_request_size)
+        @service_resource = http_service.add_resource(path, {
+          'Proc' => proc { |cli, req| on_request_uri(cli, req) },
+          'Path' => path
+        })
+        @service_uri = path
+        @service_stopped = stopped
+        self.service = http_service
+      ensure
+        unless service.equal?(http_service)
+          http_service.unregister_request_body_limit(self)
+          http_service.deref
+        end
       end
-
-    self.service.add_resource(self.uri, {
-      'Proc' => Proc.new { |cli, req| on_request_uri(cli, req) },
-      'Path' => self.uri
-    })
+      http_service
+    end
   end
 
+  # Release this endpoint without terminating other users of the listener.
+  # @return [void]
   def stop
-    self.service.stop
-    self.service.deref
+    @service_mutex.synchronize do
+      http_service = service
+      return unless http_service
+
+      self.service = nil
+      begin
+        http_service.remove_resource(@service_uri, expected: @service_resource)
+        http_service.unregister_request_body_limit(self)
+      ensure
+        @service_uri = @service_resource = nil
+        # Rex::Service closes the listener only after its final owner leaves.
+        begin
+          http_service.deref
+        ensure
+          @service_stopped.set
+        end
+      end
+    end
   end
 
+  # @return [void] when this RPC registration has stopped
   def wait
-    self.service.wait
+    # A shared HTTP listener can outlive this RPC registration.
+    stopped = @service_mutex.synchronize { @service_stopped }
+    stopped&.wait(nil)
   end
 
   def on_request_uri(cli, req)

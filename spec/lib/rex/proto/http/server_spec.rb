@@ -9,6 +9,24 @@ require 'rex/proto/http/handler/proc'
 require 'rex/proto/http/server'
 
 RSpec.describe Rex::Proto::Http::Server do
+  describe '.hardcore_alias' do
+    let(:endpoint) { [12_345, '127.0.0.1'] }
+
+    it 'does not share plaintext and TLS listeners' do
+      expect(described_class.hardcore_alias(*endpoint, false)).not_to eq(described_class.hardcore_alias(*endpoint, true))
+    end
+
+    it 'shares equivalent default TLS configurations' do
+      expect(described_class.hardcore_alias(*endpoint, true)).to eq(described_class.hardcore_alias(*endpoint, true, nil, nil, nil, false, nil, 'Auto'))
+    end
+
+    it 'keeps configured TLS certificates and ciphers distinct' do
+      base = [*endpoint, true, nil, nil, '/tmp/first.pem', false, 'DEFAULT']
+      expect(described_class.hardcore_alias(*base)).not_to eq(described_class.hardcore_alias(*endpoint, true, nil, nil, '/tmp/second.pem', false, 'DEFAULT'))
+      expect(described_class.hardcore_alias(*base)).not_to eq(described_class.hardcore_alias(*base[0...7], 'HIGH'))
+    end
+  end
+
   describe '#add_response_headers' do
     it 'adds default response headers when context is nil' do
       server = described_class.new(0, '127.0.0.1', false, nil)
