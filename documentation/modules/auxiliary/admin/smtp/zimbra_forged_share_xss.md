@@ -146,6 +146,9 @@ any acknowledgement already being transmitted. That response may still reach the
 browser and start a mailbox write after stopping was requested; it cannot be
 recalled. Direct cancellation also releases a waiting collector with an interrupted
 result. Partial mail collection remains in loot if a later item fails.
+There is no automatic receipt deadline. If the browser closes or every receipt
+acknowledgement is lost, stop the job manually and inspect the saved loot and
+mailbox before retrying.
 
 If a send is interrupted, use its recovery receipt to inspect Sent, the recipient
 mailbox, or administrator mail logs before starting another run. The receipt
@@ -236,7 +239,7 @@ and configuration.
 ### EXIT_ON_CALLBACK
 
 When true, `PROBE` finishes after its first exact token-bearing callback.
-Its HTTP resource is removed without stopping other modules that share the listener.
+Its HTTP resource is removed when the job finishes.
 Set it false to keep the listener available until the background job is stopped manually.
 
 ### QUERY, MAX_MESSAGES, and MAX_ITEM_BYTES
@@ -278,8 +281,12 @@ content restrictions.
 ### SRVHOST, SRVPORT, SRVSSL, URIHOST, URIPORT, and URIPATH
 
 Inherited HTTP server options controlling the callback/result listener and
-browser-visible URL. `URIHOST` and `URIPORT` can differ from the local bind
-address. A TLS listener requires a certificate accepted by the victim browser.
+browser-visible URL. Each job requires an unused `SRVPORT` and owns a dedicated
+listener. Other HTTP or RPC jobs cannot share it. The upstream HTTP parser's
+body limit is installed before listening; an oversized request closes the
+connection. The receiver checks the callback capability after parsing.
+`URIHOST` and `URIPORT` can differ from the local bind address. A TLS listener
+requires a certificate accepted by the victim browser.
 
 ## Actions
 
