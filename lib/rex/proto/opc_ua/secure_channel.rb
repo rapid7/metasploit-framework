@@ -178,23 +178,33 @@ module Rex::Proto::OpcUa::SecureChannel
   # service, and only then the service structure. The lengths of the first three
   # depend on their contents, so they have to be walked rather than skipped.
   #
-  # The envelope is identical for a request and a response, and what follows the
-  # TypeId is decided by that TypeId, so this reads the response form the caller
-  # asked for rather than dispatching on it.
+  # What follows the TypeId is decided by that TypeId. A server that refuses
+  # the channel at the service level answers with an OPN carrying a
+  # ServiceFault rather than an OpenSecureChannelResponse, and the two share
+  # only their ResponseHeader, so the TypeId is read and dispatched on rather
+  # than skipped. See Rex::Proto::OpcUa::Services.decode_response.
   #
   # @param body [String] the OPN message body.
-  # @return [OpenSecureChannelResponse]
+  # @return [OpenSecureChannelResponse, Rex::Proto::OpcUa::Services::ServiceFault]
+  #   whichever the server sent. Both carry a ResponseHeader, whose
+  #   ServiceResult says which it is safe to read further.
+  # @raise [Rex::Proto::OpcUa::Error::UnexpectedResponseError] if the TypeId
+  #   names neither.
   # @raise [BinData::ValidityError] if a record along the way will not decode.
   # @raise [IOError] if the body is shorter than the framing it declares.
   def self.parse_open_response(body)
     raw = body.to_s.b
     offset = 4 # SecureChannelId
 
-    [AsymmetricSecurityHeader, SequenceHeader, Rex::Proto::OpcUa::Types::OpcUaNodeId].each do |record|
+    [AsymmetricSecurityHeader, SequenceHeader].each do |record|
       offset += record.read(raw.byteslice(offset..-1).to_s).num_bytes
     end
 
-    OpenSecureChannelResponse.read(raw.byteslice(offset..-1).to_s)
+    Rex::Proto::OpcUa::Services.decode_response(
+      raw.byteslice(offset..-1).to_s,
+      OpenSecureChannelResponse,
+      Rex::Proto::OpcUa::Enums::NodeIds::OPEN_SECURE_CHANNEL_RESPONSE
+    )
   end
 
   # CloseSecureChannelRequest. The channel being closed is the one the message

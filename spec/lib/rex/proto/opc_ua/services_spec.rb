@@ -369,3 +369,139 @@ RSpec.describe 'Rex::Proto::OpcUa::Services' do
     end
   end
 end
+
+# What a service response can be: the response asked for, or a ServiceFault
+# in its place. Kept apart from the record examples above so neither group
+# exceeds the block length the project's RuboCop configuration allows.
+RSpec.describe 'Rex::Proto::OpcUa::Services responses' do
+  # The captured GetEndpoints response, from its TypeId on, which is what
+  # Rex::Proto::OpcUa::Tcp::MessageStream#recv_service_response hands back.
+  let(:service_payload) do
+    File.binread(File.join(FILE_FIXTURES_PATH, 'opc_ua', 'get_endpoints_response_node_opcua.bin'))[
+      (Rex::Proto::OpcUa::Tcp::HEADER_LEN + Rex::Proto::OpcUa::Tcp::SECURE_MSG_PREFIX_LEN)..
+    ]
+  end
+  let(:type_id) { Rex::Proto::OpcUa::Types::OpcUaNodeId.read(service_payload) }
+  let(:get_endpoints_response) do
+    Rex::Proto::OpcUa::Services::GetEndpointsResponse.read(service_payload[type_id.num_bytes..])
+  end
+
+  # No capture contains a ServiceFault - no lab server has refused a service -
+  # so the faults below are built from Part 4, section 7.34, Table 173: a
+  # ResponseHeader and nothing else, behind the ServiceFault TypeId.
+  describe Rex::Proto::OpcUa::Services::ServiceFault do
+    # Bad_ServiceUnsupported, per reference/opcua/StatusCode.csv.
+    let(:status) { 0x800B0000 }
+    subject(:fault) do
+      described_class.new(response_header: { timestamp: 0, request_handle: 2, service_result: status })
+    end
+
+    it 'is a ResponseHeader and nothing else' do
+      header = Rex::Proto::OpcUa::Services::ResponseHeader.new(timestamp: 0, request_handle: 2, service_result: status)
+
+      expect(fault.to_binary_s).to eq header.to_binary_s
+    end
+
+    it 'round trips' do
+      expect(described_class.read(fault.to_binary_s).snapshot).to eq fault.snapshot
+    end
+  end
+
+  describe '.decode_response' do
+    let(:status) { 0x800B0000 }
+
+    def fault_payload(service_result, type_id: Rex::Proto::OpcUa::Enums::NodeIds::SERVICE_FAULT)
+      Rex::Proto::OpcUa::Types::OpcUaNodeId.four_byte_binary(type_id) +
+        Rex::Proto::OpcUa::Services::ServiceFault.new(
+          response_header: { timestamp: 0, request_handle: 2, service_result: service_result }
+        ).to_binary_s
+    end
+
+    def decode(payload)
+      Rex::Proto::OpcUa::Services.decode_response(
+        payload,
+        Rex::Proto::OpcUa::Services::GetEndpointsResponse,
+        Rex::Proto::OpcUa::Enums::NodeIds::GET_ENDPOINTS_RESPONSE
+      )
+    end
+
+    context 'when the expected response arrives' do
+      subject(:decoded) { decode(service_payload) }
+
+      it 'returns the expected response' do
+        expect(decoded).to be_a Rex::Proto::OpcUa::Services::GetEndpointsResponse
+      end
+
+      it 'decodes it the same as reading past the TypeId by hand' do
+        expect(decoded.snapshot).to eq get_endpoints_response.snapshot
+      end
+
+      it 'accounts for the rest of the payload' do
+        expect(type_id.num_bytes + decoded.num_bytes).to eq service_payload.bytesize
+      end
+    end
+
+    context 'when a ServiceFault arrives in its place' do
+      subject(:decoded) { decode(fault_payload(status)) }
+
+      it 'returns the ServiceFault' do
+        expect(decoded).to be_a Rex::Proto::OpcUa::Services::ServiceFault
+      end
+
+      # The point of decoding it rather than the expected response: the
+      # ServiceResult survives, where reading an endpoint array past the header
+      # would have failed on bytes that are not there.
+      it 'carries the ServiceResult the server sent' do
+        expect(decoded.response_header.service_result.snapshot).to eq status
+      end
+
+      it 'accounts for the rest of the payload' do
+        expect(decoded.num_bytes).to eq fault_payload(status).bytesize - 4
+      end
+
+      it 'is not mistaken for a truncated expected response' do
+        expect { Rex::Proto::OpcUa::Services::GetEndpointsResponse.read(fault_payload(status)[4..]) }
+          .to raise_error(::IOError)
+      end
+    end
+
+    # The Numeric form can name a namespace 0 identifier too. It is not what
+    # any server observed sends, but it is a legal encoding of the same NodeId.
+    it 'dispatches on the identifier whichever numeric form carries it' do
+      numeric = Rex::Proto::OpcUa::Types::OpcUaNodeId.new(
+        encoding_byte: Rex::Proto::OpcUa::Types::OpcUaNodeId::NUMERIC,
+        body: { namespace_index: 0, identifier: Rex::Proto::OpcUa::Enums::NodeIds::SERVICE_FAULT }
+      ).to_binary_s
+      payload = numeric + fault_payload(status)[4..]
+
+      expect(decode(payload)).to be_a Rex::Proto::OpcUa::Services::ServiceFault
+    end
+
+    it 'refuses a ServiceFault reporting a Good ServiceResult' do
+      expect { decode(fault_payload(0)) }
+        .to raise_error(Rex::Proto::OpcUa::Error::UnexpectedResponseError, /Good ServiceResult/)
+    end
+
+    it 'refuses a response TypeId it was not expecting' do
+      payload = fault_payload(status, type_id: Rex::Proto::OpcUa::Enums::NodeIds::OPEN_SECURE_CHANNEL_RESPONSE)
+
+      expect { decode(payload) }
+        .to raise_error(Rex::Proto::OpcUa::Error::UnexpectedResponseError, /expected response type ns=0;i=431, got ns=0;i=449/)
+    end
+
+    # The standard service identifiers only mean anything in namespace 0.
+    it 'refuses the expected identifier in another namespace' do
+      foreign = Rex::Proto::OpcUa::Types::OpcUaNodeId.four_byte_binary(
+        Rex::Proto::OpcUa::Enums::NodeIds::GET_ENDPOINTS_RESPONSE, namespace_index: 2
+      )
+
+      expect { decode(foreign + service_payload[4..]) }
+        .to raise_error(Rex::Proto::OpcUa::Error::UnexpectedResponseError, /got ns=2;i=431/)
+    end
+
+    it 'is part of the error family a caller already rescues' do
+      expect(Rex::Proto::OpcUa::Error::UnexpectedResponseError.ancestors)
+        .to include Rex::Proto::OpcUa::Error::OpcUaError
+    end
+  end
+end

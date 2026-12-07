@@ -106,4 +106,12 @@ module Rex::Proto::OpcUa::Error
       'server returned ERR'
     end
   end
+
+  # Raised when a service response is neither the response that was asked for
+  # nor a ServiceFault, the only other thing Part 4, section 7.34 allows in its
+  # place. What follows an unexpected TypeId cannot be decoded, since the TypeId
+  # is the only thing that says what it is. Also raised for a ServiceFault that
+  # carries a Good ServiceResult, which that section does not allow and which
+  # would otherwise read as a successful response with no body.
+  class UnexpectedResponseError < OpcUaError; end
 end

@@ -309,6 +309,45 @@ RSpec.describe 'Rex::Proto::OpcUa::SecureChannel' do
       expect { Rex::Proto::OpcUa::SecureChannel.parse_open_response(message_body.byteslice(0, 20)) }
         .to raise_error(::IOError)
     end
+
+    it 'returns an OpenSecureChannelResponse for the captured message' do
+      expect(parsed).to be_a Rex::Proto::OpcUa::SecureChannel::OpenSecureChannelResponse
+    end
+
+    # A refusal at the service level comes back as an OPN whose TypeId names a
+    # ServiceFault. The framing ahead of the TypeId is the captured message's
+    # own; what follows it is built from Part 4, section 7.34, Table 173, since
+    # no capture contains a refusal. Bad_SecurityPolicyRejected is the refusal a
+    # server locked down against SecurityPolicy None would be expected to give.
+    context 'when the server refuses the channel with a ServiceFault' do
+      let(:status) { 0x80550000 }
+      let(:refusal) do
+        message_body.byteslice(0, type_id_offset - Rex::Proto::OpcUa::Tcp::HEADER_LEN) +
+          Rex::Proto::OpcUa::Types::OpcUaNodeId.four_byte_binary(Rex::Proto::OpcUa::Enums::NodeIds::SERVICE_FAULT) +
+          Rex::Proto::OpcUa::Services::ServiceFault.new(
+            response_header: { timestamp: 0, request_handle: 1, service_result: status }
+          ).to_binary_s
+      end
+
+      subject(:parsed) { Rex::Proto::OpcUa::SecureChannel.parse_open_response(refusal) }
+
+      it 'returns the ServiceFault rather than reading a token that is not there' do
+        expect(parsed).to be_a Rex::Proto::OpcUa::Services::ServiceFault
+      end
+
+      it 'carries the ServiceResult the server sent' do
+        expect(parsed.response_header.service_result.snapshot).to eq status
+      end
+    end
+
+    it 'refuses an OPN whose TypeId names some other service' do
+      wrong = message_body.byteslice(0, type_id_offset - Rex::Proto::OpcUa::Tcp::HEADER_LEN) +
+              Rex::Proto::OpcUa::Types::OpcUaNodeId.four_byte_binary(Rex::Proto::OpcUa::Enums::NodeIds::GET_ENDPOINTS_RESPONSE) +
+              message_body.byteslice((response_body_offset - Rex::Proto::OpcUa::Tcp::HEADER_LEN)..)
+
+      expect { Rex::Proto::OpcUa::SecureChannel.parse_open_response(wrong) }
+        .to raise_error(Rex::Proto::OpcUa::Error::UnexpectedResponseError, /expected response type ns=0;i=449, got ns=0;i=431/)
+    end
   end
 
   # The write side of the framing .parse_open_response walks on the way in, in

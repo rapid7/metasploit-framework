@@ -179,4 +179,62 @@ module Rex::Proto::OpcUa::Services
     response_header :response_header
     opc_ua_array    :endpoints, type: :endpoint_description, max_length: MAX_ENDPOINTS
   end
+
+  # ServiceFault. See OPC-UA Specification Part 4, section 7.34, Table 173, and
+  # the ServiceFault StructuredType in reference/opcua/Opc.Ua.Types.bsd, which
+  # is a ResponseHeader and nothing else.
+  #
+  # A server sends this in place of the service response whenever the
+  # ServiceResult is Bad, so a client cannot read the response it asked for and
+  # check its ServiceResult afterwards: by the time the result is Bad the
+  # fields after the header are not there. The response TypeId is the only
+  # thing that says which of the two arrived. See .decode_response.
+  class ServiceFault < BinData::Record
+    endian :little
+
+    response_header :response_header
+  end
+
+  # Decode a service response from the bytes that start at its TypeId, which
+  # is where a reassembled service payload starts.
+  #
+  # What comes back is either the response that was asked for or a
+  # ServiceFault. Both open with a ResponseHeader, so a caller tests
+  # response_header.service_result whichever arrived and only reads further
+  # once it is Good, which a ServiceFault never is.
+  #
+  # Only the namespace 0 FourByte and Numeric forms can name a standard
+  # service, and both decode to the same namespace and identifier, so the form
+  # is not checked.
+  #
+  # @param payload [String] the TypeId followed by the service structure.
+  # @param response_class [Class] the BinData record for the expected response.
+  # @param encoding_id [Integer] the DefaultBinary encoding NodeId identifier
+  #   for the expected response, from Rex::Proto::OpcUa::Enums::NodeIds.
+  # @return [BinData::Record] an instance of response_class, or a ServiceFault.
+  # @raise [Rex::Proto::OpcUa::Error::UnexpectedResponseError] if the TypeId
+  #   names anything else, or a ServiceFault reports a Good ServiceResult.
+  # @raise [BinData::ValidityError] if a record will not decode.
+  # @raise [IOError] if the payload is shorter than the records it declares.
+  def self.decode_response(payload, response_class, encoding_id)
+    raw = payload.to_s.b
+    type_id = Rex::Proto::OpcUa::Types::OpcUaNodeId.read(raw)
+    body = raw.byteslice(type_id.num_bytes..-1).to_s
+    named = type_id.namespace_index.zero? ? type_id.identifier : nil
+
+    case named
+    when encoding_id
+      response_class.read(body)
+    when Rex::Proto::OpcUa::Enums::NodeIds::SERVICE_FAULT
+      fault = ServiceFault.read(body)
+      if fault.response_header.service_result.snapshot.zero?
+        raise Rex::Proto::OpcUa::Error::UnexpectedResponseError, 'ServiceFault carried a Good ServiceResult'
+      end
+
+      fault
+    else
+      raise Rex::Proto::OpcUa::Error::UnexpectedResponseError,
+            "expected response type ns=0;i=#{encoding_id}, got ns=#{type_id.namespace_index};i=#{type_id.identifier.inspect}"
+    end
+  end
 end

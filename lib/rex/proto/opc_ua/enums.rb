@@ -28,10 +28,11 @@ module Rex::Proto::OpcUa::Enums
   # over this transport. All are in namespace 0. A request and its response
   # differ by three, the intervening identifier being the XML encoding.
   #
-  # All six were checked against reference/opcua/NodeIds.csv, where each appears
-  # as <ServiceName>_Encoding_DefaultBinary. The OpenSecureChannel and
+  # All seven were checked against reference/opcua/NodeIds.csv, where each
+  # appears as <ServiceName>_Encoding_DefaultBinary. The OpenSecureChannel and
   # GetEndpoints response identifiers were also read back off the wire from the
-  # captures in spec/file_fixtures/opc_ua.
+  # captures in spec/file_fixtures/opc_ua. SERVICE_FAULT has not been: no lab
+  # server has refused a service, so it rests on the CSV alone.
   module NodeIds
     OPEN_SECURE_CHANNEL_REQUEST = 446
     OPEN_SECURE_CHANNEL_RESPONSE = 449
@@ -39,6 +40,10 @@ module Rex::Proto::OpcUa::Enums
     CLOSE_SECURE_CHANNEL_RESPONSE = 455
     GET_ENDPOINTS_REQUEST = 428
     GET_ENDPOINTS_RESPONSE = 431
+
+    # Sent in place of any service response when the service failed. See
+    # Rex::Proto::OpcUa::Services::ServiceFault.
+    SERVICE_FAULT = 397
   end
 
   # MessageSecurityMode (Part 4, section 7.20, Table 139), matching the
