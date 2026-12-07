@@ -14,6 +14,8 @@ module Http
 ###
 class Server
 
+  attr_accessor :max_request_body_size
+
   include Proto
 
   #
@@ -47,16 +49,17 @@ class Server
   #
   def initialize(port = 80, listen_host = '0.0.0.0', ssl = false, context = {},
                  comm = nil, ssl_cert = nil, ssl_compression = false,
-                 ssl_cipher = nil, ssl_version = nil)
-    self.listen_host     = listen_host
-    self.listen_port     = port
-    self.ssl             = ssl
-    self.context         = context
-    self.comm            = comm
-    self.ssl_cert        = ssl_cert
-    self.ssl_compression = ssl_compression
-    self.ssl_cipher      = ssl_cipher
-    self.ssl_version     = ssl_version
+                 ssl_cipher = nil, ssl_version = nil, max_request_body_size: nil)
+    self.listen_host           = listen_host
+    self.listen_port           = port
+    self.ssl                   = ssl
+    self.context               = context
+    self.comm                  = comm
+    self.ssl_cert              = ssl_cert
+    self.ssl_compression       = ssl_compression
+    self.ssl_cipher            = ssl_cipher
+    self.ssl_version           = ssl_version
+    self.max_request_body_size = max_request_body_size
     self.listener        = nil
     self.resources       = {}
     self.server_name     = DefaultServer
@@ -73,7 +76,7 @@ class Server
   #
   # Returns the hardcore alias for the HTTP service
   #
-  def self.hardcore_alias(*args)
+  def self.hardcore_alias(*args, **_kwargs)
     "#{(args[0] || '')}-#{(args[1] || '')}-#{args[4] || ''}"
   end
 
@@ -274,6 +277,12 @@ protected
             return
           end
           close_client(cli)
+          begin
+            elog("Rejected request from #{cli.peerhost}:#{cli.peerport}: #{cli.request.error&.message}", 'core')
+          rescue StandardError
+            # A logging sink failure must never be mistaken for a reason to leave
+            # the connection open; it's already closed above.
+          end
       end
     rescue EOFError
       if (cli.request.completed?)
@@ -329,12 +338,15 @@ protected
     # The listener starts before its first resource is mounted. There is no
     # handler that can consume a body during that interval.
     return 0 if resources.empty?
-    return unless resources.each_value.any? { |resource| !resource[3].nil? }
+    return max_request_body_size unless resources.each_value.any? { |resource| !resource[3].nil? }
 
     # An unmatched request will be rejected, so it needs no buffered body.
     # Other mounted handlers retain their independently configured limits.
     resource = resource_for(cli, request)[1]
-    resource ? resource[3] : 0
+    resource_limit = resource ? resource[3] : 0
+    # A route can tighten the server-wide limit, including one set by a
+    # colocated RPC service, but must never raise it.
+    [max_request_body_size, resource_limit].compact.min
   end
 
   # Resolve limits and dispatch through the same mounted resource.

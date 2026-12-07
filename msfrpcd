@@ -159,6 +159,7 @@ if $PROGRAM_NAME == __FILE__
       "-P" => [ true,  "Specify the password to access msfrpcd"                            ],
       "-u" => [ true,  "URI for Web server"                                                ],
       "-t" => [ true,  "Token Timeout seconds (default: #{opts['TokenTimeout']})"          ],
+      "-m" => [ true,  "Maximum RPC request body size in MB (default: 100)"                ],
       "-S" => [ false, "Disable SSL on the RPC socket"                                     ],
       "-f" => [ false, "Run the daemon in the foreground"                                  ],
       "-n" => [ false, "Disable database"                                                  ],
@@ -183,6 +184,13 @@ if $PROGRAM_NAME == __FILE__
       opts['Pass'] = val
     when "-t"
       opts['TokenTimeout'] = val.to_i
+    when "-m"
+      max_request_size_mb = Integer(val, exception: false)
+      if max_request_size_mb.nil? || max_request_size_mb <= 0
+        print("\nInvalid value for -m: #{val.inspect} (must be a positive integer)\n")
+        exit(1)
+      end
+      opts['MaxRequestSize'] = max_request_size_mb * 1024 * 1024
     when "-f"
       foreground = true
     when "-u"

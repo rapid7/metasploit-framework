@@ -42,5 +42,18 @@ RSpec.describe Rex::Proto::Steam do
       actual_info = steam.a2s_info_decode(File.binread(File.join(File.dirname(__FILE__), 'steam_info.bin')))
       expect(actual_info).to eq(expected_info)
     end
+
+    # Regression: the environment byte 'm' (0x6d) also denotes Mac (alongside
+    # the legacy 'o'), but its case branch was empty and yielded a nil
+    # environment instead of 'Mac'.
+    it "decodes the 'm' environment byte as Mac" do
+      body = [
+        17, 'Test Server', 'de_dust', 'cstrike', 'Counter-Strike',
+        10, 5, 16, 0, 100, 109, 0, 0, '1.0.0.0', 0
+      ].pack('CZ*Z*Z*Z*SCCCCCCCZ*C')
+      response = steam.encode_message('I', body)
+
+      expect(steam.a2s_info_decode(response)[:environment]).to eq('Mac')
+    end
   end
 end
