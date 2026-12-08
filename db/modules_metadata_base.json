@@ -116245,6 +116245,67 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_multi/http/gogs_git_symlink_rce": {
+    "name": "Gogs Git Repository Symlink .git/config Overwrite RCE (CVE-2025-8110)",
+    "fullname": "exploit/multi/http/gogs_git_symlink_rce",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2025-12-10",
+    "type": "exploit",
+    "author": [
+      "Ghxstsec",
+      "zAbuQasem"
+    ],
+    "description": "This module exploits CVE-2025-8110, an authenticated Remote Code Execution\n          vulnerability in Gogs git service. An authenticated attacker can:\n\n          1. Create a repository and push a symbolic link that points to .git/config\n          of another repository.\n          2. Use the Gogs API to overwrite the target config file through the symlink.\n          3. Inject a malicious sshCommand directive into .git/config.\n          4. Trigger execution when Gogs performs a Git operation that invokes SSH\n          transport, resulting in arbitrary command execution on the server.\n\n          This vulnerability affects Gogs <= 0.13.3 and stems from a path traversal\n          flaw in the content API that does not validate symlink targets before writing.",
+    "references": [
+      "CVE-2025-8110",
+      "GHSA-mq8m-42gh-wq7r",
+      "URL-https://www.wiz.io/blog/wiz-research-gogs-cve-2025-8110-rce-exploit",
+      "URL-https://github.com/Ghxstsec/CVE-2025-8110"
+    ],
+    "platform": "Unix",
+    "arch": "cmd",
+    "rport": 3000,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Unix Command"
+    ],
+    "mod_time": "2026-12-02 19:45:26 +0000",
+    "path": "/modules/exploits/multi/http/gogs_git_symlink_rce.rb",
+    "is_install_path": true,
+    "ref_name": "multi/http/gogs_git_symlink_rce",
+    "check": true,
+    "post_auth": true,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "artifacts-on-disk",
+        "ioc-in-logs"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_multi/http/gogs_rebase_rce": {
     "name": "Gogs Git Rebase Argument Injection RCE",
     "fullname": "exploit/multi/http/gogs_rebase_rce",
