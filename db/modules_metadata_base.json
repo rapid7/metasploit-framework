@@ -326706,6 +326706,52 @@
     "needs_cleanup": null,
     "actions": []
   },
+  "post_osx/gather/terminal_save_state": {
+    "name": "macOS Terminal/iTerm2 Saved State Recovery",
+    "fullname": "post/osx/gather/terminal_save_state",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "post",
+    "author": [
+      "h00die",
+      "willmcginnis",
+      "Willi Ballenthin <willi.ballenthin@gmail.com>",
+      "kshitij Kumar <kshitij.kumar@crowdstrike.com>"
+    ],
+    "description": "This module enumerates the saved state files for the Terminal and iTerm2\n          applications on macOS 10.7-14, and Terminal's daemon container saved\n          state on macOS 15 and later (requires Full Disk Access).\n          These files are encrypted with AES-128-CBC, but\n          the key is stored in plaintext in the accompanying windows.plist file.\n          The decrypted files contain a copy of what was sent to and from the\n          terminal, which may include sensitive information.\n\n          Tested against macOS 11.7.11 and 10.15.3.",
+    "references": [
+      "URL-https://www.crowdstrike.com/en-us/blog/reconstructing-command-line-activity-on-macos/",
+      "URL-https://gist.github.com/williballenthin/ab23abd5eec5bf5a272bfcfb2342ec04",
+      "ATT&CK-T1552.003"
+    ],
+    "platform": "OSX",
+    "arch": "",
+    "rport": null,
+    "autofilter_ports": null,
+    "autofilter_services": null,
+    "targets": null,
+    "mod_time": "2026-11-04 18:11:58 +0000",
+    "path": "/modules/post/osx/gather/terminal_save_state.rb",
+    "is_install_path": true,
+    "ref_name": "osx/gather/terminal_save_state",
+    "check": false,
+    "post_auth": true,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [],
+      "Reliability": []
+    },
+    "session_types": [
+      "meterpreter",
+      "shell"
+    ],
+    "needs_cleanup": null,
+    "actions": []
+  },
   "post_osx/gather/vnc_password_osx": {
     "name": "OS X Display Apple VNC Password",
     "fullname": "post/osx/gather/vnc_password_osx",
