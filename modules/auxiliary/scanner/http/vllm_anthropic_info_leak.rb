@@ -86,7 +86,10 @@ class MetasploitModule < Msf::Auxiliary
     res = send_request_cgi('method' => 'GET', 'uri' => normalize_uri(target_uri.path, 'v1', 'models'))
     return nil unless res&.code == 200
 
-    data = res.get_json_document&.dig('data')
+    body = res.get_json_document
+    return nil unless body.is_a?(Hash)
+
+    data = body['data']
     return nil unless data.is_a?(Array) && data.first.is_a?(Hash)
 
     data.first['id']
@@ -118,7 +121,13 @@ class MetasploitModule < Msf::Auxiliary
       'data' => body
     )
     return nil unless res
-    return :no_messages if res.code == 404
+
+    if res.code == 404
+      body = res.get_json_document
+      return nil if body.is_a?(Hash) && body['error'].is_a?(Hash) && body['error']['type'] == 'NotFoundError'
+
+      return :no_messages
+    end
 
     msg = res.body.to_s
     return :leak if msg =~ LEAK_RE
