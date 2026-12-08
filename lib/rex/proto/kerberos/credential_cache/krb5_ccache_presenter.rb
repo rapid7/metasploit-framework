@@ -152,11 +152,13 @@ module Rex::Proto::Kerberos::CredentialCache
     # @param [Rex::Proto::Kerberos::CredentialCache::Krb5CcacheCredential] cred A cache configuration entry
     # @param [String] trace_mode One of metadata, ticket, full
     # @return [String] The configuration key, the principal it applies to (if any) and its value, like klist -C.
-    #   Metadata mode shows the value's length instead of the value.
+    #   Only full mode shows the value; other modes show its length. Names are escaped so that
+    #   cache-supplied text cannot add lines or terminal controls to the output.
     def present_config_entry(cred, trace_mode: TRACE_MODE_FULL)
       _conf_data, name, principal = cred.server.components.snapshot
-      name = "#{name}(#{principal})" if principal
-      return "Config: #{name} (value length: #{cred.ticket.length})" if trace_mode == TRACE_MODE_METADATA
+      name = "#{name.to_s.dump[1..-2]}(#{principal.to_s.dump[1..-2]})" if principal
+      name = name.to_s.dump[1..-2] unless principal
+      return "Config: #{name} (value length: #{cred.ticket.length})" unless trace_mode == TRACE_MODE_FULL
 
       "Config: #{name} = #{cred.ticket.value.inspect}"
     end
