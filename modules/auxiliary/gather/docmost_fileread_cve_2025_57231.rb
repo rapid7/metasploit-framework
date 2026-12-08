@@ -69,7 +69,7 @@ class MetasploitModule < Msf::Auxiliary
       'avatar'
     )
 
-    fail_with(Failure::BadConfig, 'DEPTH must be a positive integer')
+    fail_with(Failure::BadConfig, 'DEPTH must be a positive integer') if datastore['DEPTH'] < 1
     traverse = '..%2F' * datastore['DEPTH']
     route += "/#{traverse}#{filepath}"
 
