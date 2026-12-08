@@ -47432,6 +47432,63 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_scanner/http/vllm_anthropic_info_leak": {
+    "name": "vLLM Anthropic Router Heap-Address Information Leak Scanner",
+    "fullname": "auxiliary/scanner/http/vllm_anthropic_info_leak",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-06-11",
+    "type": "auxiliary",
+    "author": [
+      "Kenneth LaCroix"
+    ],
+    "description": "This module detects vLLM servers affected by CVE-2026-54236, an\n          incomplete fix for CVE-2026-22778. The original fix added\n          sanitize_message to the OpenAI router's exception handlers so a\n          malformed image no longer leaks the Pillow BytesIO object repr\n          (\"<_io.BytesIO object at 0x...>\", a live heap address). However the\n          Anthropic-compatible router (/v1/messages, added in early 2026) and the\n          speech-to-text endpoints echo str(exc) directly, so the same malformed\n          image still leaks the heap address verbatim through those paths. The\n          leak weakens ASLR and is the entry primitive of the CVE-2026-22778 RCE\n          chain. All versions up to and including 0.23.0 are affected; no fixed\n          release was available at disclosure.\n\n          The module auto-detects the served model via /v1/models and sends a\n          single benign request to /v1/messages containing a deliberately\n          malformed base64 image. A leaked \"0x\" heap address is reported\n          vulnerable; a sanitized message or an absent endpoint is reported safe.\n          The probe never reaches the downstream heap-overflow code path.",
+    "references": [
+      "CVE-2026-54236",
+      "CVE-2026-22778",
+      "GHSA-hgg8-fqqc-vfmw",
+      "URL-https://advisories.gitlab.com/pypi/vllm/CVE-2026-54236/",
+      "URL-https://github.com/vllm-project/vllm/pull/45119"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 8000,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-12-08 12:54:33 +0000",
+    "path": "/modules/auxiliary/scanner/http/vllm_anthropic_info_leak.rb",
+    "is_install_path": true,
+    "ref_name": "scanner/http/vllm_anthropic_info_leak",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [],
+      "SideEffects": [
+        "ioc-in-logs"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
   "auxiliary_scanner/http/vllm_multimodal_info_leak": {
     "name": "vLLM Multimodal Heap-Address Information Leak Scanner",
     "fullname": "auxiliary/scanner/http/vllm_multimodal_info_leak",
