@@ -163,4 +163,181 @@ RSpec.describe 'Zimbra loginAs delegation' do
       expect(mod.send(:prepare_grantee_context)).to include(victim_uuid: context[:victim_uuid], grantee_uuid: context[:grantee_uuid])
     end
   end
+
+  describe 'receipt-based revocation' do
+    let(:context) do
+      {
+        status: :success, token: 'owner-token', version: Rex::Version.new('10.1.22'),
+        victim: 'owner@example.test', victim_uuid: '11111111-1111-4111-8111-1111111111aa',
+        grantee: 'grantee@example.test', grantee_uuid: '22222222-2222-4222-8222-2222222222bb'
+      }
+    end
+    let(:present) { { status: :success, allow: true, deny: false } }
+    let(:absent) { { status: :success, allow: false, deny: false } }
+
+    before do
+      mod.datastore.merge!(
+        'ACTION' => 'REVOKE', 'GRANT_API' => 'LEGACY_MAIL',
+        'EXPECTED_OWNER_UUID' => context[:victim_uuid].upcase,
+        'EXPECTED_GRANTEE_UUID' => context[:grantee_uuid].upcase
+      )
+      allow(mod).to receive(:prepare_owner_context).and_return(context)
+    end
+
+    {
+      'EXPECTED_OWNER_UUID' => :victim_uuid,
+      'EXPECTED_GRANTEE_UUID' => :grantee_uuid
+    }.each do |option, identity|
+      it "refuses a changed #{identity} before reading or changing permissions" do
+        context[identity] = '33333333-3333-4333-8333-333333333333'
+        expect(mod).not_to receive(:permission_state)
+        expect(mod).not_to receive(:store_permission_recovery)
+        expect(mod).not_to receive(:mutate_permission)
+
+        result = mod.check
+        expect(result).to eq(Msf::Exploit::CheckCode::Unknown)
+        expect(result.message).to include(option)
+        expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /#{option}/)
+      end
+
+      it "cannot bypass the #{identity} pin with ForceExploit" do
+        context[identity] = '33333333-3333-4333-8333-333333333333'
+        mod.datastore.merge!('AutoCheck' => true, 'ForceExploit' => true)
+        expect(mod).not_to receive(:permission_state)
+        expect(mod).not_to receive(:mutate_permission)
+
+        expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /#{option}/)
+      end
+
+      [nil, 'not-a-uuid'].each do |value|
+        it "rejects #{value.nil? ? 'missing' : 'malformed'} #{option} before authentication" do
+          mod.datastore[option] = value
+          expect(mod).not_to receive(:prepare_owner_context)
+          expect(mod).not_to receive(:mutate_permission)
+
+          expect(mod.check).to eq(Msf::Exploit::CheckCode::Unknown)
+          expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /#{option}/)
+        end
+      end
+    end
+
+    it 'checks the UUIDs case-insensitively and stores pinned recovery guidance before revoking' do
+      allow(mod).to receive(:permission_state).with(context).and_return(present, absent)
+      stored = nil
+      expect(mod).to receive(:store_loot) do |type, content_type, _host, data, *_rest|
+        expect([type, content_type]).to eq(['zimbra.loginas.recovery', 'application/json'])
+        stored = JSON.parse(data)
+        expect(stored.fetch('owner').fetch('id')).to eq(context[:victim_uuid])
+        expect(stored.fetch('grantee').fetch('id')).to eq(context[:grantee_uuid])
+        expect(stored.fetch('recovery')).to include('EXPECTED_OWNER_UUID to owner.id', 'EXPECTED_GRANTEE_UUID to grantee.id')
+        '/tmp/revoke-recovery.json'
+      end
+      expect(mod).to receive(:mutate_permission).with(context, 'LEGACY_MAIL', grant: false) do
+        expect(stored).not_to be_nil
+        { status: :success, changed: true }
+      end
+
+      mod.run
+      expect(mod.instance_variable_get(:@pending_revoke)).to be_nil
+    end
+
+    it 'preserves ordinary name-based revocation when neither expected UUID is configured' do
+      mod.datastore.merge!('EXPECTED_OWNER_UUID' => nil, 'EXPECTED_GRANTEE_UUID' => nil)
+      allow(mod).to receive(:permission_state).with(context).and_return(present, absent)
+      allow(mod).to receive(:store_permission_recovery).with(context, 'LEGACY_MAIL', grant: false, preflight: present).and_return('/tmp/revoke-recovery.json')
+      expect(mod).to receive(:mutate_permission).with(context, 'LEGACY_MAIL', grant: false).and_return(status: :success, changed: true)
+
+      mod.run
+      expect(mod.instance_variable_get(:@pending_revoke)).to be_nil
+    end
+
+    context 'when an acknowledged grant is still awaiting cleanup' do
+      let(:pending) do
+        recorded = context.merge(victim_uuid: context[:victim_uuid].upcase, grantee_uuid: context[:grantee_uuid].upcase)
+        { acknowledged: true, receipt: '/tmp/grant-recovery.json', context: recorded, api: 'LEGACY_MAIL', target: mod.send(:cleanup_target) }
+      end
+
+      before do
+        mod.datastore.merge!('EXPECTED_OWNER_UUID' => nil, 'EXPECTED_GRANTEE_UUID' => nil)
+        mod.instance_variable_set(:@created_grant, pending)
+      end
+
+      %i[victim_uuid grantee_uuid].each do |identity|
+        it "preserves the pending grant when the current #{identity} has changed" do
+          context[identity] = '33333333-3333-4333-8333-333333333333'
+          expect(mod).not_to receive(:permission_state)
+          expect(mod).not_to receive(:store_permission_recovery)
+          expect(mod).not_to receive(:mutate_permission)
+
+          expect(mod.check).to eq(Msf::Exploit::CheckCode::Unknown)
+          expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /pending grant's .* UUID/)
+          mod.datastore.merge!(
+            'EXPECTED_OWNER_UUID' => context[:victim_uuid], 'EXPECTED_GRANTEE_UUID' => context[:grantee_uuid],
+            'AutoCheck' => true, 'ForceExploit' => true
+          )
+          expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /pending grant's .* UUID/)
+          expect(mod.instance_variable_get(:@created_grant)).to equal(pending)
+        end
+      end
+
+      it 'refuses to recover a pending grant through different target settings' do
+        mod.datastore['RPORT'] = 8443
+        expect(mod).not_to receive(:permission_state)
+        expect(mod).not_to receive(:mutate_permission)
+
+        expect(mod.check).to eq(Msf::Exploit::CheckCode::Unknown)
+        expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /different target settings/)
+        expect(mod.instance_variable_get(:@created_grant)).to equal(pending)
+      end
+
+      it 'refuses pending recovery when its original owner UUID is missing' do
+        pending[:context][:victim_uuid] = nil
+        expect(mod).not_to receive(:permission_state)
+        expect(mod).not_to receive(:mutate_permission)
+
+        expect(mod.check).to eq(Msf::Exploit::CheckCode::Unknown)
+        expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /pending grant's owner UUID/)
+        expect(mod.instance_variable_get(:@created_grant)).to equal(pending)
+      end
+
+      it 'revokes only the matching recorded pair and clears the pending state' do
+        allow(mod).to receive(:permission_state).with(context).and_return(present, absent)
+        allow(mod).to receive(:store_permission_recovery).with(context, 'LEGACY_MAIL', grant: false, preflight: present).and_return('/tmp/revoke-recovery.json')
+        expect(mod).to receive(:mutate_permission).with(context, 'LEGACY_MAIL', grant: false).and_return(status: :success, changed: true)
+
+        mod.run
+        expect(mod.instance_variable_get(:@created_grant)).to be_nil
+        expect(mod.instance_variable_get(:@pending_revoke)).to be_nil
+      end
+    end
+  end
+
+  describe 'owner identity required for permission operations' do
+    before do
+      mod.datastore.merge!('GRANT_API' => 'LEGACY_MAIL', 'PASSWORD' => nil)
+      allow(mod).to receive(:zimbra_authenticate).with('owner@example.test', 'owner-password').and_return(status: :success, token: 'owner-token')
+      allow(mod).to receive(:record_authentication)
+      response = Nokogiri::XML('<GetInfoResponse xmlns="urn:zimbraAccount"><name>owner@example.test</name><version>10.1.22</version></GetInfoResponse>')
+      allow(mod).to receive(:zimbra_soap_request).with(
+        anything, expected_response: 'GetInfoResponse', namespace: 'urn:zimbraAccount', auth_token: 'owner-token'
+      ).and_return(status: :success, http_code: 200, node: response.root)
+    end
+
+    %w[GRANT REVOKE].each do |operation|
+      it "refuses #{operation} when a valid GetInfoResponse omits the account ID" do
+        mod.datastore['ACTION'] = operation
+        expect(mod).not_to receive(:zimbra_account_info)
+        expect(mod).not_to receive(:permission_state)
+        expect(mod).not_to receive(:store_permission_recovery)
+        expect(mod).not_to receive(:mutate_permission)
+
+        result = mod.check
+        expect(result).to eq(Msf::Exploit::CheckCode::Unknown)
+        expect(result.message).to include('valid owner account UUID')
+        expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /valid owner account UUID/)
+        mod.datastore.merge!('AutoCheck' => true, 'ForceExploit' => true)
+        expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /valid owner account UUID/)
+      end
+    end
+  end
 end

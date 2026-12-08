@@ -73,6 +73,9 @@ Before submitting a grant or revoke, the module saves a JSON recovery receipt as
 `zimbra.loginas.recovery` loot. It contains the target settings, account names
 and UUIDs, selected handler, and intended cleanup policy, without credentials
 or authentication tokens. The receipt records an attempt, not its final result.
+The authenticated owner's GetInfo response must contain a valid account UUID;
+otherwise the module refuses permission operations before creating a receipt or
+submitting a mutation.
 An acknowledged new grant is cleaned up after a later failure even when
 `REVOKE_AFTER` is false. If the grant response is lost or malformed, its outcome
 remains indeterminate: an absent ACE could still appear later, while an existing
@@ -82,10 +85,12 @@ ambiguous entry or declare the attempt complete.
 Automatic cleanup belongs to the GRANT execution that created the entry. A
 subsequent check, LIST, or READ cannot authorize that cleanup. When an acknowledged
 grant still needs cleanup, direct reuse of that execution instance refuses actions
-other than REVOKE. Normal console runs use fresh module instances, so this guard
+other than REVOKE. That REVOKE must match the stored target settings and both
+original account UUIDs, even if no expected UUID options were supplied. Normal
+console runs use fresh module instances, so this guard
 cannot prevent a later LIST or READ while the grant remains. Follow the receipt-based recovery procedure below
 before taking another action; if removal is intended, use a fresh instance with
-`ACTION REVOKE` and the recorded target and account identities.
+`ACTION REVOKE` and both expected UUIDs from the receipt.
 
 A lost or malformed revoke acknowledgement also leaves an indeterminate
 operation, even if an ACL read currently shows no allow entry. The original
@@ -99,7 +104,18 @@ prove this. If completion cannot be established, retain the receipt and keep
 the outcome unresolved. Once completion is established, inspect the owner's
 `zimbraACE` list and compare the account UUIDs with the receipt. If removal is
 intended, use a fresh module instance, select `ACTION REVOKE`, configure the recorded
-target/accounts and `GRANT_API`, supply the owner password, and run the module.
+target/accounts and `GRANT_API`, and supply the owner password. Pin the original
+account identities before running:
+
+```text
+set EXPECTED_OWNER_UUID <owner.id from the receipt>
+set EXPECTED_GRANTEE_UUID <grantee.id from the receipt>
+```
+
+The module refuses revocation if either freshly resolved UUID differs, including
+when an account name has been reassigned. Both options must be set together.
+If an account was renamed, look up its current name using the recorded UUID and
+update `VICTIM` or `USERNAME` while keeping the expected UUID unchanged.
 Confirm the complete ACL matches its intended state and fresh delegated access
 is denied. A fresh instance cannot determine whether an earlier request is still
 running, and its successful revoke does not resolve that earlier uncertainty.
@@ -132,8 +148,10 @@ The receipt also survives termination of the Metasploit process.
 7. Run: `set ITEM_ID <listed-composite-id>`
 8. Run: `run`
 9. Run: `set ACTION REVOKE`
-10. Run: `run`
-11. Confirm an administrative `zimbraACE` query has returned to its baseline.
+10. Set `EXPECTED_OWNER_UUID` to `owner.id` from the saved grant receipt and
+    `EXPECTED_GRANTEE_UUID` to its `grantee.id`.
+11. Run: `run`
+12. Confirm an administrative `zimbraACE` query has returned to its baseline.
 
 The legacy route can also be tested explicitly with `set GRANT_API
 LEGACY_MAIL`. The final fixed-branch control should select the account route
@@ -177,6 +195,24 @@ Selects the matched grant and revoke handlers:
 * `LEGACY_MAIL` uses `GrantPermissionRequest` and `RevokePermissionRequest`.
   This is CVE-2026-137843, affected from 10.1.0 through 10.1.22.
 
+### EXPECTED_OWNER_UUID
+
+For receipt-based `REVOKE` recovery, set this to the receipt's `owner.id` and
+set `EXPECTED_GRANTEE_UUID` as well. The authenticated owner must still have
+this UUID before the module reads or changes the selected permission. A mismatch
+returns `Unknown` from `check` and prevents `run` from submitting a revoke.
+
+### EXPECTED_GRANTEE_UUID
+
+For receipt-based `REVOKE` recovery, set this to the receipt's `grantee.id`.
+Both expected UUID options must be supplied together. They prevent reassigned
+account names from selecting a different grant. On a fresh instance without a
+pending grant, omitting both retains ordinary revocation of the accounts currently
+identified by `VICTIM` and `USERNAME`. A retained grant's target and UUIDs always
+remain binding; setting these options cannot retarget its recovery.
+For a grant receipt from either Zimbra XSS module, use `permission.mailboxId`
+for `EXPECTED_OWNER_UUID` and `permission.granteeId` for `EXPECTED_GRANTEE_UUID`.
+
 ### QUERY
 
 Zimbra mailbox search used by `LIST`. It defaults to `in:inbox` and is scoped
@@ -207,7 +243,7 @@ matching grant exists, and applies the selected handler's version boundary
 without changing state. For `LIST` and `READ`, it safely attempts a one-item
 search through the existing delegation and returns `Detected` when access works.
 That result does not establish how the existing grant was created. For
-`REVOKE`, it confirms the exact allow entry exists and blocks the fixed
+`REVOKE`, it checks any configured expected UUIDs, confirms the exact allow entry exists, and blocks the fixed
 `ACCOUNT` handler on 10.1.20 or later; `AUTO` selects the legacy revocation
 handler on those releases.
 
