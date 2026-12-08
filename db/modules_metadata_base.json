@@ -7550,6 +7550,73 @@
       }
     ]
   },
+  "auxiliary_admin/ldap/kerberloss": {
+    "name": "KerberLoss Active Directory SPN Confusion",
+    "fullname": "auxiliary/admin/ldap/kerberloss",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-03-10",
+    "type": "auxiliary",
+    "author": [
+      "Shai Laron",
+      "Elliot Belt",
+      "adilalperenciftci"
+    ],
+    "description": "This module audits for and exercises the KerberLoss service principal name (SPN)\n          comparison inconsistency in Active Directory. A user with permission to write the\n          servicePrincipalName attribute of another account can add an SPN containing a\n          comparison-ignorable Unicode character. On affected domain controllers, a request\n          for the visually identical SPN can resolve to the modified account or become\n          ambiguous, enabling service impersonation or authentication downgrade conditions.\n\n          The AUDIT action is read-only. CHECK uses a random, non-service probe SPN and removes\n          it in an ensure block. HIJACK adds the selected value and leaves it in place only when\n          LDAP resolution is effective. CLEANUP removes that exact value. LDAP resolution alone\n          does not prove that a Kerberos service ticket can be decrypted by the target account.",
+    "references": [
+      "CVE-2026-25177",
+      "URL-https://www.semperis.com/blog/identity-crisis-novel-vulnerabilities-leading-to-kerberos-downgrade-dos-and-full-domain-takeover/",
+      "URL-https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-25177",
+      "URL-https://felixbillieres.github.io/posts/kerberloss-cve-2026-25177/"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 389,
+    "autofilter_ports": [],
+    "autofilter_services": [],
+    "targets": null,
+    "mod_time": "2026-11-10 01:49:38 +0000",
+    "path": "/modules/auxiliary/admin/ldap/kerberloss.rb",
+    "is_install_path": true,
+    "ref_name": "admin/ldap/kerberloss",
+    "check": false,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "config-changes"
+      ]
+    },
+    "session_types": [
+      "ldap"
+    ],
+    "needs_cleanup": false,
+    "actions": [
+      {
+        "name": "AUDIT",
+        "description": "Read the target SPNs and current owners of the requested SPN"
+      },
+      {
+        "name": "CHECK",
+        "description": "Use and remove a random probe SPN to test comparison behavior"
+      },
+      {
+        "name": "CLEANUP",
+        "description": "Remove the exact hidden-character SPN from the target account"
+      },
+      {
+        "name": "HIJACK",
+        "description": "Add a hidden-character SPN to the target account"
+      }
+    ]
+  },
   "auxiliary_admin/ldap/ldap_object_attribute": {
     "name": "LDAP Update Object",
     "fullname": "auxiliary/admin/ldap/ldap_object_attribute",
