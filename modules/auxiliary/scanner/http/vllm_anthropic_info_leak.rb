@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 ##
 # This module requires Metasploit: https://metasploit.com/download
 # Current source: https://github.com/rapid7/metasploit-framework
@@ -11,9 +13,9 @@ class MetasploitModule < Msf::Auxiliary
   # Vulnerable builds echo PIL's UnidentifiedImageError verbatim, embedding the
   # BytesIO object's heap address. The CVE-2026-22778 fix (sanitize_message)
   # collapses it to "<_io.BytesIO object>" with no address.
-  LEAK_RE = /<_io\.BytesIO object at 0x[0-9a-fA-F]+>/.freeze
-  SANITIZED_RE = /<_io\.BytesIO object>/.freeze
-  NO_IMAGE_RE = /does not support image input|image input is not supported|not a multimodal|no.*multimodal/i.freeze
+  LEAK_RE = /<_io\.BytesIO object at 0x[0-9a-fA-F]+>/
+  SANITIZED_RE = /<_io\.BytesIO object>/
+  NO_IMAGE_RE = /does not support image input|image input is not supported|not a multimodal|no.*multimodal/i
 
   def initialize(info = {})
     super(
@@ -130,13 +132,14 @@ class MetasploitModule < Msf::Auxiliary
     ver = detect_version
     leak = probe_messages_leak(detect_model)
     if ver || leak == :leak
-      report_service(
+      service_info = {
         host: rhost,
         port: rport,
         proto: 'tcp',
-        name: ssl ? 'https' : 'http',
-        info: ver ? "vLLM #{ver}" : 'vLLM'
-      )
+        name: ssl ? 'https' : 'http'
+      }
+      service_info[:info] = "vLLM #{ver}" if ver
+      report_service(service_info)
     end
     tag = ver ? " (vLLM #{ver})" : ''
 
