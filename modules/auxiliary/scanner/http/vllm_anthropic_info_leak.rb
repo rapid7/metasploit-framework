@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 ##
 # This module requires Metasploit: https://metasploit.com/download
 # Current source: https://github.com/rapid7/metasploit-framework
@@ -130,16 +128,16 @@ class MetasploitModule < Msf::Auxiliary
 
   def check_host(_ip)
     ver = detect_version
-    if ver
+    leak = probe_messages_leak(detect_model)
+    if ver || leak == :leak
       report_service(
         host: rhost,
         port: rport,
         proto: 'tcp',
         name: ssl ? 'https' : 'http',
-        info: "vLLM #{ver}"
+        info: ver ? "vLLM #{ver}" : 'vLLM'
       )
     end
-    leak = probe_messages_leak(detect_model)
     tag = ver ? " (vLLM #{ver})" : ''
 
     case leak
@@ -162,9 +160,9 @@ class MetasploitModule < Msf::Auxiliary
     code = check_host(ip)
 
     if code == Exploit::CheckCode::Vulnerable
-      print_good("#{peer} - #{code.reason}")
+      print_good(code.reason)
     else
-      print_status("#{peer} - #{code.reason}")
+      print_status(code.reason)
       return
     end
 
