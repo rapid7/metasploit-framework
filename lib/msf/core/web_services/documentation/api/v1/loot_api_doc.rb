@@ -23,6 +23,8 @@ module Msf::WebServices::Documentation::Api::V1::LootApiDoc
   CREATE_PATH_DESC = 'The name to give the file on the server. All files are stored in a server configured path, so a full path is not needed. If there is a corresponding file on disk, the given value will be prepended with a unique string to prevent accidental overwrites of other files.'
   CREATE_PATH_EXAMPLE = 'password_file.txt'
 
+  UPDATE_PATH_DESC = 'The new filename, which must not end in a path separator. Omit this field or send the exact stored path to update metadata without renaming the file.'
+
 # Swagger documentation for loot model
   swagger_schema :Loot do
     key :required, [:name, :ltype, :path]
@@ -214,7 +216,7 @@ module Msf::WebServices::Documentation::Api::V1::LootApiDoc
           property :host_id, type: :integer, format: :int32, description: HOST_ID_DESC
           property :service_id, type: :integer, format: :int32, description: SERVICE_ID_DESC
           property :ltype, type: :string, description: LTYPE_DESC, example: LTYPE_EXAMPLE, required: true
-          property :path, type: :string, description: CREATE_PATH_DESC, example: CREATE_PATH_EXAMPLE, required: true
+          property :path, type: :string, description: UPDATE_PATH_DESC, example: CREATE_PATH_EXAMPLE
           property :ctype, type: :string, description: CONTENT_TYPE_DESC, example: CONTENT_TYPE_EXAMPLE
           property :name, type: :string, description: NAME_DESC, example: NAME_EXAMPLE, required: true
           property :info, type: :string, description: INFO_DESC
@@ -230,10 +232,24 @@ module Msf::WebServices::Documentation::Api::V1::LootApiDoc
         end
       end
 
+      response 400 do
+        key :description, 'The loot ID is missing or the update is invalid, such as a rename of loot without a regular file in the loot directory.'
+        schema do
+          key :$ref, :ErrorModel
+        end
+      end
+
       response 401 do
         key :description, Msf::WebServices::Documentation::Api::V1::RootApiDoc::DEFAULT_RESPONSE_401
         schema do
           key :'$ref', :AuthErrorModel
+        end
+      end
+
+      response 404 do
+        key :description, 'Loot record was not found.'
+        schema do
+          key :$ref, :ErrorModel
         end
       end
 
