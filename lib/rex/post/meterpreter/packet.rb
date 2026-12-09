@@ -127,6 +127,8 @@ TLV_TYPE_TARGET_UNIX_TS        = TLV_META_TYPE_QWORD  | 738
 TLV_TYPE_TARGET_LOCAL_UNIX_TS  = TLV_META_TYPE_QWORD  | 739
 TLV_TYPE_ASYNC_LEASE_ENABLED   = TLV_META_TYPE_BOOL   | 740
 TLV_TYPE_ASYNC_LEASE_TTL       = TLV_META_TYPE_UINT   | 741
+# Match the surrounding constants in this legacy unindented namespace.
+TLV_TYPE_ASYNC_DRAIN = TLV_META_TYPE_BOOL | 742 # rubocop:disable Layout/IndentationWidth
 
 #
 # Configuration & C2 options

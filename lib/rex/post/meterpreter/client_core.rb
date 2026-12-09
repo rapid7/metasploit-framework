@@ -604,6 +604,9 @@ class ClientCore < Extension
 
     request = Packet.create_request(COMMAND_ID_CORE_ASYNC_MODE)
     request.add_tlv(TLV_TYPE_ASYNC_ENABLED, opts[:enabled])
+    # Independent requests may already have replies queued on the target. Keep
+    # them deliverable while switching new responses back to synchronous sends.
+    request.add_tlv(TLV_TYPE_ASYNC_DRAIN, true) unless opts[:enabled]
     request.add_tlv(TLV_TYPE_ASYNC_POLL_INTERVAL, opts[:poll_interval]) if opts[:poll_interval]
     request.add_tlv(TLV_TYPE_ASYNC_POLL_JITTER, opts[:jitter]) if opts[:jitter]
     request.add_tlv(TLV_TYPE_ASYNC_WORK_START, opts[:work_start]) if opts[:work_start]

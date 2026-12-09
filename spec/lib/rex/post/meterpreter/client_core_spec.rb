@@ -126,6 +126,14 @@ RSpec.describe Rex::Post::Meterpreter::ClientCore do
       expect(client_core.async_mode(enabled: true)).to eq(response)
     end
 
+    it 'does not request queue draining when enabling async mode' do
+      client_core.async_mode(enabled: true)
+
+      expect(client).to have_received(:send_request) do |request|
+        expect(request.get_tlv_value(Rex::Post::Meterpreter::TLV_TYPE_ASYNC_DRAIN)).to be_nil
+      end
+    end
+
     context 'when disabling async mode' do
       let(:enabled) { false }
 
@@ -133,6 +141,23 @@ RSpec.describe Rex::Post::Meterpreter::ClientCore do
         client.async_config[:poll_interval] = 0
 
         expect(client_core.async_mode(enabled: false)).to eq(response)
+      end
+
+      it 'requests delivery of pending independent replies using the shared wire-protocol ID' do
+        client_core.async_mode(enabled: false)
+
+        expect(client).to have_received(:send_request) do |request|
+          expect(request.get_tlv_value(Rex::Post::Meterpreter::TLV_META_TYPE_BOOL | 742)).to be(true)
+        end
+      end
+
+      it 'leaves an independent response waiter registered across disable' do
+        waiter = instance_double(Rex::Post::Meterpreter::PacketResponseWaiter)
+        client.send(:waiters=, [waiter])
+
+        client_core.async_mode(enabled: false)
+
+        expect(client.send(:waiters)).to contain_exactly(waiter)
       end
     end
   end
