@@ -173,6 +173,34 @@ RSpec.describe Msf::Post::File do
       expect(subject.read_file(path)).to eq('file contents')
     end
 
+    it 'POSIX-escapes the raw path passed to md5sum at the final command boundary' do
+      digest = Digest::MD5.hexdigest('file contents')
+      expect(session).to receive(:shell_command_token).with("md5sum < #{escaped_path}").and_return(digest)
+
+      expect(subject.file_remote_digestmd5(path, util: 'md5sum')).to eq(digest)
+    end
+
+    it 'POSIX-escapes the raw path passed to sha1sum at the final command boundary' do
+      digest = Digest::SHA1.hexdigest('file contents')
+      expect(session).to receive(:shell_command_token).with("sha1sum < #{escaped_path}").and_return(digest)
+
+      expect(subject.file_remote_digestsha1(path, util: 'sha1sum')).to eq(digest)
+    end
+
+    it 'POSIX-escapes the raw path passed to lsattr at the final command boundary' do
+      command_path = "./#{path}"
+      expect(subject).to receive(:cmd_exec).with("lsattr -l #{escaped_option_path}").and_return("#{command_path} Immutable\n")
+
+      expect(subject.attributes(path)).to eq(['Immutable'])
+    end
+
+    it 'POSIX-escapes the raw path passed to stat at the final command boundary' do
+      allow(subject).to receive(:command_exists?).with('stat').and_return(true)
+      expect(session).to receive(:shell_command_token).with("stat --format='%d,%i,%h,%u,%g,%t,%s,%B,%o,%X,%Y,%Z,%f' #{escaped_option_path}").and_return('1,2,3,4,5,6,14,8,9,10,11,12,1')
+
+      expect(subject.send(:stat, path).size).to eq(14)
+    end
+
     context 'with a real POSIX shell' do
       around do |example|
         Dir.mktmpdir do |remote_working_directory|
@@ -245,17 +273,7 @@ RSpec.describe Msf::Post::File do
         expect(::File.exist?(::File.join(@remote_working_directory, 'injected'))).to be(false)
       end
 
-      it 'preserves a raw absolute path passed to find' do
-        raw_path = ::File.join(@remote_working_directory, 'find* $(touch injected)')
-        ::Dir.mkdir(raw_path)
-        ::Dir.mkdir(raw_path.sub('*', 'decoy'))
-
-        expect(subject.find_writable_directories(path: raw_path, max_depth: 0)).to eq([raw_path])
-        expect(::File.exist?(::File.join(@remote_working_directory, 'injected'))).to be(false)
-      end
-
-      it 'preserves a raw path through Unix creation, permission, digest, stat, mutation, and cleanup commands' do
-        allow(subject).to receive(:command_exists?).with('stat').and_return(true)
+      it 'preserves a raw path through POSIX creation, permission, mutation, and cleanup commands' do
         subject.mkdir(path, cleanup: false)
         allow(subject).to receive(:command_exists?).with('ls').and_return(true)
         source = "#{path}/-source"
@@ -268,10 +286,6 @@ RSpec.describe Msf::Post::File do
           expect(subject.append_file(source, "file contents\n")).to be(true)
           expect(subject.dir(path)).to include('-source')
           expect(subject.writable?(source)).to be(true)
-          expect(subject.file_remote_digestmd5(source, util: 'md5sum')).to eq(Digest::MD5.hexdigest("file contents\n"))
-          expect(subject.file_remote_digestsha1(source, util: 'sha1sum')).to eq(Digest::SHA1.hexdigest("file contents\n"))
-          expect(subject.attributes(source)).not_to be_empty
-          expect(subject.send(:stat, source).size).to eq(14)
           expect(subject.chmod(source, 0o700)).to be_a(String)
           expect(subject.executable?(source)).to be(true)
           expect(subject.copy_file(source, copied)).to be(true)
@@ -514,10 +528,12 @@ RSpec.describe Msf::Post::File do
         expect(subject.find_writable_directories(max_depth: 0)).to eq(['/'])
       end
 
-      it 'uses custom path and max_depth' do
+      it 'POSIX-escapes a custom path at the final command boundary' do
         allow(subject).to receive(:print_warning)
-        expect(subject).to receive(:cmd_exec).with('find /var/with\ spaces -maxdepth 3 -type d -writable', nil, 15).and_return("/var/with spaces/tmp\n")
-        expect(subject.find_writable_directories(path: '/var/with spaces', max_depth: 3)).to eq(['/var/with spaces/tmp'])
+        raw_path = '/var/with spaces* $(touch injected)'
+        expect(subject).to receive(:cmd_exec).with("find #{Shellwords.escape(raw_path)} -maxdepth 3 -type d -writable", nil, 15).and_return("#{raw_path}/tmp\n")
+
+        expect(subject.find_writable_directories(path: raw_path, max_depth: 3)).to eq(["#{raw_path}/tmp"])
       end
 
       it 'returns nil on failure' do
