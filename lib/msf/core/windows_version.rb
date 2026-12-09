@@ -219,6 +219,17 @@ module Msf
       }
     ].freeze
 
+    TARGET_NAME_OS_QUALIFIER = Regexp.union(
+      /(?:32|64)[\s-]*bits?/,
+      /advanced\s+server|home\s+(?:basic|premium)/,
+      *%w[
+        edition enterprise home pro professional r2 server standard ultimate x86 x64
+        english french german italian spanish ar cz de en es fi fr hu it nl pt tr
+      ]
+    ).freeze
+    TARGET_NAME_SERVICE_PACK = /\b(?:sp\s?|service\s*pack\s*)\d+\b/i
+    private_constant :TARGET_NAME_OS_QUALIFIER, :TARGET_NAME_SERVICE_PACK
+
     module MajorRelease
       NT351 = 'Windows NT 3.51'.freeze
       Win95 = 'Windows 95'.freeze
@@ -399,8 +410,7 @@ module Msf
         os_description = name[Regexp.last_match.end(0)..]
         return nil if abbreviated_windows_alternative?(os_description)
 
-        os_description = os_description.split(%r{/(?!\s*(?:sp\s*\d|service\s*pack\s*\d|\d+\b))|,|\band\b|\bor\b}i, 2).first.to_s
-        versions << resolve_family_version(matched.first, service_packs_from_name(os_description))
+        versions << resolve_family_version(matched.first, service_packs_from_os_description(os_description))
       end
       versions.min
     end
@@ -431,6 +441,16 @@ module Msf
       matches += name.scan(/\bsp\s?(\d+)\b/i)
       matches.flatten.map(&:to_i).uniq
     end
+
+    # Only read the first service-pack group after the Windows family and any
+    # OS qualifiers, e.g. "English SP2/SP3". Ignore the rest of the label.
+    def self.service_packs_from_os_description(description)
+      prefix = %r{\A(?:[\s/()\[\]-]*#{TARGET_NAME_OS_QUALIFIER}\b)*[\s/()\[\]-]*}
+      suffix = description.downcase.sub(prefix, '')
+      group = suffix[%r{\A#{TARGET_NAME_SERVICE_PACK}(?:[\s/-]+#{TARGET_NAME_SERVICE_PACK})*}]
+      group ? service_packs_from_name(group) : []
+    end
+    private_class_method :service_packs_from_os_description
 
     # Detect shorthand alternatives in the immediate OS clause, such as
     # "Windows Vista/7/10", without treating the application's versions in

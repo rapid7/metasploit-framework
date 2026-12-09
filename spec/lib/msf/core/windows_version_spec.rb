@@ -99,8 +99,10 @@ RSpec.describe Msf::WindowsVersion do
       {
         'Server 2003 Sp2' => described_class::Server2003_SP2,
         'Windows Server 2003 English SP0/SP1' => described_class::Server2003_SP0,
+        'Windows Server 2003 English SP2/SP1' => described_class::Server2003_SP1,
         'Windows Server 2008 R2' => described_class::Server2008_R2_SP0,
         'Windows Server 2008 R2 SP1' => described_class::Server2008_R2_SP1,
+        'Windows Server 2008 R2 (64-bit) SP1' => described_class::Server2008_R2_SP1,
         'Windows Server 2012 R2' => described_class::Server2012_R2,
         'Windows Server 2016' => described_class::Server2016
       }.each do |name, expected|
@@ -188,6 +190,22 @@ RSpec.describe Msf::WindowsVersion do
       expect(described_class.from_target_name('Windows XP SP3 / SomeApp SP1')).to eq(described_class::XP_SP3)
       expect(described_class.from_target_name('Windows XP SP3/SomeApp SP1')).to eq(described_class::XP_SP3)
       expect(described_class.from_target_name('Windows XP SP3 and SomeApp SP1')).to eq(described_class::XP_SP3)
+    end
+
+    it 'uses the Windows service-pack range when an application suffix has no separator' do
+      expect(described_class.from_target_name('Windows XP SP2-SP3 IE 6.0 SP0-SP2')).to eq(described_class::XP_SP2)
+    end
+
+    it 'ignores a second service-pack group even after a Windows qualifier' do
+      expect(described_class.from_target_name('Windows XP SP3/SP2 English SP0')).to eq(described_class::XP_SP2)
+    end
+
+    it 'uses the Windows baseline when only the application has a service pack' do
+      expect(described_class.from_target_name('Windows XP SomeApp 6.0 SP2')).to eq(described_class::XP_SP0)
+    end
+
+    it 'accepts long-form service packs in a Windows range' do
+      expect(described_class.from_target_name('Windows XP SP3-Service Pack 2 SomeApp SP0')).to eq(described_class::XP_SP2)
     end
 
     it 'returns nil for non-string input' do
