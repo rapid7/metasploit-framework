@@ -78,8 +78,9 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Core do
   context 'when no payload was previously selected' do
     let(:old_payload_name) { nil }
 
-    it 'checks the newly selected payload' do
+    it 'selects and checks a default payload' do
       expect(mod).to receive(:version_compatibility_warnings).with(replacement).twice.and_call_original
+      expect(core).to receive(:import_payload_options).with(mod)
 
       core.cmd_set('TARGET', '0')
 

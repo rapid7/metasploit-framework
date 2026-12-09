@@ -2240,12 +2240,13 @@ class Core
       # This ensures we upgrade from generic payloads to target-specific ones, and switch
       # from incompatible payloads to compatible ones.
       current_payload = active_module.datastore['PAYLOAD']
-      if current_payload
-        chosen_payload = Msf::Payload.choose_payload(active_module)
-        if chosen_payload && chosen_payload != current_payload
-          active_module.datastore['PAYLOAD'] = chosen_payload
-          import_payload_options(active_module)
-          print_status("Payload not compatible with target, defaulting to #{chosen_payload}")
+      chosen_payload = Msf::Payload.choose_payload(active_module)
+      if chosen_payload && chosen_payload != current_payload
+        import_payload_options(active_module)
+        if current_payload
+          print_status("Switching from #{current_payload} to #{chosen_payload}")
+        else
+          print_status("No payload configured, defaulting to #{chosen_payload}")
         end
       end
 
