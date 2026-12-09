@@ -179,7 +179,10 @@ module Msf::Post::File
       return cmd_exec("[Environment]::ExpandEnvironmentVariables(#{_powershell_literal(path)})")
     elsif session.platform == 'windows'
       environment = {}
-      return path.to_s.gsub(/%([A-Za-z_][A-Za-z0-9_]*)%/) do
+      # ProgramFiles(x86) is a standard name. Keep parentheses out of the
+      # general selector because names enter cmd.exe.
+      variable_pattern = /%(ProgramFiles\(x86\)|[A-Za-z_][A-Za-z0-9_]*)%/
+      return path.to_s.gsub(variable_pattern) do
         variable = Regexp.last_match(1)
         environment[variable] ||= cmd_exec("echo %#{variable}%")
       end
@@ -790,7 +793,15 @@ module Msf::Post::File
 
   # Return a literal path argument for a PowerShell script.
   def _powershell_literal(path)
-    "'#{path.to_s.gsub("'", "''")}'"
+    escaped_path = path.to_s.gsub("'", "''")
+
+    # PowerShell recognizes U+2018 through U+201B as single-quote delimiters.
+    ["\u2018", "\u2019", "\u201A", "\u201B"].each do |single_quote|
+      single_quote = single_quote.b if escaped_path.encoding == Encoding::BINARY
+      escaped_path.gsub!(single_quote) { |quote| quote * 2 }
+    end
+
+    "'#{escaped_path}'"
   end
 
   # Return a literal path argument for cmd.exe. Its encoder rejects line breaks,

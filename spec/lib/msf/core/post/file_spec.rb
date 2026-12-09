@@ -313,6 +313,18 @@ RSpec.describe Msf::Post::File do
       expect(subject.expand_path(path)).to eq(path.sub('%TEMP%') { 'C:\Temp' })
     end
 
+    it 'expands standard cmd.exe environment variables containing parentheses' do
+      allow(subject).to receive(:cmd_exec).with('echo %ProgramFiles(x86)%').and_return('C:\Program Files (x86)')
+
+      expect(subject.expand_path('%ProgramFiles(x86)%\Vendor')).to eq('C:\Program Files (x86)\Vendor')
+    end
+
+    it 'does not expand unrecognized cmd.exe environment variables containing parentheses' do
+      expect(subject).not_to receive(:cmd_exec)
+
+      expect(subject.expand_path('%ProgramFiles(whoami)%\Vendor')).to eq('%ProgramFiles(whoami)%\Vendor')
+    end
+
     it 'encodes a raw path passed to file? inside the cmd.exe command' do
       expect(subject).to receive(:cmd_exec).with("cmd.exe /C IF exist #{escaped_path} ( echo true )").and_return('')
 
@@ -354,11 +366,15 @@ RSpec.describe Msf::Post::File do
       obj
     end
 
-    let(:path) { "C:\\path with ' \" \$(whoami) `whoami` ; wildcard*\nline" }
-    let(:literal_path) { "'C:\\path with '' \" \$(whoami) `whoami` ; wildcard*\nline'" }
+    let(:path) { "C:\\path with '\u2018\u2019\u201A\u201B \" \$(whoami) `whoami` ; wildcard*\nline" }
+    let(:literal_path) { "'C:\\path with ''\u2018\u2018\u2019\u2019\u201A\u201A\u201B\u201B \" \$(whoami) `whoami` ; wildcard*\nline'" }
 
     it 'creates a literal PowerShell string from the raw path' do
       expect(subject.send(:_powershell_literal, path)).to eq(literal_path)
+    end
+
+    it 'doubles every PowerShell single-quote delimiter in a literal string' do
+      expect(subject.send(:_powershell_literal, "'\u2018\u2019\u201A\u201B")).to eq("'''\u2018\u2018\u2019\u2019\u201A\u201A\u201B\u201B'")
     end
 
     it 'passes a literal string to PowerShell environment expansion' do
