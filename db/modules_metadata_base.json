@@ -23001,6 +23001,63 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_gather/docmost_fileread_cve_2025_57231": {
+    "name": "Docmost Arbitrary File Read (CVE-2025-57231)",
+    "fullname": "auxiliary/gather/docmost_fileread_cve_2025_57231",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2025-07-28",
+    "type": "auxiliary",
+    "author": [
+      "Balachandar Gowrisankar"
+    ],
+    "description": "This module exploits an arbitrary file read vulnerability in Docmost versions from 0.2.1 to 0.21.0.\n          Docmost does not validate file paths sent to the /api/attachments/img/avatar endpoint. This endpoint is publicly accessible without any authentication.\n          This allows unauthenticated attackers to access the vulnerable endpoint directly and read arbitrary files on the server.\n\n          The vulnerability has been patched in version 0.22.0.",
+    "references": [
+      "CVE-2025-57231",
+      "GHSA-59m3-fj8c-996g",
+      "URL-https://www.artresilia.com/docmost-v0-21-0-cve-2025-57231-unauthenticated-file-path-traversal"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 3000,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-12-08 15:40:19 +0000",
+    "path": "/modules/auxiliary/gather/docmost_fileread_cve_2025_57231.rb",
+    "is_install_path": true,
+    "ref_name": "gather/docmost_fileread_cve_2025_57231",
+    "check": false,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
   "auxiliary_gather/dolibarr_creds_sqli": {
     "name": "Dolibarr Gather Credentials via SQL Injection",
     "fullname": "auxiliary/gather/dolibarr_creds_sqli",
