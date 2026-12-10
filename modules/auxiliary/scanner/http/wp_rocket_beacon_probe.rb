@@ -75,7 +75,11 @@ class MetasploitModule < Msf::Auxiliary
         'DisclosureDate' => '2026-11-23',
         'Notes' => {
           'Stability' => [CRASH_SAFE],
-          'SideEffects' => [IOC_IN_LOGS]
+          'SideEffects' => [IOC_IN_LOGS],
+          # A read-only probe creates no sessions, so no reliability
+          # guarantee applies; the key is present as the module Notes
+          # contract requires.
+          'Reliability' => []
         }
       )
     )
@@ -183,9 +187,12 @@ class MetasploitModule < Msf::Auxiliary
   # plugin directory or the plugin's own cache directory only, so a
   # similarly named plugin such as wp-rocket-addon cannot supply the
   # version - with a readme.txt "Stable tag" fallback. Dotted versions
-  # only: cache-busting timestamps (no dots) are rejected.
+  # only: cache-busting timestamps (no dots) are rejected. The pattern
+  # matches the plugin path directly with no leading quote anchor (which
+  # would miss unquoted href values), and the path segment stops at
+  # quotes, whitespace and tag closes.
   def wp_rocket_version(html)
-    if (m = html.match(%r{['"][^'"]*/wp-content/(?:plugins|cache)/wp-rocket/[^'"]]+\?ver=(#{VERSION_REGEX})}i))
+    if (m = html.match(%r{/wp-content/(?:plugins|cache)/wp-rocket/[^'"\s>]+\?ver=(#{VERSION_REGEX})}i))
       return m[1]
     end
 

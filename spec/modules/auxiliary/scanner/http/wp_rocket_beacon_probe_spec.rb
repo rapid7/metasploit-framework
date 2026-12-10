@@ -129,6 +129,13 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
       expect(mod.send(:wp_rocket_version, vulnerable_homepage('3.23.9'))).to eq('3.23.9')
     end
 
+    it 'extracts the version from unquoted asset URLs' do
+      allow(mod).to receive(:send_request_cgi).and_return(nil)
+      html = '<link rel=stylesheet href=/wp-content/plugins/wp-rocket/assets/css/critical.css?ver=3.23.9>'
+
+      expect(mod.send(:wp_rocket_version, html)).to eq('3.23.9')
+    end
+
     it 'ignores asset versions from similarly named plugins such as wp-rocket-addon' do
       html = "<link rel='stylesheet' href='https://example.test/wp-content/plugins/wp-rocket-addon/assets/foo.css?ver=1.0'>\n" + vulnerable_homepage('3.24.2')
 
@@ -156,6 +163,12 @@ RSpec.describe 'WP Rocket Guest Beacon Probe (CVE-2026-125812)' do
   describe 'module metadata' do
     it 'references CVE-2026-125812' do
       expect(mod.references.map(&:to_s).join).to include('CVE-2026-125812')
+    end
+
+    it 'declares the required Notes block' do
+      expect(mod.notes['Stability']).to include('crash-safe')
+      expect(mod.notes['SideEffects']).to include('ioc-in-logs')
+      expect(mod.notes).to have_key('Reliability')
     end
 
     it 'discloses the 2026-11-23 publication date' do

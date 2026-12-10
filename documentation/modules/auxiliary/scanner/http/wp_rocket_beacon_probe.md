@@ -12,8 +12,9 @@ in `RHOSTS` it:
    cache asset paths, beacon script markers).
 2. Determines the installed version from `?ver=` asset URLs on genuine WP
    Rocket plugin paths (similarly named plugins such as `wp-rocket-addon` are
-   ignored) with a `readme.txt` "Stable tag" fallback; cache-busting
-   timestamps (no dots) are rejected so they cannot be misread as a version.
+   ignored, and quoted and unquoted `href` values both match) with a
+   `readme.txt` "Stable tag" fallback; cache-busting timestamps (no dots) are
+   rejected so they cannot be misread as a version.
 3. Extracts the public guest beacon nonce published in the
    `rocket_beacon_data` object in the homepage HTML (only WP-Rocket-specific
    locations are used; generic `nonce` JSON pairs from other components are
