@@ -61,7 +61,7 @@ PATH
       metasploit-concern
       metasploit-credential (>= 6.0.21)
       metasploit-model
-      metasploit-payloads (= 2.0.259)
+      metasploit-payloads (= 2.0.260)
       metasploit_data_models (>= 6.0.15)
       metasploit_payloads-mettle (= 1.0.49)
       mqtt
@@ -373,7 +373,7 @@ GEM
       drb
       mutex_m
       railties (>= 7.0, < 9.0)
-    metasploit-payloads (2.0.259)
+    metasploit-payloads (2.0.260)
     metasploit_data_models (6.0.20)
       activerecord (>= 7.0, < 9.0)
       activesupport (>= 7.0, < 9.0)
