@@ -15,6 +15,9 @@ class MetasploitModule < Msf::Auxiliary
   prepend Msf::Exploit::Remote::AutoCheck
 
   MAX_JAVASCRIPT_BYTES = 65_536
+  MAX_LINK_NAME_BYTES = 320
+  # Bound each String.fromCharCode argument list for the browser engine.
+  UTF16_CHUNK_UNITS = 4096
 
   def initialize(info = {})
     super(
@@ -84,6 +87,7 @@ class MetasploitModule < Msf::Auxiliary
         OptBool.new('EXIT_ON_CALLBACK', [true, 'Finish PROBE after its first valid callback', true], conditions: ['ACTION', '==', 'PROBE'])
       ]
     )
+    # SMTPDeliver registers a single OptAddress RHOST for the chosen relay.
     deregister_options('RHOSTS')
   end
 
@@ -235,15 +239,15 @@ class MetasploitModule < Msf::Auxiliary
     reason = zimbra_xss_option_error
     return reason if reason
 
-    %w[MAILFROM MAILTO SUBJECT LINK_NAME].each do |name|
-      reason = text_error(datastore[name], name, name == 'SUBJECT' ? 512 : 320)
+    { 'MAILFROM' => MAX_ADDRESS_BYTES, 'MAILTO' => MAX_ADDRESS_BYTES, 'SUBJECT' => MAX_HEADER_TEXT_BYTES, 'LINK_NAME' => MAX_LINK_NAME_BYTES }.each do |name, maximum|
+      reason = text_error(datastore[name], name, maximum)
       return reason if reason
     end
     # The Classic grantor-email payload is constructed separately from these ordinary addresses.
     addresses = { 'MAILFROM' => datastore['MAILFROM'], 'MAILTO' => datastore['MAILTO'], 'HEADER_FROM' => header_from }
     addresses['GRANTOR_EMAIL'] = grantor_email if modern?
     addresses.each do |name, value|
-      reason = text_error(value, name, 320)
+      reason = text_error(value, name, MAX_ADDRESS_BYTES)
       return reason if reason
       return "#{name} must be an unquoted ASCII email address with a hostname domain" unless value.ascii_only? && value.match?(URI::MailTo::EMAIL_REGEXP)
     end
@@ -369,7 +373,7 @@ class MetasploitModule < Msf::Auxiliary
   def javascript_expression(javascript)
     # Numeric UTF-16 code units survive the Classic attribute and Modern srcdoc
     # layers, including non-ASCII strings and supplementary Unicode characters.
-    chunks = javascript.encode(::Encoding::UTF_16BE).unpack('n*').each_slice(4096).map do |units|
+    chunks = javascript.encode(::Encoding::UTF_16BE).unpack('n*').each_slice(UTF16_CHUNK_UNITS).map do |units|
       "String.fromCharCode(#{units.join(',')})"
     end
     "eval(#{chunks.join('+')})"
@@ -388,17 +392,13 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def share_xml(context)
-    <<~XML.gsub("\n", "\r\n")
-      <share xmlns="urn:zimbraShare" version="0.2" action="new">
-        <grantee id="#{xml_attribute(context[:grantee_id])}" email="#{xml_attribute(context[:recipient])}" name="#{xml_attribute(context[:recipient])}"/>
-        <grantor id="#{xml_attribute(context[:grantor_id])}" email="#{xml_attribute(context[:grantor_email])}" name="#{xml_attribute(context[:grantor_name])}"/>
-        <link id="#{context[:link_id]}" name="#{xml_attribute(context[:link_name])}" view="message" perm="r"/>
-      </share>
-    XML
-  end
-
-  def xml_attribute(value)
-    value.gsub('&', '&amp;').gsub('"', '&quot;').gsub('<', '&lt;').gsub('>', '&gt;')
+    Nokogiri::XML::Builder.new(encoding: 'UTF-8') do |xml|
+      xml.share('xmlns' => 'urn:zimbraShare', 'version' => '0.2', 'action' => 'new') do
+        xml.grantee('id' => context[:grantee_id], 'email' => context[:recipient], 'name' => context[:recipient])
+        xml.grantor('id' => context[:grantor_id], 'email' => context[:grantor_email], 'name' => context[:grantor_name])
+        xml.link('id' => context[:link_id], 'name' => context[:link_name], 'view' => 'message', 'perm' => 'r')
+      end
+    end.to_xml.gsub("\n", "\r\n")
   end
 
   def encoded(value)
