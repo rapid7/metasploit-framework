@@ -61,7 +61,11 @@ PATH
       metasploit-concern
       metasploit-credential (>= 6.0.21)
       metasploit-model
+<<<<<<< Updated upstream
       metasploit-payloads (= 2.0.257)
+=======
+      metasploit-payloads (= 2.0.260)
+>>>>>>> Stashed changes
       metasploit_data_models (>= 6.0.15)
       metasploit_payloads-mettle (= 1.0.48)
       mqtt
@@ -373,8 +377,13 @@ GEM
       drb
       mutex_m
       railties (>= 7.0, < 9.0)
+<<<<<<< Updated upstream
     metasploit-payloads (2.0.257)
     metasploit_data_models (6.0.19)
+=======
+    metasploit-payloads (2.0.260)
+    metasploit_data_models (6.0.20)
+>>>>>>> Stashed changes
       activerecord (>= 7.0, < 9.0)
       activesupport (>= 7.0, < 9.0)
       arel-helpers
