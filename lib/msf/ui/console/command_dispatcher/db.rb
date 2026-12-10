@@ -281,10 +281,23 @@ class Db
       if ws.name == Msf::DBManager::Workspace::DEFAULT_WORKSPACE_NAME
         framework.db.workspace = framework.db.default_workspace
         print_status 'Recreated the default workspace'
+        reregister_sessions_in_workspace(ws)
       elsif ws == starting_ws
         framework.db.workspace = framework.db.default_workspace
         print_status "Switched to workspace: #{framework.db.workspace.name}"
       end
+    end
+  end
+
+  def reregister_sessions_in_workspace(deleted_workspace)
+    framework.sessions.each_value do |session|
+      db_record = session.db_record
+      next unless db_record.nil? || db_record.workspace_id == deleted_workspace.id
+
+      session.db_record = nil
+      framework.db.report_session(session: session, workspace: framework.db.default_workspace)
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e
+      elog("Failed to re-register session #{session.sid} after workspace deletion", error: e)
     end
   end
 
