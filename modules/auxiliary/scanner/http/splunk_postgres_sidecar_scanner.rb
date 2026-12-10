@@ -104,12 +104,12 @@ class MetasploitModule < Msf::Auxiliary
     bypass = probe('Authorization' => basic_auth(Faker::Internet.username, ''))
 
     unless control && bypass
-      vprint_error("#{peer} - No response from the Splunk Web recovery endpoint")
+      vprint_error('No response from the Splunk Web recovery endpoint')
       return
     end
 
     if control.code == 401 && bypass.code == 400 && bypass.body.to_s.include?('Failed to decode request')
-      print_good("#{peer} - Vulnerable: a non-Splunk Basic credential bypassed authorization on the PostgreSQL sidecar recovery endpoint (CVE-2026-20253)")
+      print_good('Vulnerable: a non-Splunk Basic credential bypassed authorization on the PostgreSQL sidecar recovery endpoint (CVE-2026-20253)')
       report_vuln(
         service: service,
         host: rhost,
@@ -119,9 +119,9 @@ class MetasploitModule < Msf::Auxiliary
         refs: references
       )
     elsif bypass.code == 401 && bypass.body.to_s.include?('Splunk token')
-      print_status("#{peer} - Not vulnerable: the recovery endpoint requires a Splunk token (patched)")
+      print_status('Not vulnerable: the recovery endpoint requires a Splunk token (patched)')
     else
-      vprint_status("#{peer} - Auth-bypass signature not present (control HTTP #{control.code}, bypass HTTP #{bypass.code}); not confirmed vulnerable")
+      vprint_status("Auth-bypass signature not present (control HTTP #{control.code}, bypass HTTP #{bypass.code}); not confirmed vulnerable")
     end
   end
 end
