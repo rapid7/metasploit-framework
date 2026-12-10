@@ -15,7 +15,7 @@ Upon success, it creates an interactive command shell.
 
 ## Options
 
-### BLANK_PASSWORD
+### BLANK_PASSWORDS
 
 Boolean value on if an additional login attempt should be attempted with an empty password for every user.
 

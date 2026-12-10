@@ -30,7 +30,7 @@ List each option and how to use it.
 
 Try blank passwords for all users
 
-### BLANK_PASSWORD
+### BLANK_PASSWORDS
 
 Set to `true` if an additional login attempt should be made with an empty password for every user.
 
