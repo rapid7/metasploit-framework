@@ -1,5 +1,6 @@
 # -*- coding: binary -*-
 
+require 'shellwords'
 require 'rex/post/meterpreter/extensions/stdapi/command_ids'
 require 'rex/post/file_stat'
 
@@ -49,9 +50,11 @@ module Msf::Post::File
     if session.type == 'meterpreter'
       session.fs.dir.chdir(e_path)
     elsif session.type == 'powershell'
-      cmd_exec("Set-Location -Path \"#{e_path}\";[System.IO.Directory]::SetCurrentDirectory($(Get-Location))")
+      cmd_exec("Set-Location -LiteralPath #{_powershell_literal(e_path)};[System.IO.Directory]::SetCurrentDirectory($(Get-Location))")
+    elsif session.platform == 'windows'
+      session.shell_command_token("cd #{_windows_shell_command_path(e_path)}")
     else
-      session.shell_command_token("cd \"#{e_path}\"")
+      session.shell_command_token("cd #{Shellwords.escape(_unix_command_path(e_path))}")
     end
     nil
   end
@@ -89,15 +92,15 @@ module Msf::Post::File
     end
 
     if session.type == 'powershell'
-      return cmd_exec("Get-ChildItem \"#{directory}\" -Name").split(/[\r\n]+/)
+      return cmd_exec("Get-ChildItem -LiteralPath #{_powershell_literal(directory)} -Name").split(/[\r\n]+/)
     end
 
     if session.platform == 'windows'
-      return session.shell_command_token("dir /b \"#{directory}\"")&.split(/[\r\n]+/)
+      return session.shell_command_token("dir /b #{_windows_shell_command_path(directory)}")&.split(/[\r\n]+/)
     end
 
     if command_exists?('ls')
-      return session.shell_command_token("ls #{directory}").split(/[\r\n]+/)
+      return session.shell_command_token("ls #{Shellwords.escape(_unix_command_path(directory))}").split(/[\r\n]+/)
     end
 
     # Result on systems without ls command
@@ -105,7 +108,7 @@ module Msf::Post::File
       directory += '/'
     end
     result = []
-    data = session.shell_command_token("for fn in #{directory}*; do echo $fn; done")
+    data = session.shell_command_token("for fn in #{Shellwords.escape(directory)}*; do printf '%s\n' \"$fn\"; done")
     parts = data.split("\n")
     parts.each do |line|
       line = line.split('/')[-1]
@@ -125,11 +128,11 @@ module Msf::Post::File
       # behave like mkdir -p and don't throw an error if the directory exists
       result = session.fs.dir.mkdir(path) unless directory?(path)
     elsif session.type == 'powershell'
-      result = cmd_exec("New-Item \"#{path}\" -itemtype directory")
+      result = cmd_exec("New-Item #{_powershell_literal(path)} -itemtype directory")
     elsif session.platform == 'windows'
-      result = cmd_exec("mkdir \"#{path}\"")
+      result = cmd_exec("mkdir #{_windows_shell_command_path(path)}")
     else
-      result = cmd_exec("mkdir -p '#{path}'")
+      result = cmd_exec("mkdir -p #{Shellwords.escape(_unix_command_path(path))}")
     end
     vprint_status("#{path} created")
     register_dir_for_cleanup(path) if cleanup
@@ -151,12 +154,12 @@ module Msf::Post::File
 
       return stat.directory?
     elsif session.type == 'powershell'
-      return cmd_exec("Test-Path -Path \"#{path}\" -PathType Container").include?('True')
+      return cmd_exec("Test-Path -LiteralPath #{_powershell_literal(path)} -PathType Container").include?('True')
     else
       if session.platform == 'windows'
-        f = cmd_exec("cmd.exe /C IF exist \"#{path}\\*\" ( echo true )")
+        f = cmd_exec("cmd.exe /C IF exist #{_windows_shell_command_path("#{path}\\*")} ( echo true )")
       else
-        f = session.shell_command_token("test -d '#{path}' && echo true")
+        f = session.shell_command_token("test -d #{Shellwords.escape(path)} && echo true")
       end
       return false if f.nil? || f.empty?
       return false unless f =~ /true/
@@ -173,9 +176,31 @@ module Msf::Post::File
     if session.type == 'meterpreter'
       return session.fs.file.expand_path(path)
     elsif session.type == 'powershell'
-      return cmd_exec("[Environment]::ExpandEnvironmentVariables(\"#{path}\")")
+      return cmd_exec("[Environment]::ExpandEnvironmentVariables(#{_powershell_literal(path)})")
+    elsif session.platform == 'windows'
+      environment = {}
+      # ProgramFiles(x86) is a standard name. Keep parentheses out of the
+      # general selector because names enter cmd.exe.
+      variable_pattern = /%(ProgramFiles\(x86\)|[A-Za-z_][A-Za-z0-9_]*)%/
+      return path.to_s.gsub(variable_pattern) do
+        variable = Regexp.last_match(1)
+        environment[variable] ||= cmd_exec("echo %#{variable}%")
+      end
     else
-      return cmd_exec("echo #{path}")
+      expanded_path = path.to_s
+
+      # Expand only recognized tilde and environment-variable forms. Passing the
+      # whole path to the shell would also evaluate substitutions and operators.
+      if (match = expanded_path.match(%r{\A~([A-Za-z0-9_.-]*)(?=/|\z)}))
+        home = cmd_exec("printf '%s' #{match[0]}")
+        expanded_path = "#{home}#{expanded_path[match[0].length..]}"
+      end
+
+      environment = {}
+      return expanded_path.gsub(/\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/) do
+        variable = Regexp.last_match(1) || Regexp.last_match(2)
+        environment[variable] ||= cmd_exec("printf '%s' \"${#{variable}-}\"")
+      end
     end
   end
 
@@ -196,15 +221,15 @@ module Msf::Post::File
 
       return stat.file?
     elsif session.type == 'powershell'
-      return cmd_exec("[System.IO.File]::Exists( \"#{path}\")")&.include?('True')
+      return cmd_exec("[System.IO.File]::Exists(#{_powershell_literal(path)})")&.include?('True')
     else
       if session.platform == 'windows'
-        f = cmd_exec("cmd.exe /C IF exist \"#{path}\" ( echo true )")
+        f = cmd_exec("cmd.exe /C IF exist #{_windows_shell_command_path(path)} ( echo true )")
         if f =~ /true/
-          f = cmd_exec("cmd.exe /C IF exist \"#{path}\\\\\" ( echo false ) ELSE ( echo true )")
+          f = cmd_exec("cmd.exe /C IF exist #{_windows_shell_command_path("#{path}\\\\")} ( echo false ) ELSE ( echo true )")
         end
       else
-        f = session.shell_command_token("test -f \"#{path}\" && echo true")
+        f = session.shell_command_token("test -f #{Shellwords.escape(path)} && echo true")
       end
       return false if f.nil? || f.empty?
       return false unless f =~ /true/
@@ -234,7 +259,7 @@ module Msf::Post::File
   def executable?(path)
     raise "`executable?' method does not support Windows systems" if session.platform == 'windows'
 
-    cmd_exec("test -x '#{path}' && echo true").to_s.include? 'true'
+    cmd_exec("test -x #{Shellwords.escape(path)} && echo true").to_s.include? 'true'
   end
 
   #
@@ -286,16 +311,16 @@ module Msf::Post::File
 
     if session.type == 'powershell'
       if directory?(path)
-        return cmd_exec("[System.IO.Directory]::GetFiles('#{path}'); if($?) {echo #{verification_token}}").include?(verification_token)
+        return cmd_exec("[System.IO.Directory]::GetFiles(#{_powershell_literal(path)}); if($?) {echo #{verification_token}}").include?(verification_token)
       else
-        return cmd_exec("[System.IO.File]::OpenRead(\"#{path}\");if($?){echo\
+        return cmd_exec("[System.IO.File]::OpenRead(#{_powershell_literal(path)});if($?){echo\
           #{verification_token}}").include?(verification_token)
       end
     end
 
     raise "`readable?' method does not support Windows systems" if session.platform == 'windows'
 
-    cmd_exec("test -r '#{path}' && echo #{verification_token}").to_s.include?(verification_token)
+    cmd_exec("test -r #{Shellwords.escape(path)} && echo #{verification_token}").to_s.include?(verification_token)
   end
 
   #
@@ -311,12 +336,12 @@ module Msf::Post::File
       end
       return !!stat
     elsif session.type == 'powershell'
-      return cmd_exec("Test-Path \"#{path}\"")&.include?('True')
+      return cmd_exec("Test-Path -LiteralPath #{_powershell_literal(path)}")&.include?('True')
     else
       if session.platform == 'windows'
-        f = cmd_exec("cmd.exe /C IF exist \"#{path}\" ( echo true )")
+        f = cmd_exec("cmd.exe /C IF exist #{_windows_shell_command_path(path)} ( echo true )")
       else
-        f = cmd_exec("test -e \"#{path}\" && echo true")
+        f = cmd_exec("test -e #{Shellwords.escape(path)} && echo true")
       end
       return false if f.nil? || f.empty?
       return false unless f =~ /true/
@@ -334,7 +359,8 @@ module Msf::Post::File
   def attributes(path)
     raise "`attributes' method does not support Windows systems" if session.platform == 'windows'
 
-    cmd_exec("lsattr -l '#{path}'").to_s.scan(/^#{path}\s+(.+)$/).flatten.first.to_s.split(', ')
+    command_path = _unix_command_path(path)
+    cmd_exec("lsattr -l #{Shellwords.escape(command_path)}").to_s.scan(/^#{Regexp.escape(command_path)}\s+(.+)$/).flatten.first.to_s.split(', ')
   end
 
   #
@@ -377,7 +403,7 @@ module Msf::Post::File
 
     # Note: This will fail on files larger than 2GB
     if session.type == 'powershell'
-      data = cmd_exec("$md5 = New-Object -TypeName System.Security.Cryptography.MD5CryptoServiceProvider; [System.BitConverter]::ToString($md5.ComputeHash([System.IO.File]::ReadAllBytes('#{file_name}')))")
+      data = cmd_exec("$md5 = New-Object -TypeName System.Security.Cryptography.MD5CryptoServiceProvider; [System.BitConverter]::ToString($md5.ComputeHash([System.IO.File]::ReadAllBytes(#{_powershell_literal(file_name)})))")
       return unless data
 
       chksum = data.scan(/^([A-F0-9-]+)$/).flatten.first
@@ -386,11 +412,14 @@ module Msf::Post::File
 
     case util
     when 'md5'
-      chksum = session.shell_command_token("md5 -q '#{file_name}'")&.strip
+      command = session.platform == 'windows' ? "md5 -q #{_windows_shell_command_path(file_name)}" : "md5 -q < #{Shellwords.escape(file_name)}"
+      chksum = session.shell_command_token(command)&.strip
     when 'md5sum'
-      chksum = session.shell_command_token("md5sum '#{file_name}'")&.strip.split.first
+      command = session.platform == 'windows' ? "md5sum #{_windows_shell_command_path(file_name)}" : "md5sum < #{Shellwords.escape(file_name)}"
+      chksum = session.shell_command_token(command)&.strip.split.first
     when 'certutil'
-      data = session.shell_command_token("certutil -hashfile \"#{file_name}\" MD5")
+      command = session.platform == 'windows' ? "certutil -hashfile #{_windows_shell_command_path(file_name)} MD5" : "certutil -hashfile #{Shellwords.escape(_unix_command_path(file_name))} MD5"
+      data = session.shell_command_token(command)
       return unless data
       chksum = data.scan(/^([a-f0-9 ]{47})\r?\n/).flatten.first&.gsub(/\s*/, '')
     else
@@ -426,7 +455,7 @@ module Msf::Post::File
 
     # Note: This will fail on files larger than 2GB
     if session.type == 'powershell'
-      data = cmd_exec("$sha1 = New-Object -TypeName System.Security.Cryptography.SHA1CryptoServiceProvider; [System.BitConverter]::ToString($sha1.ComputeHash([System.IO.File]::ReadAllBytes('#{file_name}')))")
+      data = cmd_exec("$sha1 = New-Object -TypeName System.Security.Cryptography.SHA1CryptoServiceProvider; [System.BitConverter]::ToString($sha1.ComputeHash([System.IO.File]::ReadAllBytes(#{_powershell_literal(file_name)})))")
       return unless data
       chksum = data.scan(/^([A-F0-9-]+)$/).flatten.first
       return chksum&.gsub('-', '')&.downcase
@@ -434,11 +463,14 @@ module Msf::Post::File
 
     case util
     when 'sha1'
-      chksum = session.shell_command_token("sha1 -q '#{file_name}'")&.strip
+      command = session.platform == 'windows' ? "sha1 -q #{_windows_shell_command_path(file_name)}" : "sha1 -q < #{Shellwords.escape(file_name)}"
+      chksum = session.shell_command_token(command)&.strip
     when 'sha1sum'
-      chksum = session.shell_command_token("sha1sum '#{file_name}'")&.strip.split.first
+      command = session.platform == 'windows' ? "sha1sum #{_windows_shell_command_path(file_name)}" : "sha1sum < #{Shellwords.escape(file_name)}"
+      chksum = session.shell_command_token(command)&.strip.split.first
     when 'certutil'
-      data = session.shell_command_token("certutil -hashfile \"#{file_name}\" SHA1")
+      command = session.platform == 'windows' ? "certutil -hashfile #{_windows_shell_command_path(file_name)} SHA1" : "certutil -hashfile #{Shellwords.escape(_unix_command_path(file_name))} SHA1"
+      data = session.shell_command_token(command)
       return unless data
       chksum = data.scan(/^([a-f0-9 ]{59})\r?\n/).flatten.first&.gsub(/\s*/, '')
     else
@@ -488,17 +520,17 @@ module Msf::Post::File
     end
 
     if session.platform == 'windows'
-      return session.shell_command_token("type \"#{file_name}\"")
+      return session.shell_command_token("type #{_windows_shell_command_path(file_name)}")
     end
 
     return nil unless readable?(file_name)
 
     if command_exists?('cat')
-      return session.shell_command_token("cat \"#{file_name}\"")
+      return session.shell_command_token("cat < #{Shellwords.escape(file_name)}")
     end
 
     # Result on systems without cat command
-    session.shell_command_token("while read line; do echo $line; done <#{file_name}")
+    session.shell_command_token("while read line; do echo $line; done < #{Shellwords.escape(file_name)}")
   end
 
   # Platform-agnostic file write. Writes given object content to a remote file.
@@ -585,8 +617,10 @@ module Msf::Post::File
 
     if session.type == 'meterpreter' && session.commands.include?(Rex::Post::Meterpreter::Extensions::Stdapi::COMMAND_ID_STDAPI_FS_CHMOD)
       session.fs.file.chmod(path, mode)
-    else
+    elsif session.type == 'meterpreter'
       create_process('chmod', args: [mode.to_s(8), path])
+    else
+      cmd_exec("chmod #{mode.to_s(8)} #{Shellwords.escape(_unix_command_path(path))}")
     end
   end
 
@@ -621,11 +655,11 @@ module Msf::Post::File
       if session.type == 'meterpreter'
         session.fs.file.delete(remote) if file?(remote)
       elsif session.type == 'powershell'
-        cmd_exec("[System.IO.File]::Delete(\"#{remote}\")") if file?(remote)
+        cmd_exec("[System.IO.File]::Delete(#{_powershell_literal(remote)})") if file?(remote)
       elsif session.platform == 'windows'
-        cmd_exec("del /q /f \"#{remote}\"")
+        cmd_exec("del /q /f #{_windows_shell_command_path(remote)}")
       else
-        cmd_exec("rm -f \"#{remote}\"")
+        cmd_exec("rm -f #{Shellwords.escape(_unix_command_path(remote))}")
       end
     end
   end
@@ -641,11 +675,11 @@ module Msf::Post::File
       if session.type == 'meterpreter'
         session.fs.dir.rmdir(remote) if exist?(remote)
       elsif session.type == 'powershell'
-        cmd_exec("Remove-Item -Path \"#{remote}\" -Force -Recurse")
+        cmd_exec("Remove-Item -LiteralPath #{_powershell_literal(remote)} -Force -Recurse")
       elsif session.platform == 'windows'
-        cmd_exec("rd /s /q \"#{remote}\"")
+        cmd_exec("rd /s /q #{_windows_shell_command_path(remote)}")
       else
-        cmd_exec("rm -rf \"#{remote}\"")
+        cmd_exec("rm -rf #{Shellwords.escape(_unix_command_path(remote))}")
       end
     end
   end
@@ -669,13 +703,15 @@ module Msf::Post::File
         return false
       end
     elsif session.type == 'powershell'
-      cmd_exec("Move-Item \"#{old_file}\" \"#{new_file}\" -Force; if($?){echo #{verification_token}}").include?(verification_token)
+      cmd_exec("Move-Item -LiteralPath #{_powershell_literal(old_file)} -Destination #{_powershell_literal(new_file)} -Force; if($?){echo #{verification_token}}").include?(verification_token)
     elsif session.platform == 'windows'
       return false unless file?(old_file) # adding this because when the old_file is not present it hangs for a while, should be removed after this issue is fixed.
 
-      cmd_exec(%(move #{directory?(new_file) ? '' : '/y'} "#{old_file}" "#{new_file}" & if not errorlevel 1 echo #{verification_token})).include?(verification_token)
+      replace = directory?(new_file) ? '' : '/y '
+      cmd_exec("move #{replace}#{_windows_shell_command_path(old_file)} #{_windows_shell_command_path(new_file)} & if not errorlevel 1 echo #{verification_token}").include?(verification_token)
     else
-      cmd_exec(%(mv #{directory?(new_file) ? '' : '-f'} "#{old_file}" "#{new_file}" && echo #{verification_token})).include?(verification_token)
+      force = directory?(new_file) ? '' : '-f '
+      cmd_exec("mv #{force}#{Shellwords.escape(_unix_command_path(old_file))} #{Shellwords.escape(_unix_command_path(new_file))} && echo #{verification_token}").include?(verification_token)
     end
   end
   alias move_file rename_file
@@ -699,11 +735,11 @@ module Msf::Post::File
         return false
       end
     elsif session.type == 'powershell'
-      cmd_exec("Copy-Item \"#{src_file}\" -Destination \"#{dst_file}\"; if($?){echo #{verification_token}}").include?(verification_token)
+      cmd_exec("Copy-Item -LiteralPath #{_powershell_literal(src_file)} -Destination #{_powershell_literal(dst_file)}; if($?){echo #{verification_token}}").include?(verification_token)
     elsif session.platform == 'windows'
-      cmd_exec(%(copy /y "#{src_file}" "#{dst_file}" & if not errorlevel 1 echo #{verification_token})).include?(verification_token)
+      cmd_exec("copy /y #{_windows_shell_command_path(src_file)} #{_windows_shell_command_path(dst_file)} & if not errorlevel 1 echo #{verification_token}").include?(verification_token)
     else
-      cmd_exec(%(cp -f "#{src_file}" "#{dst_file}" && echo #{verification_token})).include?(verification_token)
+      cmd_exec("cp -f #{Shellwords.escape(_unix_command_path(src_file))} #{Shellwords.escape(_unix_command_path(dst_file))} && echo #{verification_token}").include?(verification_token)
     end
   end
   alias cp_file copy_file
@@ -715,7 +751,7 @@ module Msf::Post::File
   #
   # @param path [String] Absolute base path to search from (default: '/')
   # @param max_depth [Integer] Maximum directory depth to search (0 = base directory only)
-  # @param timeout [Integer] Maximum seconds for create_process to wait (default: 15).
+  # @param timeout [Integer] Maximum seconds for the remote command to wait (default: 15).
   #   Note: if the command times out, the remote find process may continue
   #   running and tie up the shell channel until it finishes.
   # @return [Array<String>, nil] Array of writable directory paths, or nil on failure
@@ -739,7 +775,12 @@ module Msf::Post::File
     find_args = ['-maxdepth', max_depth.to_s, '-type', 'd', '-writable']
 
     begin
-      output = create_process('find', args: [path] + find_args, time_out: exec_timeout)
+      if session.type == 'meterpreter'
+        output = create_process('find', args: [path] + find_args, time_out: exec_timeout)
+      else
+        escaped_path = Shellwords.escape(path)
+        output = cmd_exec("find #{escaped_path} #{find_args.join(' ')}", nil, exec_timeout)
+      end
       output.to_s.lines.map(&:strip).select { |p| p.start_with?('/') }
     rescue ::StandardError => e
       elog("Failed to find writable directories in #{path}", error: e)
@@ -750,6 +791,33 @@ module Msf::Post::File
 
   protected
 
+  # Return a literal path argument for a PowerShell script.
+  def _powershell_literal(path)
+    escaped_path = path.to_s.gsub("'", "''")
+
+    # PowerShell recognizes U+2018 through U+201B as single-quote delimiters.
+    ["\u2018", "\u2019", "\u201A", "\u201B"].each do |single_quote|
+      single_quote = single_quote.b if escaped_path.encoding == Encoding::BINARY
+      escaped_path.gsub!(single_quote) { |quote| quote * 2 }
+    end
+
+    "'#{escaped_path}'"
+  end
+
+  # Return a literal path argument for cmd.exe. Its encoder rejects line breaks,
+  # which cmd.exe evaluates before it applies quoting.
+  def _windows_shell_command_path(path)
+    escaped_path = session.to_cmd([path.to_s])
+    escaped_path == path.to_s ? "\"#{escaped_path}\"" : escaped_path
+  end
+
+  # Prefix relative paths beginning with a dash so command-line utilities do not
+  # interpret the literal filename as an option.
+  def _unix_command_path(path)
+    path = path.to_s
+    path.start_with?('-') ? "./#{path}" : path
+  end
+
   # Check writability via PowerShell session by attempting to create/open a file.
   #
   # @param path [String] Remote path to check
@@ -758,12 +826,13 @@ module Msf::Post::File
     verification_token = Rex::Text.rand_text_alpha_upper(8)
     if directory?(path)
       tmp_file = "#{path}\\#{Rex::Text.rand_text_alpha(8)}.tmp"
-      script = "$f=[System.IO.File]::Create('#{tmp_file}');if($?){$f.Close();[System.IO.File]::Delete('#{tmp_file}');echo #{verification_token}}"
+      literal_tmp_file = _powershell_literal(tmp_file)
+      script = "$f=[System.IO.File]::Create(#{literal_tmp_file});if($?){$f.Close();[System.IO.File]::Delete(#{literal_tmp_file});echo #{verification_token}}"
       return create_process('powershell.exe', args: ['-NoProfile', '-Command', script]).to_s.include?(verification_token)
     end
     return false unless file?(path)
 
-    script = "$a=[System.IO.File]::OpenWrite('#{path}');if($?){echo #{verification_token}};$a.Close()"
+    script = "$a=[System.IO.File]::OpenWrite(#{_powershell_literal(path)});if($?){echo #{verification_token}};$a.Close()"
     create_process('powershell.exe', args: ['-NoProfile', '-Command', script]).to_s.include?(verification_token)
   end
 
@@ -802,11 +871,12 @@ module Msf::Post::File
     verification_token = Rex::Text.rand_text_alpha_upper(8)
     if directory?(path)
       tmp_file = "#{path}\\#{Rex::Text.rand_text_alpha(8)}.tmp"
-      return create_process('cmd.exe', args: ['/C', "type nul >> \"#{tmp_file}\" 2>nul && del \"#{tmp_file}\" && echo #{verification_token}"]).to_s.include?(verification_token)
+      escaped_tmp_file = _windows_shell_command_path(tmp_file)
+      return create_process('cmd.exe', args: ['/C', "type nul >> #{escaped_tmp_file} 2>nul && del #{escaped_tmp_file} && echo #{verification_token}"]).to_s.include?(verification_token)
     end
     return false unless file?(path)
 
-    create_process('cmd.exe', args: ['/C', "type nul >> \"#{path}\" 2>nul && echo #{verification_token}"]).to_s.include?(verification_token)
+    create_process('cmd.exe', args: ['/C', "type nul >> #{_windows_shell_command_path(path)} 2>nul && echo #{verification_token}"]).to_s.include?(verification_token)
   end
 
   # Check writability on Unix using test(1) builtins.
@@ -814,7 +884,10 @@ module Msf::Post::File
   # @param path [String] Remote path to check
   # @return [Boolean] true if +path+ is writable
   def _writable_unix?(path)
-    create_process('sh', args: ['-c', "(test -w '#{path}' || test -O '#{path}') && echo true"]).to_s.include?('true')
+    escaped_path = Shellwords.escape(path)
+    command = "(test -w #{escaped_path} || test -O #{escaped_path}) && echo true"
+    output = session.type == 'meterpreter' ? create_process('sh', args: ['-c', command]) : cmd_exec(command)
+    output.to_s.include?('true')
   end
 
   def _append_file_powershell(file_name, data)
@@ -853,14 +926,14 @@ module Msf::Post::File
     else
       file_mode = 'Create'
     end
-    file_name = file_name.gsub("'","''")
+    literal_file_name = _powershell_literal(file_name)
     pwsh_code = <<~PSH
       try {
       $encoded='#{encoded_chunk}';
       $gzip_bytes=[System.Convert]::FromBase64String($encoded);
       $mstream = New-Object System.IO.MemoryStream(,$gzip_bytes);
       $gzipstream = New-Object System.IO.Compression.GzipStream $mstream, ([System.IO.Compression.CompressionMode]::Decompress);
-      $filestream = [System.IO.File]::Open('#{file_name}', [System.IO.FileMode]::#{file_mode});
+      $filestream = [System.IO.File]::Open(#{literal_file_name}, [System.IO.FileMode]::#{file_mode});
       $file_bytes=[System.Byte[]]::CreateInstance([System.Byte],#{length});
       $gzipstream.Read($file_bytes,0,$file_bytes.Length);
       $filestream.Write($file_bytes,0,$file_bytes.Length);
@@ -892,10 +965,11 @@ module Msf::Post::File
   end
 
   def _read_file_powershell_fragment(filename, chunk_size, offset = 0)
+    literal_filename = _powershell_literal(filename)
     pwsh_code = <<~PSH
       $mstream = New-Object System.IO.MemoryStream;
       $gzipstream = New-Object System.IO.Compression.GZipStream($mstream, [System.IO.Compression.CompressionMode]::Compress);
-      $get_bytes = [System.IO.File]::ReadAllBytes(\"#{filename}\")[#{offset}..#{offset + chunk_size - 1}];
+      $get_bytes = [System.IO.File]::ReadAllBytes(#{literal_filename})[#{offset}..#{offset + chunk_size - 1}];
       $gzipstream.Write($get_bytes, 0, $get_bytes.Length);
       $gzipstream.Close();
       [System.Convert]::ToBase64String($mstream.ToArray());
@@ -974,7 +1048,7 @@ protected
   def _win_ansi_write_file(file_name, data, chunk_size = 5000)
     start_index = 0
     write_length = [chunk_size, data.length].min
-    success = _shell_command_with_success_code("echo | set /p x=\"#{data[0, write_length]}\"> \"#{file_name}\"")
+    success = _shell_command_with_success_code("echo | set /p x=\"#{data[0, write_length]}\"> #{_windows_shell_command_path(file_name)}")
     return false unless success
     if data.length > write_length
       # just use append to finish the rest
@@ -997,7 +1071,7 @@ protected
     write_length = [chunk_size, data.length].min
     while start_index < data.length
       begin
-        success = _shell_command_with_success_code("echo | set /p x=\"#{data[start_index, write_length]}\">> \"#{file_name}\"")
+        success = _shell_command_with_success_code("echo | set /p x=\"#{data[start_index, write_length]}\">> #{_windows_shell_command_path(file_name)}")
         unless success
           print_warning("Write partially succeeded then failed. May need to manually clean up #{file_name}") unless start_index == 0
           return false
@@ -1097,7 +1171,7 @@ protected
     # Short-circuit an empty string. The : builtin is part of posix
     # standard and should theoretically exist everywhere.
     if data.empty?
-      return _shell_command_with_success_code(": #{redirect} #{session.escape_arg(file_name)}")
+      return _shell_command_with_success_code(": #{redirect} #{Shellwords.escape(file_name)}")
     end
 
     d = data.dup
@@ -1198,7 +1272,7 @@ protected
     # The first command needs to use the provided redirection for either
     # appending or truncating.
     cmd = command.sub('CONTENTS') { chunks.shift }
-    succeeded = _shell_command_with_success_code("#{cmd} #{redirect} #{session.escape_arg(file_name)}")
+    succeeded = _shell_command_with_success_code("#{cmd} #{redirect} #{Shellwords.escape(file_name)}")
     return false unless succeeded
 
     # After creating/truncating or appending with the first command, we
@@ -1207,7 +1281,7 @@ protected
       vprint_status("Next chunk is #{chunk.length} bytes")
       cmd = command.sub('CONTENTS') { chunk }
 
-      succeeded = _shell_command_with_success_code("#{cmd} >> #{session.escape_arg(file_name)}")
+      succeeded = _shell_command_with_success_code("#{cmd} >> #{Shellwords.escape(file_name)}")
       unless succeeded
         print_warning("Write partially succeeded then failed. May need to manually clean up #{file_name}")
         return false
@@ -1273,13 +1347,14 @@ protected
     attr_accessor :stathash
 
     def initialize(filename, session)
+      command_filename = filename.to_s.start_with?('-') ? "./#{filename}" : filename
       data = session.shell_command_token(
-        "stat --format='%d,%i,%h,%u,%g,%t,%s,%B,%o,%X,%Y,%Z,%f' '#{filename}'"
+        "stat --format='%d,%i,%h,%u,%g,%t,%s,%B,%o,%X,%Y,%Z,%f' #{Shellwords.escape(command_filename)}"
       ).to_s.chomp
 
       unless data =~ /(\d+,){12}\w+/
         data = session.shell_command_token(
-          "stat -f '%d,%i,%l,%u,%g,%r,%z,%k,%b,%a,%m,%c,%p' '#{filename}'"
+          "stat -f '%d,%i,%l,%u,%g,%r,%z,%k,%b,%a,%m,%c,%p' #{Shellwords.escape(command_filename)}"
         ).to_s.chomp
       end
 

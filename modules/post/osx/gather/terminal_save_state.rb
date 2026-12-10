@@ -7,7 +7,6 @@ require 'base64'
 require 'openssl'
 require 'json'
 require 'rexml/document'
-require 'shellwords'
 require 'time'
 
 # Binary plist parser ported from bplist.py by Willi Ballenthin
@@ -249,8 +248,7 @@ class MetasploitModule < Msf::Post
     return paths unless directory?(containers)
 
     # Full Disk Access is required to read the macOS 15+ daemon container path.
-    directory = session.type == 'meterpreter' ? containers : Shellwords.escape(containers)
-    dir(directory).each do |container|
+    dir(containers).each do |container|
       next if ['.', '..'].include?(container)
 
       saved_state = "#{containers}/#{container}/Data/Library/Saved Application State"
