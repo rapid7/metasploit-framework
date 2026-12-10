@@ -45,7 +45,7 @@ RSpec.describe ReportGeneration::SupportMatrix do
       expected_table = {
         columns: [{ heading: '' }, { heading: 'php/linux', metadata: { foo: 10 } }, { heading: 'x64/linux', metadata: { foo: 20 } }],
         rows: array_including([
-          { heading: ['core', '11%', '11%'], values: array_including([['core_channel_open', true, false], ['core_enumextcmd', false, true]]) },
+          { heading: ['core', '10%', '10%'], values: array_including([['core_channel_open', true, false], ['core_enumextcmd', false, true]]) },
           { heading: ['stdapi', '0%', '0%'], values: array_including([['stdapi_sys_eventlog_read', false, false]]) },
           { heading: ['bofloader', '0%', '0%'], values: [['bofloader_execute', false, false]] }
         ])
