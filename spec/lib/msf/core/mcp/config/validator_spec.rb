@@ -220,8 +220,31 @@ RSpec.describe Msf::MCP::Config::Validator do
     end
 
     context 'with MCP TLS validation' do
-      let(:cert_file) { Tempfile.new(['server', '.crt']) }
-      let(:key_file) { Tempfile.new(['server', '.key']) }
+      let(:rsa_key) { OpenSSL::PKey::RSA.new(2048) }
+      let(:other_key) { OpenSSL::PKey::RSA.new(2048) }
+      let(:certificate) do
+        cert = OpenSSL::X509::Certificate.new
+        cert.version = 2
+        cert.serial = 1
+        cert.subject = cert.issuer = OpenSSL::X509::Name.parse('/CN=localhost')
+        cert.public_key = rsa_key.public_key
+        cert.not_before = Time.now - 60
+        cert.not_after = Time.now + 3600
+        cert.sign(rsa_key, OpenSSL::Digest.new('SHA256'))
+        cert
+      end
+      let(:cert_file) do
+        Tempfile.new(['server', '.crt']).tap do |f|
+          f.write(certificate.to_pem)
+          f.flush
+        end
+      end
+      let(:key_file) do
+        Tempfile.new(['server', '.key']).tap do |f|
+          f.write(rsa_key.to_pem)
+          f.flush
+        end
+      end
       let(:config) do
         {
           msf_api: { type: 'messagepack', host: 'localhost', port: 55553, user: 'msf', password: 'password' },
@@ -238,13 +261,52 @@ RSpec.describe Msf::MCP::Config::Validator do
         expect(described_class.validate!(config)).to be true
       end
 
+      it 'rejects a private key that does not match the certificate' do
+        File.write(key_file.path, other_key.to_pem)
+        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError) do |error|
+          expect(error.errors[:'mcp.ssl_key']).to match(/does not match mcp\.ssl_cert/)
+        end
+      end
+
+      it 'rejects a certificate file that is not valid PEM' do
+        File.write(cert_file.path, 'not a certificate')
+        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError) do |error|
+          expect(error.errors[:'mcp.ssl_cert']).to match(/must be a valid PEM certificate/)
+        end
+      end
+
+      it 'rejects a key file that is not valid PEM' do
+        File.write(key_file.path, 'not a key')
+        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError) do |error|
+          expect(error.errors[:'mcp.ssl_key']).to match(/must be a valid PEM private key/)
+        end
+      end
+
+      it 'rejects a key file that only contains a public key' do
+        File.write(key_file.path, rsa_key.public_key.to_pem)
+        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError) do |error|
+          expect(error.errors[:'mcp.ssl_key']).to match(/private key|valid PEM/)
+        end
+      end
+
       it 'does not require a certificate when ssl is disabled' do
         config[:mcp] = { transport: 'http', ssl: false }
         expect(described_class.validate!(config)).to be true
       end
 
-      it 'allows ssl enabled with no cert/key (auto-generated at startup)' do
+      it 'rejects ssl enabled with no cert/key' do
         config[:mcp] = { transport: 'http', ssl: true }
+        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError) do |error|
+          expect(error.errors[:'mcp.ssl_cert']).to match(/is required when mcp\.ssl is true/)
+          expect(error.errors[:'mcp.ssl_key']).to match(/is required when mcp\.ssl is true/)
+        end
+      end
+
+      it 'does not check certificate paths when ssl is disabled' do
+        config[:mcp] = {
+          transport: 'http', ssl: false,
+          ssl_cert: '/nonexistent/server.crt', ssl_key: '/nonexistent/server.key'
+        }
         expect(described_class.validate!(config)).to be true
       end
 
@@ -255,12 +317,12 @@ RSpec.describe Msf::MCP::Config::Validator do
 
       it 'rejects ssl_cert given without ssl_key' do
         config[:mcp].delete(:ssl_key)
-        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError, /must be set together with mcp\.ssl_key, or both left unset/)
+        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError, /mcp\.ssl_key is required when mcp\.ssl is true/)
       end
 
       it 'rejects ssl_key given without ssl_cert' do
         config[:mcp].delete(:ssl_cert)
-        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError, /must be set together with mcp\.ssl_key, or both left unset/)
+        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError, /mcp\.ssl_cert is required when mcp\.ssl is true/)
       end
 
       it 'rejects a certificate path that is not a readable file' do

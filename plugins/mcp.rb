@@ -74,9 +74,9 @@ module Msf
         print_line('  ServerHost=<host>           MCP server bind address (default: localhost)')
         print_line('  ServerPort=<port>           MCP server port (default: 3000)')
         print_line('  DangerousActions=<true|false> Enable destructive tools like module execution and session control (default: false)')
-        print_line('  SSL=<true|false>            Serve the MCP server over HTTPS (default: true unless ServerHost is localhost)')
-        print_line('  SSLCert=<path>              PEM certificate file (must be set together with SSLKey)')
-        print_line('  SSLKey=<path>               PEM private key file (must be set together with SSLCert)')
+        print_line('  SSL=<true|false>            Serve the MCP server over HTTPS (default: false; requires SSLCert and SSLKey)')
+        print_line('  SSLCert=<path>              PEM certificate file (required when SSL=true)')
+        print_line('  SSLKey=<path>               PEM private key file (required when SSL=true)')
         print_line('  RpcHost=<host>              RPC server host (default: 127.0.0.1)')
         print_line('  RpcPort=<port>              RPC server port (default: 55552)')
         print_line('  RpcUser=<user>              RPC username (default: msf)')
@@ -225,6 +225,7 @@ module Msf
 
       validate_options!(opts)
       @server_config = resolve_config(opts)
+      validate_ssl_config!(@server_config[:mcp])
       @server_config[:rpc] = resolve_rpc_config(opts)
 
       rpc = @server_config[:rpc]
@@ -254,6 +255,7 @@ module Msf
 
       validate_options!(opts)
       @server_config = resolve_config(opts)
+      validate_ssl_config!(@server_config[:mcp])
       @server_config[:rpc] = resolve_rpc_config(opts)
 
       rpc = @server_config[:rpc]
@@ -310,18 +312,8 @@ module Msf
         auth_token_generated = true
       end
 
-      ssl_cert = ssl_key = nil
-      if ssl
-        ssl_cert = mcp_config[:ssl_cert]
-        ssl_key = mcp_config[:ssl_key]
-
-        if ssl_cert.to_s.empty? && ssl_key.to_s.empty?
-          ssl_cert, ssl_key = Msf::MCP::Config::TlsCertGenerator.ensure_self_signed_certificate(host: host)
-          print_status("TLS: using an auto-generated self-signed certificate (#{ssl_cert}).")
-          print_status('  Clients must explicitly trust it. For anything beyond local testing, set ssl_cert/ssl_key')
-          print_status("  in the MCP config to a certificate from a trusted CA (e.g. Let's Encrypt).")
-        end
-      end
+      ssl_cert = ssl ? mcp_config[:ssl_cert] : nil
+      ssl_key = ssl ? mcp_config[:ssl_key] : nil
 
       print_status("Starting MCP server on HTTP#{ssl ? 'S' : ''} transport...")
       # Catch port conflicts synchronously before spawning async thread
@@ -338,11 +330,12 @@ module Msf
       end
 
       # Catches TOCTOU races where port freed between pre-flight and spawn
-      verify_mcp_server_started!(host, port)
+      verify_mcp_server_started!(host, port, ssl: ssl)
 
       @started_at = Time.now
       scheme = ssl ? 'https' : 'http'
       print_status("MCP server listening on #{scheme}://#{Rex::Socket.to_authority(mcp_config[:host], mcp_config[:port])}/")
+      print_status("TLS: enabled (certificate: #{ssl_cert})") if ssl
       if auth_token_generated
         print_status("Authentication: Bearer token (auto-generated)")
         print_status("  Configure your MCP client with: Authorization: Bearer #{auth_token}")
@@ -445,7 +438,6 @@ module Msf
       validate_boolean_option!(opts, 'DangerousActions')
       validate_rate_limit_option!(opts)
       validate_rpc_credentials!(opts)
-      validate_ssl_cert_options!(opts)
     end
 
     def validate_port_option!(opts, key)
@@ -488,25 +480,31 @@ module Msf
       end
     end
 
-    def validate_ssl_cert_options!(opts)
-      cert = opts['SSLCert']
-      key = opts['SSLKey']
-      has_cert = cert && !cert.empty?
-      has_key = key && !key.empty?
-
-      if has_cert && !has_key
-        option_error('SSLKey', 'a value (both SSLCert and SSLKey are required, or leave both unset to auto-generate a self-signed certificate)')
-      elsif has_key && !has_cert
-        option_error('SSLCert', 'a value (both SSLCert and SSLKey are required, or leave both unset to auto-generate a self-signed certificate)')
+    #
+    # Validates the TLS certificate options on the resolved config. Nothing is
+    # checked unless TLS is actually enabled, so cert paths can stay configured
+    # while SSL is false.
+    #
+    def validate_ssl_config!(mcp_config)
+      unless mcp_config[:ssl] == true
+        if !mcp_config[:ssl_cert].to_s.empty? || !mcp_config[:ssl_key].to_s.empty?
+          print_warning('SSLCert/SSLKey are set but SSL is not true; serving plain HTTP and ignoring the certificate.')
+        end
+        return
       end
 
-      if has_cert && !(File.file?(cert) && File.readable?(cert))
-        option_error('SSLCert', 'a readable file path')
-      end
+      cert = mcp_config[:ssl_cert].to_s
+      key = mcp_config[:ssl_key].to_s
 
-      if has_key && !(File.file?(key) && File.readable?(key))
-        option_error('SSLKey', 'a readable file path')
-      end
+      option_error('SSLCert', 'a value (both SSLCert and SSLKey are required when SSL is true)') if cert.empty?
+      option_error('SSLKey', 'a value (both SSLCert and SSLKey are required when SSL is true)') if key.empty?
+      option_error('SSLCert', 'a readable file path') unless File.file?(cert) && File.readable?(cert)
+      option_error('SSLKey', 'a readable file path') unless File.file?(key) && File.readable?(key)
+
+      field, message = Msf::MCP::Config::Validator.ssl_key_pair_error(cert, key)
+      return unless field
+
+      raise Msf::MCP::Error, "#{field == :'mcp.ssl_cert' ? 'SSLCert' : 'SSLKey'} #{message}"
     end
 
     #
@@ -526,15 +524,14 @@ module Msf
         mcp_config[:auth_token] = opts['AuthToken'].blank? ? nil : opts['AuthToken']
       end
 
-      default_ssl = Msf::MCP::LOCALHOST_HOSTS.exclude?(mcp_config[:host].to_s.downcase)
-      mcp_config[:ssl] = parse_bool(opts['SSL'], default: default_ssl)
+      mcp_config[:ssl] = parse_bool(opts['SSL'], default: false)
 
       if opts.key?('SSLCert')
-        mcp_config[:ssl_cert] = opts['SSLCert']
+        mcp_config[:ssl_cert] = opts['SSLCert'].to_s.empty? ? opts['SSLCert'] : File.expand_path(opts['SSLCert'])
       end
 
       if opts.key?('SSLKey')
-        mcp_config[:ssl_key] = opts['SSLKey']
+        mcp_config[:ssl_key] = opts['SSLKey'].to_s.empty? ? opts['SSLKey'] : File.expand_path(opts['SSLKey'])
       end
 
       rate_limit_value = Integer(opts['RateLimit'] || Msf::MCP::Config::Defaults::RATE_LIMIT_REQUESTS_PER_MINUTE)
@@ -694,8 +691,51 @@ module Msf
     end
 
     # Confirms MCP server is listening after thread spawn
-    def verify_mcp_server_started!(host, port, timeout: 5)
+    def verify_mcp_server_started!(host, port, ssl: false, timeout: 5)
       wait_for_port!(host, port, 'MCP server', timeout: timeout)
+      if @server_thread && !@server_thread.alive?
+        raise Msf::MCP::Error, 'MCP server thread exited during startup; check the log for details'
+      end
+
+      verify_tls_handshake!(host, port, timeout: timeout) if ssl
+    end
+
+    #
+    # A listening port does not prove TLS works: a bad certificate setup can
+    # fail inside the server thread after the TCP check has passed. Complete a
+    # real TLS handshake (certificate verification is off since self-signed
+    # certificates are expected) so startup fails instead of reporting HTTPS
+    # as running.
+    #
+    def verify_tls_handshake!(host, port, timeout: 5)
+      connect_host = case host.to_s
+                     when '0.0.0.0' then '127.0.0.1'
+                     when '::', '[::]' then '::1'
+                     else host.to_s
+                     end
+
+      context = ::OpenSSL::SSL::SSLContext.new
+      context.verify_mode = ::OpenSSL::SSL::VERIFY_NONE
+
+      result = poll_until_truthy(timeout: timeout, interval: 0.25) do
+        tcp = ssl_socket = nil
+        begin
+          tcp = ::TCPSocket.new(connect_host, port.to_i)
+          ssl_socket = ::OpenSSL::SSL::SSLSocket.new(tcp, context)
+          ssl_socket.sync_close = true
+          ssl_socket.connect
+          true
+        rescue ::OpenSSL::SSL::SSLError, ::SystemCallError, ::IOError
+          nil
+        ensure
+          (ssl_socket || tcp)&.close
+        end
+      end
+
+      return if result
+
+      raise Msf::MCP::Error,
+            "MCP server is listening on #{Rex::Socket.to_authority(host, port.to_s)} but the TLS handshake failed; check SSLCert and SSLKey"
     end
 
     def option_error(option_name, expected_format)

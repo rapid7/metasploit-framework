@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'openssl'
+
 module Msf::MCP
   module Config
     class Validator
@@ -161,17 +163,44 @@ module Msf::MCP
         true
       end
 
+      # Parse the certificate and private key and check that they belong together.
+      #
+      # @param cert_path [String] Expanded path to a PEM certificate
+      # @param key_path [String] Expanded path to a PEM private key
+      # @return [Array(Symbol, String), nil] [error_field, message] or nil when valid
+      def self.ssl_key_pair_error(cert_path, key_path)
+        begin
+          certificate = OpenSSL::X509::Certificate.new(File.read(cert_path))
+        rescue OpenSSL::X509::CertificateError, SystemCallError
+          return [:'mcp.ssl_cert', "must be a valid PEM certificate (#{cert_path})"]
+        end
+
+        begin
+          # The empty passphrase stops OpenSSL from prompting on the terminal for encrypted keys
+          private_key = OpenSSL::PKey.read(File.read(key_path), '')
+        rescue OpenSSL::PKey::PKeyError, ArgumentError, SystemCallError
+          return [:'mcp.ssl_key', "must be a valid PEM private key without a passphrase (#{key_path})"]
+        end
+
+        unless private_key.private?
+          return [:'mcp.ssl_key', "must contain a private key, not a public key (#{key_path})"]
+        end
+
+        unless certificate.check_private_key(private_key)
+          return [:'mcp.ssl_key', 'does not match mcp.ssl_cert (the private key is not the one for this certificate)']
+        end
+
+        nil
+      end
+
       private
 
       # Validate the MCP TLS options (ssl, ssl_cert, ssl_key).
       #
-      # TLS is only meaningful with the 'http' transport. When enabled:
-      # - if neither ssl_cert nor ssl_key is given, a self-signed certificate is
-      #   generated and cached automatically at startup (see TlsCertGenerator);
-      #   this is a development/testing convenience, not a substitute for a
-      #   certificate from a trusted CA (e.g. Let's Encrypt) once the server is
-      #   reachable from another host.
-      # - if either is given, both must be given and both must be readable files.
+      # TLS is only meaningful with the 'http' transport. When mcp.ssl is true,
+      # both ssl_cert and ssl_key are required and must be readable files.
+      # When mcp.ssl is false, certificate paths are not checked, so they can
+      # stay configured while TLS is turned off.
       #
       # @param config [Hash] Configuration hash
       # @param errors [Hash] Error hash to populate
@@ -201,10 +230,10 @@ module Msf::MCP
 
         cert = mcp[:ssl_cert].to_s
         key = mcp[:ssl_key].to_s
-        return if cert.empty? && key.empty? # auto-generated at startup
 
         if cert.empty? || key.empty?
-          errors[:'mcp.ssl_cert'] = 'must be set together with mcp.ssl_key, or both left unset to auto-generate a self-signed certificate'
+          errors[:'mcp.ssl_cert'] = 'is required when mcp.ssl is true (set it together with mcp.ssl_key)' if cert.empty?
+          errors[:'mcp.ssl_key'] = 'is required when mcp.ssl is true (set it together with mcp.ssl_cert)' if key.empty?
           return
         end
 
@@ -214,6 +243,10 @@ module Msf::MCP
             errors[:"mcp.#{key_name}"] = "must be a readable file (#{path})"
           end
         end
+        return if errors.key?(:'mcp.ssl_cert') || errors.key?(:'mcp.ssl_key')
+
+        field, message = self.class.ssl_key_pair_error(File.expand_path(cert), File.expand_path(key))
+        errors[field] = message if field
       end
 
       # Validate MessagePack authentication fields
@@ -266,13 +299,21 @@ module Msf::MCP
           errors[:'rate_limit.enabled'] = 'must be boolean (true or false)'
         end
 
-        if rate_limit.key?(:requests_per_minute) && !(rate_limit[:requests_per_minute].is_a?(Integer) && rate_limit[:requests_per_minute] >= 1)
-          errors[:'rate_limit.requests_per_minute'] = 'must be an integer >= 1'
+        # rubocop:disable Style/SoleNestedConditional -- nested checks are clearer than compound booleans here
+        if rate_limit.key?(:requests_per_minute)
+          unless rate_limit[:requests_per_minute].is_a?(Integer) && rate_limit[:requests_per_minute] >= 1
+            errors[:'rate_limit.requests_per_minute'] = 'must be an integer >= 1'
+          end
         end
+        # rubocop:enable Style/SoleNestedConditional
 
-        if rate_limit.key?(:burst_size) && !(rate_limit[:burst_size].is_a?(Integer) && rate_limit[:burst_size] >= 1)
-          errors[:'rate_limit.burst_size'] = 'must be an integer >= 1'
+        # rubocop:disable Style/SoleNestedConditional -- nested checks are clearer than compound booleans here
+        if rate_limit.key?(:burst_size)
+          unless rate_limit[:burst_size].is_a?(Integer) && rate_limit[:burst_size] >= 1
+            errors[:'rate_limit.burst_size'] = 'must be an integer >= 1'
+          end
         end
+        # rubocop:enable Style/SoleNestedConditional
       end
 
       VALID_LOG_LEVELS = %w[DEBUG INFO WARN ERROR].freeze

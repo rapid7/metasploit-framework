@@ -180,16 +180,19 @@ module Msf::MCP
       end
     end
 
-    # Load configuration from file or use defaults
+    # Load configuration. Precedence, lowest to highest:
+    # file/hash -> environment variables -> CLI options -> defaults fill the gaps.
+    # Validation runs afterwards in validate_configuration.
     #
     # @return [void]
     def load_configuration
       if @options[:config_path]
         @output.puts "Loading configuration from #{@options[:config_path]}"
-        @config = Msf::MCP::Config::Loader.load(@options[:config_path])
+        @config = Msf::MCP::Config::Loader.load(@options[:config_path], defaults: false)
       else
         @output.puts 'No configuration file specified, using defaults'
-        @config = Msf::MCP::Config::Loader.load_from_hash({})
+        @config = {}
+        Msf::MCP::Config::Loader.apply_env_overrides(@config)
       end
 
       # Apply CLI authentication overrides (highest priority)
@@ -208,6 +211,9 @@ module Msf::MCP
       if @options[:enable_dangerous_actions_cli]
         @config[:mcp][:dangerous_actions] = true
       end
+
+      # Defaults come last so they see the final transport (file, env or CLI)
+      Msf::MCP::Config::Loader.apply_defaults(@config)
     end
 
     # Validate the loaded configuration
@@ -294,21 +300,23 @@ module Msf::MCP
 
       if transport == :http
         ssl_enabled = @config.dig(:mcp, :ssl) == true
+        ssl_cert = ssl_enabled ? @config.dig(:mcp, :ssl_cert) : nil
+        ssl_key = ssl_enabled ? @config.dig(:mcp, :ssl_key) : nil
+
         if !ssl_enabled && %i[ssl_cert ssl_key].any? { |k| !@config.dig(:mcp, k).to_s.empty? }
           @output.puts 'Warning: mcp.ssl_cert/mcp.ssl_key are configured but mcp.ssl is not true; serving cleartext HTTP and ignoring the certificate.'
         end
-        ssl_cert, ssl_key, ssl_generated = ssl_enabled ? resolve_ssl_paths(host) : [nil, nil, false]
+
+        if ssl_enabled && (ssl_cert.to_s.empty? || ssl_key.to_s.empty?)
+          raise Msf::MCP::Error,
+                'mcp.ssl is true but mcp.ssl_cert/mcp.ssl_key are not both set. Provide a certificate and key pair ' \
+                '(see the MCP server wiki page for an example using OpenSSL to generate one).'
+        end
+
         scheme = ssl_enabled ? 'https' : 'http'
         @output.puts "Starting MCP server on HTTP#{ssl_enabled ? 'S' : ''} transport..."
         @output.puts "MCP server listening on #{scheme}://#{Rex::Socket.to_authority(host, port)}/"
-        if ssl_enabled
-          @output.puts "TLS: enabled (certificate: #{ssl_cert})"
-          if ssl_generated
-            @output.puts '  Using an auto-generated self-signed certificate -- clients must explicitly trust it.'
-            @output.puts '  For anything beyond local testing, supply mcp.ssl_cert/mcp.ssl_key with a certificate'
-            @output.puts '  from a trusted CA (e.g. Let\'s Encrypt). See the MCP server wiki page for details.'
-          end
-        end
+        @output.puts "TLS: enabled (certificate: #{ssl_cert})" if ssl_enabled
         auth_token = resolve_auth_token
         case auth_token
         when :disabled
@@ -371,23 +379,6 @@ module Msf::MCP
       else
         :generated
       end
-    end
-
-    # Resolve the certificate/key paths to use for the HTTP transport's TLS listener.
-    #
-    # If the operator configured explicit paths, those are used as-is (already
-    # validated by Config::Validator). Otherwise a self-signed certificate is
-    # generated (or reused from a previous run) via TlsCertGenerator.
-    #
-    # @param host [String] Host the server will bind to, used for the certificate's SAN
-    # @return [Array(String, String, Boolean)] [cert_path, key_path, generated]
-    def resolve_ssl_paths(host)
-      cert = @config.dig(:mcp, :ssl_cert)
-      key = @config.dig(:mcp, :ssl_key)
-      return [cert, key, false] if cert.to_s != '' && key.to_s != ''
-
-      cert, key = Msf::MCP::Config::TlsCertGenerator.ensure_self_signed_certificate(host: host)
-      [cert, key, true]
     end
 
     # Error handlers

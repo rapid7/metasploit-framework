@@ -2,6 +2,9 @@
 
 require 'spec_helper'
 require 'rex/text'
+require 'openssl'
+require 'tmpdir'
+require 'fileutils'
 require Metasploit::Framework.root.join('plugins/mcp.rb').to_path
 
 RSpec.describe Msf::Plugin::MCP do
@@ -250,14 +253,171 @@ RSpec.describe Msf::Plugin::MCP do
     end
 
     context 'SSL case-insensitive parsing (end-to-end)' do
+      let(:tls_dir) { Dir.mktmpdir('mcp_spec_tls') }
+      let(:tls_paths) do
+        key = OpenSSL::PKey::RSA.new(2048)
+        cert = OpenSSL::X509::Certificate.new
+        cert.version = 2
+        cert.serial = 1
+        cert.subject = cert.issuer = OpenSSL::X509::Name.parse('/CN=localhost')
+        cert.public_key = key.public_key
+        cert.not_before = Time.now - 60
+        cert.not_after = Time.now + 3600
+        cert.sign(key, OpenSSL::Digest.new('SHA256'))
+        cert_path = File.join(tls_dir, 'server.crt')
+        key_path = File.join(tls_dir, 'server.key')
+        File.write(cert_path, cert.to_pem)
+        File.write(key_path, key.to_pem)
+        [cert_path, key_path]
+      end
+
+      after { FileUtils.remove_entry(tls_dir) if File.directory?(tls_dir) }
+
       it 'accepts SSL=TRUE and resolves ssl to true' do
-        plugin.start_server('SSL' => 'TRUE')
+        cert_path, key_path = tls_paths
+        plugin.start_server('SSL' => 'TRUE', 'SSLCert' => cert_path, 'SSLKey' => key_path)
         expect(plugin.server_config[:mcp][:ssl]).to eq(true)
       end
 
       it 'accepts SSL=False and resolves ssl to false' do
         plugin.start_server('SSL' => 'False')
         expect(plugin.server_config[:mcp][:ssl]).to eq(false)
+      end
+
+      it 'accepts SSL=false with certificate paths configured without failing' do
+        cert_path, key_path = tls_paths
+        plugin.start_server('SSL' => 'false', 'SSLCert' => cert_path, 'SSLKey' => key_path)
+        expect(plugin.server_config[:mcp][:ssl]).to eq(false)
+      end
+
+      it 'fails with a descriptive error when SSL=true has no certificate or key' do
+        plugin.start_server('SSL' => 'true')
+        expect(@error.join("\n")).to include('Failed to start MCP server')
+        expect(@error.join("\n")).to include('SSLCert')
+        expect(plugin.server_config).to be_nil
+      end
+
+      it 'fails when SSL=true has a certificate but no key' do
+        cert_path, = tls_paths
+        plugin.start_server('SSL' => 'true', 'SSLCert' => cert_path)
+        expect(@error.join("\n")).to include('SSLKey')
+        expect(plugin.server_config).to be_nil
+      end
+
+      it 'fails when the private key does not match the certificate' do
+        cert_path, key_path = tls_paths
+        File.write(key_path, OpenSSL::PKey::RSA.new(2048).to_pem)
+        plugin.start_server('SSL' => 'true', 'SSLCert' => cert_path, 'SSLKey' => key_path)
+        expect(@error.join("\n")).to include('does not match')
+        expect(plugin.server_config).to be_nil
+      end
+
+      it 'expands ~ in certificate paths' do
+        cert_path, key_path = tls_paths
+        allow(File).to receive(:expand_path).and_call_original
+        allow(File).to receive(:expand_path).with('~/server.crt').and_return(cert_path)
+        allow(File).to receive(:expand_path).with('~/server.key').and_return(key_path)
+        plugin.start_server('SSL' => 'true', 'SSLCert' => '~/server.crt', 'SSLKey' => '~/server.key')
+        expect(plugin.server_config[:mcp][:ssl_cert]).to eq(cert_path)
+      end
+
+      context 'with a mocked server' do
+        let(:mock_server) { instance_double(mock_server_class, shutdown: nil) }
+
+        before do
+          allow(mock_server_class).to receive(:new).and_return(mock_server)
+          allow(mock_server).to receive(:class).and_return(mock_server_class)
+          allow(threads_manager).to receive(:spawn) do |_name, _critical, &block|
+            block.call
+            mock_thread
+          end
+        end
+
+        it 'passes a valid cert/key pair to Server#start and reports HTTPS' do
+          cert_path, key_path = tls_paths
+          expect(mock_server).to receive(:start).with(
+            hash_including(transport: :http, ssl_cert: cert_path, ssl_key: key_path)
+          )
+          plugin.start_server('SSL' => 'true', 'SSLCert' => cert_path, 'SSLKey' => key_path)
+          expect(@output.join("\n")).to include('Starting MCP server on HTTPS transport')
+          expect(@output.join("\n")).to include('MCP server listening on https://')
+          expect(@output.join("\n")).to include("TLS: enabled (certificate: #{cert_path})")
+        end
+
+        it 'serves plain HTTP with no certificate by default' do
+          expect(mock_server).to receive(:start).with(hash_including(ssl_cert: nil, ssl_key: nil))
+          plugin.start_server({})
+          expect(@output.join("\n")).to include('Starting MCP server on HTTP transport')
+          expect(@output.join("\n")).not_to include('TLS: enabled')
+        end
+
+        it 'warns and serves plain HTTP when cert paths are set but SSL is not true' do
+          cert_path, key_path = tls_paths
+          expect(mock_server).to receive(:start).with(hash_including(ssl_cert: nil, ssl_key: nil))
+          plugin.start_server('SSLCert' => cert_path, 'SSLKey' => key_path)
+          expect(@error.join("\n")).to include('SSLCert/SSLKey are set but SSL is not true')
+          expect(@output.join("\n")).to include('Starting MCP server on HTTP transport')
+        end
+      end
+    end
+
+    context 'startup verification' do
+      def tls_server_context
+        key = OpenSSL::PKey::RSA.new(2048)
+        cert = OpenSSL::X509::Certificate.new
+        cert.version = 2
+        cert.serial = 1
+        cert.subject = cert.issuer = OpenSSL::X509::Name.parse('/CN=localhost')
+        cert.public_key = key.public_key
+        cert.not_before = Time.now - 60
+        cert.not_after = Time.now + 3600
+        cert.sign(key, OpenSSL::Digest.new('SHA256'))
+        ctx = OpenSSL::SSL::SSLContext.new
+        ctx.cert = cert
+        ctx.key = key
+        ctx
+      end
+
+      it 'accepts a server that completes a TLS handshake' do
+        tcp = TCPServer.new('127.0.0.1', 0)
+        ssl_server = OpenSSL::SSL::SSLServer.new(tcp, tls_server_context)
+        acceptor = Thread.new do
+          loop do
+            ssl_server.accept.close
+          rescue StandardError
+            next
+          end
+        end
+        port = tcp.addr[1]
+        expect { plugin.send(:verify_tls_handshake!, '127.0.0.1', port, timeout: 3) }.not_to raise_error
+      ensure
+        acceptor&.kill
+        tcp&.close
+      end
+
+      it 'raises when the port accepts connections but does not speak TLS' do
+        tcp = TCPServer.new('127.0.0.1', 0)
+        acceptor = Thread.new do
+          loop do
+            tcp.accept.close
+          rescue StandardError
+            next
+          end
+        end
+        port = tcp.addr[1]
+        expect { plugin.send(:verify_tls_handshake!, '127.0.0.1', port, timeout: 1) }
+          .to raise_error(Msf::MCP::Error, /TLS handshake failed/)
+      ensure
+        acceptor&.kill
+        tcp&.close
+      end
+
+      it 'raises when the server thread exited during startup' do
+        allow_any_instance_of(Msf::Plugin::MCP).to receive(:verify_mcp_server_started!).and_call_original
+        allow(plugin).to receive(:wait_for_port!)
+        plugin.instance_variable_set(:@server_thread, Thread.new {}.tap(&:join))
+        expect { plugin.send(:verify_mcp_server_started!, 'localhost', 3000) }
+          .to raise_error(Msf::MCP::Error, /thread exited during startup/)
       end
     end
 
@@ -267,9 +427,9 @@ RSpec.describe Msf::Plugin::MCP do
         expect(plugin.server_config[:mcp][:ssl]).to eq(false)
       end
 
-      it 'defaults ssl to true for a non-localhost ServerHost' do
+      it 'defaults ssl to false for a non-localhost ServerHost' do
         plugin.start_server('ServerHost' => '0.0.0.0')
-        expect(plugin.server_config[:mcp][:ssl]).to eq(true)
+        expect(plugin.server_config[:mcp][:ssl]).to eq(false)
       end
     end
 
@@ -958,23 +1118,23 @@ RSpec.describe Msf::Plugin::MCP do
       end
     end
 
-    context 'with SSLCert/SSLKey pairing' do
+    context 'with SSLCert/SSLKey pairing when SSL is true' do
       it 'prints an error when SSLCert is given without SSLKey' do
         cert_file = Tempfile.new(['server', '.crt'])
-        plugin.start_server('SSLCert' => cert_file.path)
+        plugin.start_server('SSL' => 'true', 'SSLCert' => cert_file.path)
         expect(@error.join("\n")).to include('SSLKey')
         cert_file.close!
       end
 
       it 'prints an error when SSLKey is given without SSLCert' do
         key_file = Tempfile.new(['server', '.key'])
-        plugin.start_server('SSLKey' => key_file.path)
+        plugin.start_server('SSL' => 'true', 'SSLKey' => key_file.path)
         expect(@error.join("\n")).to include('SSLCert')
         key_file.close!
       end
 
       it 'prints an error when SSLCert points to a non-existent file' do
-        plugin.start_server('SSLCert' => '/nonexistent/server.crt', 'SSLKey' => '/nonexistent/server.key')
+        plugin.start_server('SSL' => 'true', 'SSLCert' => '/nonexistent/server.crt', 'SSLKey' => '/nonexistent/server.key')
         expect(@error.join("\n")).to include('SSLCert')
       end
     end
