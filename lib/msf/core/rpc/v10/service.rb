@@ -8,10 +8,15 @@ module RPC
 
 class Service
 
+  # Used when the caller does not specify :max_request_size. Chosen to comfortably
+  # fit large db.import_data payloads (e.g. Nessus/Nexpose scan reports) while still
+  # bounding the allocation an unauthenticated client can force per request.
+  DEFAULT_MAX_REQUEST_SIZE = 100 * 1024 * 1024
+
   attr_accessor :service, :srvhost, :srvport, :uri, :options
   attr_accessor :handlers, :default_handler, :tokens, :users, :framework
   attr_accessor :dispatcher_timeout, :token_timeout, :debug, :str_encoding
-  attr_accessor :job_status_tracker
+  attr_accessor :job_status_tracker, :max_request_size
 
   def initialize(framework, options={})
     self.framework = framework
@@ -34,6 +39,7 @@ class Service
     self.token_timeout      = self.options[:token_timeout] || 300
     self.tokens             = self.options[:tokens] || {}
     self.users              = self.options[:users] || []
+    self.max_request_size   = self.options[:max_request_size] || DEFAULT_MAX_REQUEST_SIZE
     self.job_status_tracker = Msf::RPC::RpcJobStatusTracker.new
 
     add_handler("health",  Msf::RPC::RPC_Health.new(self))
@@ -55,8 +61,23 @@ class Service
       self.options[:ssl],
       self.options[:context],
       self.options[:comm],
-      self.options[:cert]
+      self.options[:cert],
+      max_request_body_size: max_request_size
     )
+
+    # Rex::ServiceManager may return an existing shared Rex::Proto::Http::Server
+    # instance keyed only on host/port/comm (see Rex::Proto::Http::Server.hardcore_alias),
+    # without ever running Server#initialize -- in which case the max_request_body_size:
+    # keyword above is silently dropped. Reconcile explicitly: never let a nil (unlimited)
+    # value stand in for a configured limit, and never let sharing weaken either side's
+    # limit, by taking the smaller of the two.
+    existing_limit = self.service.max_request_body_size
+    self.service.max_request_body_size =
+      if existing_limit.nil?
+        max_request_size
+      else
+        [existing_limit, max_request_size].min
+      end
 
     self.service.add_resource(self.uri, {
       'Proc' => Proc.new { |cli, req| on_request_uri(cli, req) },
@@ -113,6 +134,10 @@ class Service
         raise ArgumentError, "Invalid Content Type"
       end
 
+      if req.body.bytesize > max_request_size
+        raise ArgumentError, "RPC request body is too large (maximum #{max_request_size} bytes)"
+      end
+
       msg = MessagePack.unpack(req.body)
 
       unless (msg && msg.kind_of?(::Array) && msg.length > 0)
@@ -121,7 +146,10 @@ class Service
 
       msg.map { |a| a.respond_to?(:force_encoding) ? a.force_encoding(self.str_encoding) : a }
 
-      group, funct = msg.shift.split(".", 2)
+      method_name = msg.shift
+      raise ArgumentError, 'Invalid API method' unless method_name.kind_of?(::String)
+
+      group, funct = method_name.split(".", 2)
 
       unless self.handlers[group]
         raise ArgumentError, "Unknown API Group: '#{group.inspect}'"

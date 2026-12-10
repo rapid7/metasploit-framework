@@ -50,7 +50,7 @@ module Msf::Module::Type
   end
 
   #
-  # Returns true if this module is an post-exploitation module.
+  # Returns true if this module is a post-exploitation module.
   #
   def post?
     (type == Msf::MODULE_POST)
