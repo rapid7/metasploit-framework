@@ -21,7 +21,7 @@ class MetasploitModule < Msf::Auxiliary
           service (used by Edge Processor, OpAmp, and SPL2 data pipelines) whose
           recovery endpoint, reachable through Splunk Web at
           /<locale>/splunkd/__raw/v1/postgres/recovery/backup, performs no
-          authorization. An unauthenticated, network-adjacent attacker can invoke
+          authorization. An unauthenticated, network-reachable attacker can invoke
           arbitrary file create/truncate operations, which has been shown to chain
           to remote code execution via PostgreSQL's lo_export.
 
@@ -66,9 +66,9 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   # POST to the recovery endpoint, reached through the Splunk Web __raw proxy.
-  # Pass the Basic credential ("dag:", the value used by the public detection
-  # artifact) to reach the recovery endpoint past an affected server's (absent)
-  # authorization check; an empty header set is the unauthenticated control.
+  # Pass a Basic credential with an empty password to reach the recovery endpoint
+  # past an affected server's absent authorization check; an empty header set is
+  # the unauthenticated control.
   def probe(extra_headers = {})
     send_request_cgi(
       {
@@ -83,17 +83,16 @@ class MetasploitModule < Msf::Auxiliary
   # behaviour, and register it as a service.
   def fingerprint_splunk_web
     res = send_request_cgi('method' => 'GET', 'uri' => normalize_uri(target_uri.path, datastore['LOCALE'], 'account', 'login'))
-    return false unless res
-    return false unless res.headers['Server'].to_s.include?('Splunkd') ||
-                        res.get_cookies.to_s.include?('splunkweb') ||
-                        res.body.to_s.include?('Splunk')
+    return unless res
+    return unless res.headers['Server'].to_s.include?('Splunkd') ||
+                  res.get_cookies.to_s.include?('splunkweb') ||
+                  res.body.to_s.include?('Splunk')
 
     report_service(host: rhost, port: rport, proto: 'tcp', name: (ssl ? 'https' : 'http'), info: 'Splunk Web')
-    true
   end
 
   def run_host(_ip)
-    fingerprint_splunk_web
+    service = fingerprint_splunk_web
 
     # Control: with no Authorization header the Splunk Web __raw proxy returns
     # HTTP 401 on both affected and patched builds, so a bare 400 is not by
@@ -102,7 +101,7 @@ class MetasploitModule < Msf::Auxiliary
     # Bypass: a non-Splunk Basic credential passes an affected server's (absent)
     # authorization check and reaches the recovery endpoint, which fails to
     # decode the empty body (HTTP 400 "Failed to decode request").
-    bypass = probe('Authorization' => 'Basic ZGFnOg==')
+    bypass = probe('Authorization' => basic_auth(Faker::Internet.username, ''))
 
     unless control && bypass
       vprint_error("#{peer} - No response from the Splunk Web recovery endpoint")
@@ -112,6 +111,7 @@ class MetasploitModule < Msf::Auxiliary
     if control.code == 401 && bypass.code == 400 && bypass.body.to_s.include?('Failed to decode request')
       print_good("#{peer} - Vulnerable: a non-Splunk Basic credential bypassed authorization on the PostgreSQL sidecar recovery endpoint (CVE-2026-20253)")
       report_vuln(
+        service: service,
         host: rhost,
         port: rport,
         name: name,
