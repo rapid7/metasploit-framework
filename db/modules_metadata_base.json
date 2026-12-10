@@ -326912,7 +326912,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2026-11-04 18:11:58 +0000",
+    "mod_time": "2026-12-08 16:09:16 +0000",
     "path": "/modules/post/osx/gather/terminal_save_state.rb",
     "is_install_path": true,
     "ref_name": "osx/gather/terminal_save_state",
