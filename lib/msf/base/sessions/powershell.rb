@@ -54,7 +54,12 @@ class Msf::Sessions::PowerShell < Msf::Sessions::CommandShell
     # - Side-step any PowerShell magic
     # If someone specifically wants to use the PowerShell magic, they can use other APIs
   
-    needs_wrapping_chars = ['$', '`', '(', ')', '@', '>', '<', '{','}', '&', ',', ' ', ';']
+    # A bare carriage return, line feed or tab is not escaped by quoting it with the
+    # characters above alone: PowerShell treats an unquoted newline as a statement
+    # separator (the same role ';' plays), so an argument containing one would let a
+    # second, unintended PowerShell statement run. Quoting neutralises this, unlike on
+    # cmd.exe, which splits on line breaks before quoting is even considered.
+    needs_wrapping_chars = ['$', '`', '(', ')', '@', '>', '<', '{','}', '&', ',', ' ', ';', "\n", "\r", "\t"]
   
     result = ""
     cmd_and_args.each_with_index do |arg, index|

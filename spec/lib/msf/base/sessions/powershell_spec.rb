@@ -48,5 +48,14 @@ RSpec.describe Msf::Sessions::PowerShell do
     it 'should handle empty strings' do
       expect(described_class.to_cmd([".\\test.exe"] + ['', 'a', '', 'b'])).to eq(".\\test.exe '\"\"' a '\"\"' b")
     end
+
+    it 'should quote newlines, carriage returns and tabs' do
+      # A bare newline ends a PowerShell statement/pipeline, so it must be quoted to
+      # avoid an unquoted argument letting a second statement run.
+      expect(described_class.to_cmd(['.\\test.exe'] + ["a\nb"])).to eq(".\\test.exe 'a\nb'")
+      expect(described_class.to_cmd(['nslookup'] + ["example.com\nwhoami"])).to eq("nslookup 'example.com\nwhoami'")
+      expect(described_class.to_cmd(['.\\test.exe'] + ["a\rb"])).to eq(".\\test.exe 'a\rb'")
+      expect(described_class.to_cmd(['.\\test.exe'] + ["a\tb"])).to eq(".\\test.exe 'a\tb'")
+    end
   end
 end
