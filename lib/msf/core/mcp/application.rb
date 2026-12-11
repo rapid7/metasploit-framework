@@ -69,7 +69,7 @@ module Msf::MCP
     # - Cleans up resources
     #
     # @return [void]
-   def shutdown
+    def shutdown
       ilog({
         message: 'Shutting down'
       }, LOG_SOURCE, LOG_INFO)
@@ -148,7 +148,6 @@ module Msf::MCP
       return unless @options[:enable_logging_cli] || @config.dig(:logging, :enabled)
 
       log_file = @options[:log_file_cli] || @config.dig(:logging, :log_file)
-      level = @config.dig(:logging, :level)
       threshold = case @config.dig(:logging, :level).upcase
                   when 'DEBUG'
                     Rex::Logging::LEV_3
@@ -160,7 +159,7 @@ module Msf::MCP
                     Rex::Logging::LEV_0
                   end
       inner = Msf::MCP::Logging::Sinks::JsonFlatfile.new(log_file)
-      sink  = @config.dig(:logging, :sanitize) ? Msf::MCP::Logging::Sinks::Sanitizing.new(inner) : inner
+      sink = @config.dig(:logging, :sanitize) ? Msf::MCP::Logging::Sinks::Sanitizing.new(inner) : inner
 
       deregister_log_source(LOG_SOURCE) if log_source_registered?(LOG_SOURCE)
       register_log_source(LOG_SOURCE, sink, threshold)
@@ -181,16 +180,19 @@ module Msf::MCP
       end
     end
 
-    # Load configuration from file or use defaults
+    # Load configuration. Precedence, lowest to highest:
+    # file/hash -> environment variables -> CLI options -> defaults fill the gaps.
+    # Validation runs afterwards in validate_configuration.
     #
     # @return [void]
     def load_configuration
       if @options[:config_path]
         @output.puts "Loading configuration from #{@options[:config_path]}"
-        @config = Msf::MCP::Config::Loader.load(@options[:config_path])
+        @config = Msf::MCP::Config::Loader.load(@options[:config_path], defaults: false)
       else
-        @output.puts "No configuration file specified, using defaults"
-        @config = Msf::MCP::Config::Loader.load_from_hash({})
+        @output.puts 'No configuration file specified, using defaults'
+        @config = {}
+        Msf::MCP::Config::Loader.apply_env_overrides(@config)
       end
 
       # Apply CLI authentication overrides (highest priority)
@@ -209,15 +211,18 @@ module Msf::MCP
       if @options[:enable_dangerous_actions_cli]
         @config[:mcp][:dangerous_actions] = true
       end
+
+      # Defaults come last so they see the final transport (file, env or CLI)
+      Msf::MCP::Config::Loader.apply_defaults(@config)
     end
 
     # Validate the loaded configuration
     #
     # @return [void]
     def validate_configuration
-      @output.puts "Validating configuration..."
+      @output.puts 'Validating configuration...'
       Msf::MCP::Config::Validator.validate!(@config)
-      @output.puts "Configuration valid"
+      @output.puts 'Configuration valid'
     end
 
     # Initialize the rate limiter
@@ -261,11 +266,11 @@ module Msf::MCP
     # @return [void]
     def authenticate_metasploit
       if @config[:msf_api][:type] == 'messagepack'
-        @output.puts "Authenticating with Metasploit..."
+        @output.puts 'Authenticating with Metasploit...'
         @msf_client.authenticate(@config[:msf_api][:user].to_s, @config[:msf_api][:password].to_s)
-        @output.puts "Authentication successful"
+        @output.puts 'Authentication successful'
       else
-        @output.puts "Using JSON-RPC with token authentication"
+        @output.puts 'Using JSON-RPC with token authentication'
       end
     end
 
@@ -273,10 +278,10 @@ module Msf::MCP
     #
     # @return [void]
     def initialize_mcp_server
-      @output.puts "Initializing MCP server..."
+      @output.puts 'Initializing MCP server...'
       dangerous_actions = @config&.dig(:mcp, :dangerous_actions) == true
       if dangerous_actions
-        @output.puts "WARNING: dangerous actions mode is ENABLED. Destructive tools (module execution, session control) are accessible."
+        @output.puts 'WARNING: dangerous actions mode is ENABLED. Destructive tools (module execution, session control) are accessible.'
       end
       @mcp_server = Msf::MCP::Server.new(
         msf_client: @msf_client,
@@ -294,24 +299,40 @@ module Msf::MCP
       port = @config.dig(:mcp, :port) || 3000
 
       if transport == :http
-        @output.puts "Starting MCP server on HTTP transport..."
-        @output.puts "MCP server listening on http://#{Rex::Socket.to_authority(host, port)}/"
+        ssl_enabled = @config.dig(:mcp, :ssl) == true
+        ssl_cert = ssl_enabled ? @config.dig(:mcp, :ssl_cert) : nil
+        ssl_key = ssl_enabled ? @config.dig(:mcp, :ssl_key) : nil
+
+        if !ssl_enabled && %i[ssl_cert ssl_key].any? { |k| !@config.dig(:mcp, k).to_s.empty? }
+          @output.puts 'Warning: mcp.ssl_cert/mcp.ssl_key are configured but mcp.ssl is not true; serving cleartext HTTP and ignoring the certificate.'
+        end
+
+        if ssl_enabled && (ssl_cert.to_s.empty? || ssl_key.to_s.empty?)
+          raise Msf::MCP::Error,
+                'mcp.ssl is true but mcp.ssl_cert/mcp.ssl_key are not both set. Provide a certificate and key pair ' \
+                '(see the MCP server wiki page for an example using OpenSSL to generate one).'
+        end
+
+        scheme = ssl_enabled ? 'https' : 'http'
+        @output.puts "Starting MCP server on HTTP#{ssl_enabled ? 'S' : ''} transport..."
+        @output.puts "MCP server listening on #{scheme}://#{Rex::Socket.to_authority(host, port)}/"
+        @output.puts "TLS: enabled (certificate: #{ssl_cert})" if ssl_enabled
         auth_token = resolve_auth_token
         case auth_token
         when :disabled
-          @output.puts "Authentication: disabled"
+          @output.puts 'Authentication: disabled'
           auth_token = nil
         when :enabled
-          @output.puts "Authentication: enabled"
+          @output.puts 'Authentication: enabled'
           auth_token = @config.dig(:mcp, :auth_token)
         when :generated
           auth_token = @mcp_server.class.generate_auth_token
-          @output.puts "Authentication: Bearer token (auto-generated)"
+          @output.puts 'Authentication: Bearer token (auto-generated)'
           @output.puts "  Configure your MCP client with: Authorization: Bearer #{auth_token}"
         else
-          raise RuntimeError, 'auth_token did not resolve to a supported value.'
+          raise Msf::MCP::Error, "auth_token did not resolve to a supported value: #{auth_token.inspect}"
         end
-        @output.puts "Press Ctrl+C to shutdown"
+        @output.puts 'Press Ctrl+C to shutdown'
 
         min_threads = @config.dig(:mcp, :min_threads) || Msf::MCP::Server::PUMA_MIN_THREADS
         max_threads = @config.dig(:mcp, :max_threads) || Msf::MCP::Server::PUMA_MAX_THREADS
@@ -325,7 +346,9 @@ module Msf::MCP
             auth_token: auth_token,
             min_threads: min_threads,
             max_threads: max_threads,
-            workers: workers
+            workers: workers,
+            ssl_cert: ssl_cert,
+            ssl_key: ssl_key
           )
         rescue Errno::EADDRINUSE => e
           @output.puts "#{e.class}: #{e.message}"
@@ -336,9 +359,9 @@ module Msf::MCP
           }, LOG_SOURCE, LOG_ERROR)
         end
       else
-        @output.puts "Starting MCP server on stdio transport..."
-        @output.puts "Server ready - waiting for MCP requests"
-        @output.puts "Press Ctrl+C to shutdown"
+        @output.puts 'Starting MCP server on stdio transport...'
+        @output.puts 'Server ready - waiting for MCP requests'
+        @output.puts 'Press Ctrl+C to shutdown'
         @mcp_server.start(transport: :stdio)
       end
     end
