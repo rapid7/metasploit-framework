@@ -12727,6 +12727,75 @@
       }
     ]
   },
+  "auxiliary_admin/vmware/vcenter_srp_auth_bypass": {
+    "name": "VMware vCenter Server SRP Authentication Bypass",
+    "fullname": "auxiliary/admin/vmware/vcenter_srp_auth_bypass",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-11-19",
+    "type": "auxiliary",
+    "author": [
+      "Mandiant",
+      "jheysel-r7"
+    ],
+    "description": "This module exploits unauthenticated SRP session-key disclosure in vCenter's vmdir RPC service. Predictable\n          UUIDv1 context handles allow recovery of a pending login's key, authenticating as an existing SSO\n          administrator without its password. An encrypted GetState operation verifies the bypass. This module was\n          verified against vCenter 8.0.2.00400; VMware fixes the 8.0 branch in 8.0 U3m.\n          The SHELL action downloads the directory database, recovers its STS signer, and uses a forged SAML API session\n          to create a local administrator and enable SSH/Bash. CreateSession controls whether to open a root shell.\n          By default, the account and access settings are retained for manual use. DELETE_CREDS instead restores the\n          original access settings and removes the account when the shell closes or the run finishes, without saving\n          credentials to the credential database.",
+    "references": [
+      "CVE-2026-123890",
+      "URL-https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere",
+      "URL-https://github.com/vmware/vcf-security-and-compliance-guidelines/tree/main/security-advisories/vmsa-2026-0009"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 2012,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-12-11 13:13:17 +0000",
+    "path": "/modules/auxiliary/admin/vmware/vcenter_srp_auth_bypass.rb",
+    "is_install_path": true,
+    "ref_name": "admin/vmware/vcenter_srp_auth_bypass",
+    "check": true,
+    "post_auth": true,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "config-changes",
+        "artifacts-on-disk"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": [
+      {
+        "name": "RPC",
+        "description": "Verify the bypass and retain a directory RPC session"
+      },
+      {
+        "name": "SHELL",
+        "description": "Create appliance administrator credentials and optionally open a root shell"
+      }
+    ]
+  },
   "auxiliary_admin/vnc/realvnc_41_bypass": {
     "name": "RealVNC NULL Authentication Mode Bypass",
     "fullname": "auxiliary/admin/vnc/realvnc_41_bypass",
