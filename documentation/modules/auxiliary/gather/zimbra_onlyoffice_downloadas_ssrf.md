@@ -34,8 +34,9 @@ Before uploading, authenticated mode saves a private recovery receipt with
 the original mailbox UUID, unique filename, and document hash. If cleanup
 fails or the job is interrupted, settle outstanding requests before retrying.
 Use the receipt and any printed item ID to find the document, including after
-a move or rename, and remove only the matching item. A fresh Framework run
-does not recover an earlier run automatically. Revoke an unresolved mailbox
+a move or rename. If the upload returned no ID, verify the candidate's native
+content hash by that same ID before removing it. A fresh Framework run does
+not recover an earlier run automatically. Revoke an unresolved mailbox
 session through supported account or administrator controls, or let it expire.
 
 [download]: https://www.zimbra.com/product/download/zimbra-collaboration-network-edition/
@@ -71,6 +72,12 @@ TLS name. For a private CA, set `WebCAFile` to a trusted PEM CA file obtained
 through an authenticated channel. System trust remains enabled. An explicit
 `SSL false` selects plaintext HTTP. Raw `HttpTrace` output is suppressed for
 these requests because it can expose passwords, cookies, and editor tokens.
+
+Successful mailbox authentication records the supplied `USERNAME` and `PASSWORD`
+as a verified Zimbra SOAP credential in the active Framework workspace when a
+database is connected. This also applies during `check` and does not depend on
+the vulnerability being confirmed. Ending the mailbox session does not remove
+that workspace credential.
 
 ### MODE, USERNAME and PASSWORD
 
