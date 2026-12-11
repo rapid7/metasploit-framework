@@ -10,9 +10,9 @@ require 'msf/core/exploit/remote/http/zimbra/smtp'
 class MetasploitModule < Msf::Auxiliary
   include Msf::Exploit::Remote::HTTP::Zimbra
   include Msf::Exploit::Remote::SMTPDeliver
+  include Msf::Exploit::Remote::HTTP::Zimbra::Smtp
   include Msf::Exploit::Remote::HTTP::Zimbra::Calendar
   include Msf::Exploit::Remote::HTTP::Zimbra::Calendar::Soap
-  include Msf::Exploit::Remote::HTTP::Zimbra::Smtp
   include Msf::Exploit::Retry
   include Msf::Auxiliary::Report
   prepend Msf::Exploit::Remote::AutoCheck
@@ -54,8 +54,10 @@ class MetasploitModule < Msf::Auxiliary
           to Trash, or a REQUEST to replace its meeting details.
 
           All actions use the distinct MAILFROM value as both the RFC sender and SMTP
-          envelope sender, so successful Calendar state demonstrates the authorization
-          failure without relying on sender spoofing. The module was tested on
+          envelope sender. Optional owner-authorized SOAP checks inspect the resulting
+          Calendar state. Cancellation and RSVP changes are reported as observations
+          because they cannot be attributed to the submitted message from state alone.
+          The module was tested on
           Zimbra 10.1.16, 10.1.21, and 10.1.22. The introduced and fixed releases
           are unknown.
         },
@@ -168,7 +170,7 @@ class MetasploitModule < Msf::Auxiliary
   def send_request_cgi(options = {}, timeout = 20, *_unused)
     # SMTPDeliver owns connect/disconnect; SOAP needs a separate HTTP client.
     options = options.merge('rport' => datastore['WEB_PORT'], 'SSL' => datastore['WEB_SSL'])
-    http_client = Msf::Exploit::Remote::HttpClient.instance_method(:connect).bind_call(self, options)
+    http_client = zimbra_calendar_http_client(options)
     super(options.merge('client' => http_client), timeout, false)
   ensure
     Msf::Exploit::Remote::HttpClient.instance_method(:disconnect).bind_call(self, http_client) if http_client
@@ -527,7 +529,7 @@ class MetasploitModule < Msf::Auxiliary
     when 'RSVP_FORGE'
       current = appointment[:attendees][context[:attendee].downcase]
       if current == PARTSTAT_CODES[datastore['PARTSTAT']]
-        { status: :success, reason: "Verified #{context[:attendee]}'s #{datastore['PARTSTAT']} status in #{context[:organizer]}'s event" }
+        { status: :observed, reason: "Observed #{context[:attendee]}'s #{datastore['PARTSTAT']} status in #{context[:organizer]}'s event" }
       else
         { status: :unchanged, reason: "Attendee status is #{current || 'missing'}" }
       end

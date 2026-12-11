@@ -24,10 +24,12 @@ LMTP delivery occur later. Supplying the verification mailbox credentials makes
 the module inspect the result with owner-authorized Zimbra SOAP. It refuses to
 send if those credentials do not identify the mailbox whose state will change,
 if an existing event does not match the supplied metadata, or if a phantom UID
-is already present. A cancellation can establish that the same appointment
-moved to Trash, but the owner could have moved it independently. The module
-reports that observation without creating a vulnerability record. For the other
-actions, it creates a vulnerability record only after the selected state appears.
+is already present. Cancellation and RSVP checks can establish that the same
+appointment moved to Trash or acquired the selected participation status, but an
+owner action or legitimate reply could have produced either change independently.
+The module reports these observations without creating a vulnerability record.
+Phantom injection and replacement requests are reported only after their
+attacker-selected meeting details appear.
 
 `check` does not send mail. AutoCheck defaults to `false` because verification
 credentials are optional. With the SOAP verifier configured, a successful
@@ -58,6 +60,13 @@ For the 10.1.22 test, the host reported `10.1.22.GA.4655.UBUNTU22_64 NETWORK`
 while the mailbox SOAP component reported `10.1.21`. The module's `check`
 message uses the SOAP component version. Record `zmcontrol -v` as well when
 testing a patched installation.
+
+If the lab uses Zimbra's own certificate authority, copy its public CA
+certificate from `/opt/zimbra/ssl/zimbra/ca/ca.pem` over an already trusted
+management connection and set `WebCAFile` to that local PEM file. Set `VHOST`
+to the certificate's DNS name. For externally issued certificates, use the
+appropriate trusted CA chain instead. See Zimbra's
+[certificate layout](https://wiki.zimbra.com/wiki/SSL_Explanation).
 
 Create two ordinary accounts, an organizer and an attendee, using the installed
 mail domain. Confirm that an email from a separate external sender reaches the
@@ -143,8 +152,9 @@ organizer's copy.
    credentials. Its primary address must match both `MAILTO` and `ORGANIZER`.
    Set `VHOST` to the Zimbra hostname if needed.
 10. Run `check`; expect `Detected` after the event and attendee are matched.
-11. Run `run`; expect verification of exactly the selected participation status
-    in the organizer's event.
+11. Run `run`; expect an observation of the selected participation status in
+    the organizer's event. This observation alone cannot distinguish the forged
+    reply from a legitimate reply and does not create a vulnerability record.
 
 In every action, `MAILFROM` is deliberately distinct from the calendar identity
 that it claims, and is used as both the RFC sender and SMTP envelope sender.
@@ -246,7 +256,17 @@ valid values are 0 through 525,600. Zero omits the alarm.
 ### WEB_PORT, WEB_SSL, TARGETURI, and VHOST
 
 HTTP settings used by optional SOAP verification. `WEB_PORT` defaults to 443, `WEB_SSL` to true, and `TARGETURI` to `/`.
-Set `VHOST` to the Zimbra hostname when connecting by IP. SMTP uses `RPORT` and its inherited SMTP connection options.
+With `WEB_SSL true`, the verifier checks the server certificate chain,
+server-authentication usage, and hostname before sending a SOAP request.
+Set `VHOST` to the Zimbra certificate hostname when connecting by IP. This
+selects the SOAP TLS name independently of the SMTP relay's `SSLServerNameIndication`.
+Setting `WEB_SSL false` explicitly selects plaintext HTTP. SMTP uses `RPORT` and its inherited SMTP connection options.
+
+### WebCAFile
+
+Optional PEM CA certificate file for the Calendar SOAP server. System trust is
+used by default. Set this option when the lab uses a private CA or an explicitly
+trusted self-signed server certificate.
 
 ### VERIFY_USERNAME and VERIFY_PASSWORD
 
@@ -261,6 +281,11 @@ When authentication succeeds and a Metasploit database is active, Framework
 stores the validated username, password, and successful login. This can happen
 during `check` or before a later mailbox-identity or Calendar-prerequisite
 check refuses the action.
+
+The SOAP verifier suppresses raw `HttpTrace` request and response output,
+including headers-only tracing, because those exchanges contain mailbox
+passwords, authentication tokens, and routing cookies. This does not change the
+configured trace settings or Framework's credential database reporting.
 
 ### VERIFY_TIMEOUT
 
@@ -279,7 +304,8 @@ organizer, details, dates, requested reminder, and non-Trash folder.
 
 Delivers a `REPLY` under the claimed attendee. Optional SOAP verification checks
 that the attendee existed before delivery and received exactly the selected
-participation status afterward.
+participation status afterward. It reports that state as an observation because
+a legitimate attendee reply can produce the same transition.
 
 ### CANCEL_MODIFY
 

@@ -43,4 +43,18 @@ RSpec.describe 'Zimbra iCalendar forgery verification' do
 
     mod.run
   end
+
+  it 'does not attribute a legitimate attendee reply to the forged message' do
+    mod.datastore['PARTSTAT'] = 'DECLINED'
+    allow(mod).to receive(:validate_options!)
+    allow(mod).to receive(:action_context).and_return(context.merge(method: 'REPLY'))
+    allow(mod).to receive(:prepare_verification).and_return(status: :success, token: 'token', before: appointment)
+    allow(mod).to receive(:deliver!).and_return("250 Accepted\r\n")
+    allow(mod).to receive(:zimbra_appointment).and_return(status: :success, appointment: appointment.merge(attendees: { 'attendee@example.test' => 'DE' }))
+    allow(mod).to receive(:print_warning)
+    expect(mod).not_to receive(:report_action_vulnerability)
+    expect(mod).to receive(:print_warning).with(/Observed.*DECLINED.*cannot attribute the change/)
+
+    mod.run
+  end
 end
