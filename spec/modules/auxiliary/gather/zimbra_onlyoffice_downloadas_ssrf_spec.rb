@@ -6,6 +6,7 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
   let(:context) { { status: :success, token: 'editor-token', proxy_path: '/zdocument/server1234567890', document_key: 'document123', version: nil } }
 
   before do
+    allow(mod).to receive(:zimbra_loot_directory_error).and_return(nil)
     mod.datastore.merge!('RHOST' => '192.0.2.10', 'RHOSTS' => '192.0.2.10', 'USERNAME' => 'user@example.invalid', 'PASSWORD' => 'synthetic', 'SOURCE_URL' => 'http://127.0.0.1:8080/data', 'AutoCheck' => false)
     allow(mod).to receive(:print_status)
     allow(mod).to receive(:print_good)
@@ -15,11 +16,20 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
     allow(mod).to receive(:store_valid_credential)
   end
 
+  it 'rejects unusable loot storage before contacting Zimbra, even with ForceExploit' do
+    allow(mod).to receive(:zimbra_loot_directory_error).and_return('Framework loot directory is not usable')
+    expect(mod).not_to receive(:zimbra_authenticate)
+    expect(mod).not_to receive(:send_request_cgi)
+    expect(mod.check.code).to eq('unknown')
+    mod.datastore.merge!('AutoCheck' => true, 'ForceExploit' => true)
+    expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /loot directory is not usable/)
+  end
+
   it 'saves the actual converted response before reporting success' do
     allow(mod).to receive(:owned_context).and_return(context)
     expect(mod).to receive(:zimbra_onlyoffice_save_from_origin).and_return(status: :success, key: 'document123_123')
     expect(mod).to receive(:zimbra_onlyoffice_conversion_pdf).with(context, 'document123_123', timeout: 90).and_return(status: :success, data: '%PDF-1.7 contents')
-    expect(mod).to receive(:zimbra_store_loot).with('zimbra.onlyoffice.ssrf', 'application/pdf', '192.0.2.10', '%PDF-1.7 contents', anything, anything, anything).ordered.and_return('/tmp/result.pdf')
+    expect(mod).to receive(:zimbra_store_loot).with('zimbra.onlyoffice.ssrf', 'application/pdf', '192.0.2.10', '%PDF-1.7 contents', anything, anything, anything).ordered.and_return(path: '/tmp/result.pdf', reporting: { status: :reported })
     expect(mod).to receive(:report_vuln).ordered
     mod.run
   end
@@ -88,7 +98,7 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
     allow(mod).to receive(:owned_context).and_return(context)
     allow(mod).to receive(:zimbra_onlyoffice_save_from_origin).and_return(status: :success, key: 'document123_123')
     allow(mod).to receive(:zimbra_onlyoffice_conversion_pdf).and_return(status: :success, data: '%PDF-1.7 contents')
-    allow(mod).to receive(:zimbra_store_loot).and_return('/tmp/result.pdf')
+    allow(mod).to receive(:zimbra_store_loot).and_return(path: '/tmp/result.pdf', reporting: { status: :reported })
     expect(mod).to receive(:report_vuln)
     mod.run
   end

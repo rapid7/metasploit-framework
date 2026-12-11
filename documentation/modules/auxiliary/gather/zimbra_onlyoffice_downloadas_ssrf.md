@@ -43,6 +43,32 @@ session through supported account or administrator controls, or let it expire.
 [release]: https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22
 [advisory]: https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93644.md
 
+The Framework loot directory must already exist. Before starting Framework
+processes that share it, provision its full path on durable storage and finish
+synchronizing that creation. On GNU/Linux, the default path can be prepared
+with:
+
+```sh
+mkdir -p -m 700 ~/.msf4/loot
+sync -f ~/.msf4/loot
+```
+
+Substitute the configured loot directory when using a different Framework
+configuration root. On non-Windows hosts, the directory must be readable,
+writable, and searchable; its ancestors need only permit traversal. `check`
+and execution test private file creation and synchronization before contacting
+Zimbra. This access test cannot establish whether an earlier directory creation
+was durably provisioned. File synchronization is required; directory
+synchronization is skipped on Windows and when the filesystem reports that it
+is unsupported.
+
+Retrieved data and recovery records remain in private local files. A connected
+local Framework database records their inventory. Remote HTTP data services do
+not receive these contents because a failed remote insert can leave an
+untracked copy.
+A local inventory failure prints the saved path and does not repeat the remote
+operation. Credential, service, and vulnerability reporting are unchanged.
+
 ## Verification Steps
 
 For HTTPS, configure `VHOST` and, if needed, `WebCAFile` as described below.
@@ -62,16 +88,6 @@ For HTTPS, configure `VHOST` and, if needed, `WebCAFile` as described below.
 13. To exercise the anonymous path, set `MODE GUEST`, unset the mailbox credentials, and set exactly one of `PUBLIC_DOC` or `PUBLIC_OWNER`.
 
 ## Options
-
-### StoreLootOnRemoteDataService
-
-Defaults to `false`. Loot is saved to a private local file and recorded in a
-connected local Framework database. Set this advanced option to `true` to also
-allow Framework's configured remote HTTP data service to receive the complete
-loot contents. That service creates and retains a separate copy under its own
-file permissions and access controls; removing the local file does not remove
-the remote copy. This option does not change credential, service, or
-vulnerability reporting.
 
 ### WebCAFile
 
