@@ -30,6 +30,14 @@ until normal OnlyOffice expiry. The module removes its own temporary Briefcase
 document and closes its own mailbox session; it never modifies an existing
 public document.
 
+Before uploading, authenticated mode saves a private recovery receipt with
+the original mailbox UUID, unique filename, and document hash. If cleanup
+fails or the job is interrupted, settle outstanding requests before retrying.
+Use the receipt and any printed item ID to find the document, including after
+a move or rename, and remove only the matching item. A fresh Framework run
+does not recover an earlier run automatically. Revoke an unresolved mailbox
+session through supported account or administrator controls, or let it expire.
+
 [download]: https://www.zimbra.com/product/download/zimbra-collaboration-network-edition/
 [release]: https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22
 [advisory]: https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93644.md
@@ -91,7 +99,8 @@ document. The module reads public item metadata and derives a guest locator.
 credentials or a fragment are rejected. `INPUT_FORMAT` selects the converter's
 source extension and defaults to `html`; `txt` and `docx` are other useful
 choices when the endpoint returns those formats. The module always saves PDF
-output. PDFs larger than 64 MiB are rejected.
+output. PDFs larger than 64 MiB are rejected. Retrieval is also limited to
+64 MiB plus 64 KiB of HTTP framing, and incomplete transfers are rejected.
 
 ### CONVERSION_TIMEOUT
 
@@ -106,15 +115,16 @@ The module prints an acknowledged conversion key for investigation.
 ### ZCS 10.1.22 Network Edition on Ubuntu 22.04 x64
 
 The retained December 10 tests passed the authenticated and guest paths on
-ZCS 10.1.16 and 10.1.22. On December 11, the submitted runtime source repeated
+ZCS 10.1.16 and 10.1.22. On December 11, the original PR source repeated
 all four access paths on 10.1.22 with HTTPS peer verification enabled. All four
 PDF files were created with mode 0600 and contained the expected OnlyOffice
 build information. The temporary documents and public fixture were removed.
 
 This December 10 console capture uses 10.1.22, an ordinary mailbox, and
 `SOURCE_URL https://127.0.0.1:7084/info/info.json`. It predates the private-loot
-helper, which now creates randomly named `zimbra_*.pdf` files; the original
-paths are preserved below. The SOAP mailbox banner remains 10.1.21 because
+helper and temporary-document recovery receipts. The helper now creates
+randomly named `zimbra_*.pdf` files; the original paths are preserved below.
+The SOAP mailbox banner remains 10.1.21 because
 the 10.1.22 release updates proxy packages. Both captured PDFs contained
 `serverInfo.buildVersion` equal to `7.2.1`. The selected internal route is denied
 by the public Zimbra proxy.
