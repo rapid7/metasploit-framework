@@ -1,0 +1,195 @@
+## Vulnerable Application
+
+CVE-2026-93644 affects the OnlyOffice DocumentServer embedded in Zimbra
+Collaboration Network Edition. An editor JWT identifies a document but does
+not bind the DownloadAs `savefromorigin` operation to its source URL. The
+converter issues an HTTP(S) GET from its own network context and exposes the
+converted result through `/printfile`.
+
+The [advisory][advisory] confirms ZCS 10.1.16 through 10.1.22. The first
+affected release is unknown, and no public fix is available. OnlyOffice /
+Document Editing and the public `/zdocument` proxy must be enabled. The
+ordinary-account mode creates one temporary owned Briefcase document. The
+guest mode needs an existing public office document and either its encoded
+locator or its exact owner's mailbox address.
+
+Obtain Network Edition from the [vendor download page][download], install it
+on a supported host, activate a V10.1 license, and follow the
+[10.1.22 patch instructions][release]. Enable Document Editing, create an
+ordinary mailbox, and verify that it can upload and open a DOCX in Briefcase.
+For guest testing, create a dedicated Briefcase folder, grant public read-only
+access, and upload a DOCX. Remove that folder after testing. The existing
+licensed ZCS `10.1.16.GA.4655.UBUNTU22_64 NETWORK` appliance was also used;
+an old package snapshot is needed only to reproduce that exact build.
+
+The selected source must return HTTP 200 content understood by the requested
+input format. The output is a converted PDF, not a byte-for-byte HTTP fetch.
+The primitive follows source-side redirects but cannot choose a request body,
+HTTP method, or authorization header. Conversion jobs and their cache remain
+until normal OnlyOffice expiry. The module removes its own temporary Briefcase
+document and closes its own mailbox session; it never modifies an existing
+public document.
+
+Before uploading, authenticated mode saves a private recovery receipt with
+the original mailbox UUID, unique filename, and document hash. If cleanup
+fails or the job is interrupted, settle outstanding requests before retrying.
+Use the receipt and any printed item ID to find the document, including after
+a move or rename. If the upload returned no ID, verify the candidate's native
+content hash by that same ID before removing it. A fresh Framework run does
+not recover an earlier run automatically. Revoke an unresolved mailbox
+session through supported account or administrator controls, or let it expire.
+
+[download]: https://www.zimbra.com/product/download/zimbra-collaboration-network-edition/
+[release]: https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22
+[advisory]: https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93644.md
+
+The Framework loot directory must already exist. Before starting Framework
+processes that share it, provision its full path on durable storage and finish
+synchronizing that creation. On GNU/Linux, the default path can be prepared
+with:
+
+```sh
+mkdir -p -m 700 ~/.msf4/loot
+sync -f ~/.msf4/loot
+```
+
+Substitute the configured loot directory when using a different Framework
+configuration root. On non-Windows hosts, the directory must be readable,
+writable, and searchable; its ancestors need only permit traversal. `check`
+and execution test private file creation and synchronization before contacting
+Zimbra. This access test cannot establish whether an earlier directory creation
+was durably provisioned. File synchronization is required; directory
+synchronization is skipped on Windows and when the filesystem reports that it
+is unsupported.
+
+Retrieved data and recovery records remain in private local files. A connected
+local Framework database records their inventory. Remote HTTP data services do
+not receive these contents because a failed remote insert can leave an
+untracked copy.
+A local inventory failure prints the saved path and does not repeat the remote
+operation. Credential, service, and vulnerability reporting are unchanged.
+
+## Verification Steps
+
+For HTTPS, configure `VHOST` and, if needed, `WebCAFile` as described below.
+
+1. Start a Zimbra target with the prerequisites above.
+2. Start Metasploit Framework from the source checkout.
+3. Run: `use auxiliary/gather/zimbra_onlyoffice_downloadas_ssrf`
+4. Run: `set RHOSTS <zimbra-host>`
+5. Run: `set USERNAME <ordinary-mailbox-address>`
+6. Run: `set PASSWORD <mailbox-password>`
+7. Run: `set SOURCE_URL <authorized-http-or-https-url>`
+8. Run: `set INPUT_FORMAT <converter-input-format>`
+9. Run: `check`
+10. Run: `run`
+11. Open the saved PDF and confirm that it contains the selected internal response.
+12. Verify removal of the module's temporary Briefcase document and repeat the run.
+13. To exercise the anonymous path, set `MODE GUEST`, unset the mailbox credentials, and set exactly one of `PUBLIC_DOC` or `PUBLIC_OWNER`.
+
+## Options
+
+### WebCAFile
+
+HTTPS verifies the certificate chain, TLS server purpose, and hostname before
+sending credentials or editor tokens. Set `VHOST` to the certificate hostname
+when `RHOSTS` is an IP address; `SSLServerNameIndication` can select a different
+TLS name. For a private CA, set `WebCAFile` to a trusted PEM CA file obtained
+through an authenticated channel. System trust remains enabled. An explicit
+`SSL false` selects plaintext HTTP. Raw `HttpTrace` output is suppressed for
+these requests because it can expose passwords, cookies, and editor tokens.
+
+Successful mailbox authentication records the supplied `USERNAME` and `PASSWORD`
+as a verified Zimbra SOAP credential in the active Framework workspace when a
+database is connected. This also applies during `check` and does not depend on
+the vulnerability being confirmed. Ending the mailbox session does not remove
+that workspace credential.
+
+### MODE, USERNAME and PASSWORD
+
+`AUTHENTICATED`, the default, uses the ordinary account's credentials and a
+new temporary DOCX. `GUEST` obtains a JWT from an existing public document
+without sending a mailbox cookie. No administrator or OnlyOffice service
+credential is required.
+
+### PUBLIC_DOC
+
+The encoded component after `/service/extension/doc/` in a public editor URL.
+Supply only this component so Zimbra-facing requests stay on the configured
+origin. It is mutually exclusive with `PUBLIC_OWNER`.
+
+### PUBLIC_OWNER and SCAN_MAX
+
+`PUBLIC_OWNER` selects one exact mailbox containing a public supported office
+document. The module reads public item metadata and derives a guest locator.
+`SCAN_MAX`, default 1000, is the highest mailbox-local item ID inspected; IDs
+1–20 and 256 through `SCAN_MAX` are checked. The allowed range is 256 through
+1,000,000.
+
+### SOURCE_URL and INPUT_FORMAT
+
+`SOURCE_URL` is the HTTP(S) URL fetched by FileConverter. URLs containing
+credentials or a fragment are rejected. `INPUT_FORMAT` selects the converter's
+source extension and defaults to `html`; `txt` and `docx` are other useful
+choices when the endpoint returns those formats. The module always saves PDF
+output. PDFs larger than 64 MiB are rejected. Retrieval is also limited to
+64 MiB plus 64 KiB of HTTP framing, and incomplete transfers are rejected.
+
+### CONVERSION_TIMEOUT
+
+The PDF-polling deadline in seconds, from 1 through 600. The default is
+90. An in-flight HTTP request may finish later if the inherited
+`HttpClientTimeout` overrides its timeout. A missing result does not prove
+that the source GET was never sent. Settle an outstanding conversion before repeating a request whose GET has side effects.
+The module prints an acknowledged conversion key for investigation.
+
+## Scenarios
+
+### ZCS 10.1.22 Network Edition on Ubuntu 22.04 x64
+
+The retained December 10 tests passed the authenticated and guest paths on
+ZCS 10.1.16 and 10.1.22. On December 11, the original PR source repeated
+all four access paths on 10.1.22 with HTTPS peer verification enabled. All four
+PDF files were created with mode 0600 and contained the expected OnlyOffice
+build information. The temporary documents and public fixture were removed.
+
+This December 10 console capture uses 10.1.22, an ordinary mailbox, and
+`SOURCE_URL https://127.0.0.1:7084/info/info.json`. It predates the private-loot
+helper and temporary-document recovery receipts. The helper now creates
+randomly named `zimbra_*.pdf` files; the original paths are preserved below.
+The SOAP mailbox banner remains 10.1.21 because
+the 10.1.22 release updates proxy packages. Both captured PDFs contained
+`serverInfo.buildVersion` equal to `7.2.1`. The selected internal route is denied
+by the public Zimbra proxy.
+
+```text
+msf auxiliary(gather/zimbra_onlyoffice_downloadas_ssrf) > check
+[+] 192.168.80.136:443 - The target appears to be vulnerable. The authenticated editor route is registered on affected 10.1.21
+
+msf auxiliary(gather/zimbra_onlyoffice_downloadas_ssrf) > run
+[*] Running module against 192.168.80.136
+[*] Running automatic check ("set AutoCheck false" to disable)
+[+] The target appears to be vulnerable. The authenticated editor route is registered on affected 10.1.21
+[*] Waiting for conversion d68887701_9982
+[+] Saved 24127 converted bytes to /tmp/msf-ssrf-console-p6q4azj_/loot/20261210135650_default_192.168.80.136_zimbra.onlyoffic_176526.pdf
+[*] Conversion d68887701_9982 remains until normal OnlyOffice expiry
+[*] Deleted temporary Briefcase document 404
+[*] Auxiliary module execution completed
+
+msf auxiliary(gather/zimbra_onlyoffice_downloadas_ssrf) > set AutoCheck false
+AutoCheck => false
+
+msf auxiliary(gather/zimbra_onlyoffice_downloadas_ssrf) > run
+[*] Running module against 192.168.80.136
+[!] AutoCheck is disabled, proceeding with exploitation
+[*] Waiting for conversion 7e41cd7c1_1882
+[+] Saved 24127 converted bytes to /tmp/msf-ssrf-console-p6q4azj_/loot/20261210135654_default_192.168.80.136_zimbra.onlyoffic_849661.pdf
+[*] Conversion 7e41cd7c1_1882 remains until normal OnlyOffice expiry
+[*] Deleted temporary Briefcase document 405
+[*] Auxiliary module execution completed
+```
+
+Independent SOAP lookups confirmed that both temporary Briefcase documents
+were removed. The same source also retrieved this response through an explicit
+public-document locator and public-owner discovery. The public test folder and
+its DOCX were removed after validation.
