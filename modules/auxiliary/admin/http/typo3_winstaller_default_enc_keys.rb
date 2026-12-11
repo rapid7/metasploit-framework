@@ -174,7 +174,7 @@ class MetasploitModule < Msf::Auxiliary
           print_error("File #{datastore['RFILE']} does not exist.")
           print_good("Discovered encryption key : #{enc_key}")
           break
-        when 'jumpurl Secure: locationData, ' + locationo_data + ', was not accessible.'
+        when 'jumpurl Secure: locationData, ' + location_data + ', was not accessible.'
           print_error("File #{datastore['RFILE']} is not accessible.")
           print_good("Discovered encryption key : #{enc_key}")
           break
