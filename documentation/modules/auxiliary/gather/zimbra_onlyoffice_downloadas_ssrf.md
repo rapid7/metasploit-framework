@@ -63,6 +63,16 @@ For HTTPS, configure `VHOST` and, if needed, `WebCAFile` as described below.
 
 ## Options
 
+### StoreLootOnRemoteDataService
+
+Defaults to `false`. Loot is saved to a private local file and recorded in a
+connected local Framework database. Set this advanced option to `true` to also
+allow Framework's configured remote HTTP data service to receive the complete
+loot contents. That service creates and retains a separate copy under its own
+file permissions and access controls; removing the local file does not remove
+the remote copy. This option does not change credential, service, or
+vulnerability reporting.
+
 ### WebCAFile
 
 HTTPS verifies the certificate chain, TLS server purpose, and hostname before

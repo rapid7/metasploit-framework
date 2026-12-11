@@ -71,6 +71,28 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
     expect(mod.instance_variable_get(:@auth_token)).to be_nil
   end
 
+  it 'permits reuse after a lost logout response followed by an expired-token fault' do
+    allow(mod).to receive(:zimbra_authenticate).and_return(status: :success, token: 'check-token')
+    allow(mod).to receive(:zimbra_get_info).and_return(status: :success, version: Rex::Version.new('10.1.22'))
+    allow(mod).to receive(:zimbra_onlyoffice_probe_editor).and_return(status: :success)
+    expect(mod).to receive(:zimbra_soap_request).with(anything, expected_response: 'EndSessionResponse', namespace: 'urn:zimbraAccount', auth_token: 'check-token').ordered.and_return(status: :unreachable, reason: 'No response')
+    expect(mod).to receive(:zimbra_soap_request).with(anything, expected_response: 'EndSessionResponse', namespace: 'urn:zimbraAccount', auth_token: 'check-token').ordered.and_return(status: :soap_fault, fault_code: 'service.AUTH_EXPIRED', http_code: 500)
+    expect(mod).to receive(:zimbra_soap_request).with(anything, expected_response: 'EndSessionResponse', namespace: 'urn:zimbraAccount', auth_token: 'check-token').ordered.and_return(status: :success)
+
+    expect(mod.check.code).to eq('appears')
+    expect(mod.check.code).to eq('unknown')
+    expect(mod.send(:cleanup_owned_state)).to be(true)
+    expect(mod.instance_variable_get(:@auth_token)).to be_nil
+    expect(mod.check.code).to eq('appears')
+
+    allow(mod).to receive(:owned_context).and_return(context)
+    allow(mod).to receive(:zimbra_onlyoffice_save_from_origin).and_return(status: :success, key: 'document123_123')
+    allow(mod).to receive(:zimbra_onlyoffice_conversion_pdf).and_return(status: :success, data: '%PDF-1.7 contents')
+    allow(mod).to receive(:zimbra_store_loot).and_return('/tmp/result.pdf')
+    expect(mod).to receive(:report_vuln)
+    mod.run
+  end
+
   it 'retains the session if credential reporting raises before the check requests' do
     allow(mod).to receive(:zimbra_authenticate).and_return(status: :success, token: 'check-token')
     allow(mod).to receive(:store_valid_credential).and_raise(IOError, 'reporting unavailable')
