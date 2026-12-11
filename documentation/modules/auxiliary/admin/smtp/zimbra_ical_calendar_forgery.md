@@ -21,11 +21,13 @@ fixed release is established. The module imposes no version restriction.
 
 SMTP acceptance is not proof of Calendar impact because filtering, policy, and
 LMTP delivery occur later. Supplying the verification mailbox credentials makes
-the module prove its action with owner-authorized Zimbra SOAP. It refuses to
+the module inspect the result with owner-authorized Zimbra SOAP. It refuses to
 send if those credentials do not identify the mailbox whose state will change,
 if an existing event does not match the supplied metadata, or if a phantom UID
-is already present. It creates a vulnerability record only after the expected
-post-delivery state appears.
+is already present. A cancellation can establish that the same appointment
+moved to Trash, but the owner could have moved it independently. The module
+reports that observation without creating a vulnerability record. For the other
+actions, it creates a vulnerability record only after the selected state appears.
 
 `check` does not send mail. AutoCheck defaults to `false` because verification
 credentials are optional. With the SOAP verifier configured, a successful
@@ -122,8 +124,9 @@ organizer's copy.
 9. Set `VERIFY_USERNAME` and `VERIFY_PASSWORD` to the account in `MAILTO`.
    Set `VHOST` to the Zimbra hostname if needed.
 10. Run `check`; expect `Detected` after the existing event is matched.
-11. Run `run`; expect verification that the same item moved to Trash for
-    `CANCEL`, or now contains the selected meeting details for `REQUEST`.
+11. Run `run`; expect an observation that the same item moved to Trash for
+    `CANCEL`, or verification of the selected meeting details for `REQUEST`.
+    The cancellation observation alone does not establish what caused the move.
 
 ### RSVP status forgery
 
@@ -137,7 +140,8 @@ organizer's copy.
    from the existing event. Use UTC timestamps.
 8. Set `PARTSTAT` to a status different from the current organizer-copy value.
 9. Set `VERIFY_USERNAME` and `VERIFY_PASSWORD` to the organizer mailbox
-   credentials. Set `VHOST` to the Zimbra hostname if needed.
+   credentials. Its primary address must match both `MAILTO` and `ORGANIZER`.
+   Set `VHOST` to the Zimbra hostname if needed.
 10. Run `check`; expect `Detected` after the event and attendee are matched.
 11. Run `run`; expect verification of exactly the selected participation status
     in the organizer's event.
@@ -174,6 +178,14 @@ There is no default; set an address accepted by the target SMTP service.
 SMTP recipient whose Zimbra instance processes the component. This is the
 affected attendee-copy owner for `PHANTOM_INJECT` and `CANCEL_MODIFY`, and the
 affected organizer-copy owner for `RSVP_FORGE`.
+
+### USERNAME, PASSWORD, SmtpCAFile, and SSLServerNameIndication
+
+The inherited `USERNAME` and `PASSWORD` configure SMTP AUTH. Authentication
+requires STARTTLS or implicit TLS with a trusted relay certificate and matching
+hostname. For a private CA, set `SmtpCAFile` to its PEM certificate file. When
+`RHOST` is an IP address, set `SSLServerNameIndication` to the relay's certificate
+hostname. Credential-free delivery remains available when the relay permits it.
 
 ### ORGANIZER
 
@@ -239,8 +251,8 @@ Set `VHOST` to the Zimbra hostname when connecting by IP. SMTP uses `RPORT` and 
 ### VERIFY_USERNAME and VERIFY_PASSWORD
 
 Credentials used to verify Calendar state. Supply both or neither. The
-account must own the state being changed: `MAILTO` for `PHANTOM_INJECT` and
-`CANCEL_MODIFY`, or `ORGANIZER` for `RSVP_FORGE`. Use the mailbox's primary
+account must match `MAILTO` for every action and also `ORGANIZER` for
+`RSVP_FORGE`. Use the mailbox's primary
 address for that identity; verification compares the authenticated account's
 canonical name. These credentials are separate from the
 inherited `USERNAME` and `PASSWORD` options, which configure SMTP AUTH.
@@ -273,7 +285,8 @@ participation status afterward.
 
 Delivers a `CANCEL` or replacement `REQUEST`. Optional SOAP verification checks
 the original event ownership, organizer, sequence, and resulting Trash or
-attacker-selected state.
+attacker-selected state. A move to Trash is reported as an observation because
+the SOAP state alone cannot attribute it to the delivered cancellation.
 
 ## Scenarios
 
