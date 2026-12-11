@@ -213,6 +213,14 @@ parts, and IP address literals are not supported.
 
 Target mailbox and forged `grantee.email` value.
 
+### USERNAME, PASSWORD, SmtpCAFile, and SSLServerNameIndication
+
+The inherited `USERNAME` and `PASSWORD` configure SMTP AUTH. Authentication
+requires STARTTLS or implicit TLS with a trusted relay certificate and matching
+hostname. For a private CA, set `SmtpCAFile` to its PEM certificate file. When
+`RHOST` is an IP address, set `SSLServerNameIndication` to the relay's certificate
+hostname. Credential-free delivery remains available when the relay permits it.
+
 ### HEADER_FROM
 
 Ordinary RFC From address for the carrier email. It defaults to `MAILFROM`.
@@ -272,7 +280,8 @@ grantee-session access is a separate check. A successful grant persists until
 the mailbox owner or an administrator revokes it. The completion receipt records
 both the preflight state and whether `GrantPermissionResponse` acknowledged a
 changed entry. The earlier `zimbra.xss.recovery` loot file survives an interrupted
-operation and contains no credentials or authentication tokens.
+operation and contains no credentials or authentication tokens. Recovery files,
+collected messages, and completion receipts are created with owner-only permissions.
 
 ### AllowInsecureCallback
 
@@ -285,9 +294,12 @@ content restrictions.
 
 Inherited HTTP server options controlling the callback/result listener and
 browser-visible URL. Each job requires an unused `SRVPORT` and owns a dedicated
-listener. Other HTTP or RPC jobs cannot share it. The upstream HTTP parser's
-body limit is installed before listening; an oversized request closes the
-connection. The receiver checks the callback capability after parsing.
+listener. Other HTTP or RPC jobs cannot share it. The receiver bounds request
+headers to 32 KiB before buffering them. After the headers are parsed, only
+the exact capability-bearing POST receives the configured body allowance;
+other requests and `PROBE` have a zero body allowance. An oversized request
+closes the connection. The collector checks the capability again before
+processing or saving a result.
 `URIHOST` and `URIPORT` can differ from the local bind address. A TLS listener
 requires a certificate accepted by the victim browser.
 
