@@ -42,6 +42,10 @@ RSpec.describe 'vCenter SRP authentication bypass' do
     expect(mod.class.new.datastore['CreateSession']).to be(true)
   end
 
+  it 'defaults to retaining the generated account and credentials' do
+    expect(mod.datastore['DELETE_CREDS']).to be(false)
+  end
+
   it 'returns Unknown rather than Safe when key retrieval is inconclusive' do
     allow(oracle).to receive(:session_key).and_return(nil)
     expect(mod.check).to eq(Msf::Exploit::CheckCode::Unknown)
@@ -88,6 +92,20 @@ RSpec.describe 'vCenter SRP authentication bypass' do
     expect(mod).to receive(:vmdir_disconnect).with(oracle).ordered
     expect(mod).to receive(:vmdir_disconnect).with(reference).ordered
     expect(registered).to receive(:interact).with(input, output).ordered
+    mod.run
+  end
+
+  it 'does not save credential database records when DELETE_CREDS is true' do
+    mod.datastore['ACTION'] = 'SHELL'
+    mod.datastore['DELETE_CREDS'] = true
+    allow(login).to receive(:challenge).and_yield.and_return({ salt: 'salt', server_b: 'challenge' })
+    allow(login).to receive(:authenticate)
+    allow(login).to receive(:directory_state).and_return(3)
+    allow(mod).to receive(:store_loot).and_return('/tmp/evidence.json')
+    allow(mod).to receive(:report_vuln)
+    expect(mod).to receive(:shell_session).with(login, key)
+    expect(mod).not_to receive(:create_credential_and_login)
+
     mod.run
   end
 
@@ -186,7 +204,8 @@ RSpec.describe 'vCenter SRP authentication bypass' do
       expect(output.dump_buffer).to include("manual-user:#{password}")
     end
 
-    it 'retains the account after partial provisioning when CreateSession is false' do
+    it 'retains the account after partial provisioning with session creation enabled and DELETE_CREDS false' do
+      mod.datastore['CreateSession'] = true
       allow(mod).to receive(:appliance_request).with(anything, 'PUT', %w[access shell], data: anything).and_raise(Msf::Exploit::Remote::HTTP::VmwareVcenter::Error, 'Bash configuration failed')
       expect(Net::SSH).not_to receive(:start)
       expect(mod).not_to receive(:restore_appliance)
@@ -195,38 +214,85 @@ RSpec.describe 'vCenter SRP authentication bypass' do
       expect { mod.shell_session(login, key) }.to raise_error(Msf::Exploit::Remote::HTTP::VmwareVcenter::Error, 'Bash configuration failed')
     end
 
-    it 'restores the account and access settings when provisioning fails with CreateSession true' do
-      mod.datastore['CreateSession'] = true
-      allow(mod).to receive(:appliance_request).with(anything, 'PUT', %w[access shell], data: anything).and_raise(Msf::Exploit::Remote::HTTP::VmwareVcenter::Error, 'Bash configuration failed')
+    it 'removes the account and restores access without opening a session when DELETE_CREDS is true' do
+      mod.datastore['DELETE_CREDS'] = true
       expect(Net::SSH).not_to receive(:start)
+      expect(mod).not_to receive(:start_session)
+      expect(mod).not_to receive(:create_credential_and_login)
+      expect(mod).to receive(:restore_appliance).with(hash_including(account: 'manual-user', account_attempted: true, ssh_attempted: true, shell_attempted: true))
+
+      mod.shell_session(login, key)
+    end
+
+    it 'restores partial provisioning with DELETE_CREDS true and session creation disabled' do
+      mod.datastore['DELETE_CREDS'] = true
+      allow(mod).to receive(:appliance_request).with(anything, 'PUT', %w[access shell], data: anything).and_raise(Msf::Exploit::Remote::HTTP::VmwareVcenter::Error, 'Bash configuration failed')
+      expect(mod).not_to receive(:create_credential_and_login)
       expect(mod).to receive(:restore_appliance).with(hash_including(account: 'manual-user', account_attempted: true, ssh_attempted: true, shell_attempted: true))
       expect(mod).to receive(:logout_appliance)
 
       expect { mod.shell_session(login, key) }.to raise_error(Msf::Exploit::Remote::HTTP::VmwareVcenter::Error, 'Bash configuration failed')
-      expect(output.dump_buffer).not_to include("manual-user:#{password}")
     end
 
-    it 'opens and registers a root shell with deferred cleanup when CreateSession is true' do
-      mod.datastore['CreateSession'] = true
-      socket = double('SSH socket')
-      transport = instance_double(Net::SSH::Transport::Session, socket: socket)
-      ssh = instance_double(Net::SSH::Connection::Session, transport: transport)
-      stream = double('SSH command stream')
-      shell = instance_double(Msf::Sessions::Vmdir::Shell, rstream: stream)
-      registered = instance_double(Msf::Sessions::Vmdir::Shell)
-      cleanup = nil
-      allow(mod).to receive(:sockets).and_return([socket])
-      expect(Net::SSH).to receive(:start).with('192.0.2.1', 'manual-user', hash_including(port: 22, password: password, auth_methods: ['password'])).and_return(ssh)
-      expect(mod).to receive(:vcenter_root_shell).with(ssh, username: 'manual-user', password: password, timeout: 30).and_return({ session: shell, proof: 'uid=0(root) gid=0(root)' })
-      expect(shell).to receive(:after_close=) { |callback| cleanup = callback }
-      expect(mod).to receive(:start_session).with(mod, anything, { 'USERNAME' => 'manual-user' }, false, stream, shell).and_return(registered)
-      expect(shell).not_to receive(:cleanup)
-      expect(mod).to receive(:logout_appliance)
+    context 'with session creation enabled' do
+      let(:socket) { double('SSH socket') }
+      let(:transport) { instance_double(Net::SSH::Transport::Session, socket: socket) }
+      let(:ssh) { instance_double(Net::SSH::Connection::Session, transport: transport, closed?: false) }
+      let(:stream) { double('SSH command stream') }
+      let(:shell) { instance_double(Msf::Sessions::Vmdir::Shell, rstream: stream) }
+      let(:registered) { instance_double(Msf::Sessions::Vmdir::Shell) }
 
-      expect(mod.shell_session(login, key)).to eq(registered)
-      expect(mod).not_to have_received(:restore_appliance)
-      cleanup.call
-      expect(mod).to have_received(:restore_appliance).with(hash_including(account: 'manual-user'))
+      before do
+        mod.datastore['CreateSession'] = true
+        allow(mod).to receive(:sockets).and_return([socket])
+        allow(Net::SSH).to receive(:start).with('192.0.2.1', 'manual-user', hash_including(port: 22, password: password, auth_methods: ['password'])).and_return(ssh)
+        allow(mod).to receive(:vcenter_root_shell).with(ssh, username: 'manual-user', password: password, timeout: 30).and_return({ session: shell, proof: 'uid=0(root) gid=0(root)' })
+        allow(mod).to receive(:start_session).with(mod, anything, { 'USERNAME' => 'manual-user' }, false, stream, shell).and_return(registered)
+      end
+
+      it 'registers a root shell and records reusable credentials without account cleanup by default' do
+        expect(shell).not_to receive(:after_close=)
+        expect(shell).not_to receive(:cleanup)
+        expect(mod).not_to receive(:restore_appliance)
+        expect(mod).not_to receive(:create_credential_and_login).with(hash_including(service_name: 'https'))
+        expect(mod).to receive(:create_credential_and_login).with(hash_including(service_name: 'ssh', username: 'manual-user', private_data: password, status: Metasploit::Model::Login::Status::UNTRIED))
+        expect(mod).to receive(:create_credential_and_login).with(hash_including(service_name: 'ssh', username: 'manual-user', private_data: password, status: Metasploit::Model::Login::Status::SUCCESSFUL))
+
+        expect(mod.shell_session(login, key)).to eq(registered)
+      end
+
+      it 'defers account cleanup until the shell closes and skips credential storage when DELETE_CREDS is true' do
+        mod.datastore['DELETE_CREDS'] = true
+        cleanup = nil
+        expect(shell).to receive(:after_close=) { |callback| cleanup = callback }
+        expect(shell).not_to receive(:cleanup)
+        expect(mod).not_to receive(:create_credential_and_login)
+
+        expect(mod.shell_session(login, key)).to eq(registered)
+        expect(mod).not_to have_received(:restore_appliance)
+        cleanup.call
+        expect(mod).to have_received(:restore_appliance).with(hash_including(account: 'manual-user'))
+      end
+
+      it 'closes an unregistered shell and restores the account when DELETE_CREDS is true' do
+        mod.datastore['DELETE_CREDS'] = true
+        allow(mod).to receive(:start_session).and_return(nil)
+        cleanup = nil
+        expect(shell).to receive(:after_close=) { |callback| cleanup = callback }
+        expect(shell).to receive(:cleanup) { cleanup.call }
+        expect(mod).not_to receive(:create_credential_and_login)
+        expect(mod).to receive(:restore_appliance).with(hash_including(account: 'manual-user'))
+
+        expect { mod.shell_session(login, key) }.to raise_error(Msf::Auxiliary::Failed, /Could not register the root shell/)
+      end
+
+      it 'closes SSH after shell setup fails while retaining the account by default' do
+        allow(mod).to receive(:vcenter_root_shell).and_raise(Msf::Exploit::Remote::HTTP::VmwareVcenter::Error, 'Shell setup failed')
+        expect(ssh).to receive(:close)
+        expect(mod).not_to receive(:restore_appliance)
+
+        expect { mod.shell_session(login, key) }.to raise_error(Msf::Exploit::Remote::HTTP::VmwareVcenter::Error, 'Shell setup failed')
+      end
     end
   end
 

@@ -9,7 +9,9 @@ The default `RPC` action retains an interactive vmdir RPC session. The optional 
 database, extracts the STS signing key, forges an administrator SAML assertion, and authenticates to the appliance REST
 API. It creates a local `superAdmin` account and enables SSH and Bash if necessary. With the default
 `CreateSession true`, it opens a root command shell using the generated account's password and its sudo authorization.
-Setting `CreateSession false` prints and retains the generated credentials for manual login without connecting to SSH.
+Setting `CreateSession false` skips the SSH connection. By default, the module prints and retains the generated
+credentials for manual login. Set `DELETE_CREDS true` to remove the generated account and restore access settings after
+use instead of retaining the account and recording credentials in the credential database.
 The existing SSO and root passwords are not needed.
 
 The module targets the legacy SRP mechanism used by **vCenter 8.0.2.00400, build 23929136**, on Photon OS 4.0. The
@@ -42,14 +44,15 @@ the pending login context and releases it on disconnect. The `RPC` action create
 files. A bounded search can fail because of timing, concurrent logins, or a different implementation; that result does
 not establish that the target is patched.
 
-The `SHELL` action creates a local account and its managed home directory and changes global access settings. With
-`CreateSession true`, it closes the SSH transport before restoring those settings and deleting the account through the
-appliance API. Cleanup runs when the shell exits, including after backgrounding. Disabling SSH disconnects active SSH
-connections, so access cannot be restored while retaining the shell. With `CreateSession false`, successful provisioning
-leaves the account and access settings in place for manual use; the operator must restore the saved settings and remove
-the account when finished, including after partial provisioning. Automatic cleanup on a failed run applies when
-`CreateSession true`. When Bash is initially disabled, the module enables it with a 600-second timeout. Do not run
-concurrent `SHELL` actions against the same appliance.
+The `SHELL` action creates a local account and its managed home directory and changes global access settings.
+`DELETE_CREDS` defaults to `false`, leaving the account and access settings in place for manual use, including after
+partial provisioning. The operator must restore the saved settings and remove the account when finished. With
+`DELETE_CREDS true`, the module closes the SSH transport before restoring those settings and deleting the account
+through the appliance API. Cleanup runs when the shell exits, including after backgrounding, or when a run finishes
+without a registered session. Failed runs also attempt cleanup when `DELETE_CREDS` is `true`, independently of
+`CreateSession`. Disabling SSH disconnects active SSH connections, so access cannot be restored while retaining the
+shell. When Bash is initially disabled, the module enables it with a 600-second timeout. Do not run concurrent `SHELL`
+actions against the same appliance.
 
 The module saves the downloaded database, STS signing credentials, generated account credentials, API session ID, and
 original settings as loot. If the console is terminated or cleanup fails, use those recovery details with an authorized
@@ -57,6 +60,9 @@ appliance administrator to restore access and remove the named account. API sess
 credentials can sign a fresh assertion. Cleanup does not remove audit records or invalidate the stolen STS key. The
 database parser uses the existing extractor's `TenantCredential-1` record layout; appliances with a different
 signing-credential layout are untested.
+
+With `DELETE_CREDS true`, the module skips credential database records while preserving the loot needed for recovery.
+The short-lived appliance API session ID is never recorded in the credential database because it is always logged out.
 
 ## Verification Steps
 
@@ -76,16 +82,25 @@ signing-credential layout are untested.
 1. Do: `exit` inside the session to close its connection.
 1. Do: `set CreateSession false`, then repeat `run verbose=true`. Expect the verified state/loot result with no retained
    session.
-1. Do: `set ACTION SHELL`, then `set CreateSession true` and `run verbose=true`. Expect database and signing-credential
-   loot, a temporary-account recovery file, a verified `uid=0(root)` result, and an interactive command shell.
+1. Do: `set ACTION SHELL`, `set CreateSession true`, `set DELETE_CREDS true`, then `run verbose=true`.
+   Expect database and signing-credential loot, a temporary-account recovery file, a verified `uid=0(root)` result, and
+   an interactive command shell.
 1. Run `id` and `whoami`. Expect root. Background with the shell's `background` command and resume with
    `sessions -i <id>`.
 1. Exit the shell. Expect confirmation that the original SSH/Bash settings were restored and the temporary administrator
-   was removed. Verify the settings and account list independently through the appliance management API or UI.
+   was removed. Verify the settings and account list independently through the appliance management API or UI. Confirm
+   that `creds` contains no credential database records from this run.
+1. Set `DELETE_CREDS false` and repeat the `SHELL` action with `CreateSession true`. Expect a root shell and SSH
+   credentials recorded as successful. Exit and verify that the account and access settings remain in place, then
+   remove the account and restore the saved settings manually.
 1. Set `CreateSession false` and run the `SHELL` action again. Expect the generated username/password and recovery loot
-   path, with the account and access settings retained. The module must not log in over SSH or open a session.
+   path, with the account and access settings retained and SSH credentials recorded as untried. The module must not
+   log in over SSH or open a session.
 1. Verify the account and access settings independently, then remove the account and restore the saved settings after
    manual use.
+1. Keep `CreateSession false`, set `DELETE_CREDS true`, and repeat the `SHELL` action. Expect no SSH connection or
+   session, restoration of the original access settings, removal of the generated account before the run returns, and
+   no new credential database records. Verify the settings and account list independently.
 
 ## Options
 
@@ -94,14 +109,29 @@ signing-credential layout are untested.
 Defaults to `true`. Register the action's session and enter it when running in the foreground with console input/output.
 The `RPC` action provides a directory console with `state` and `whoami`, together with standard commands such as `help`,
 `background`, `exit`, and `irb`. `whoami` shows the authenticated SSO principal. The `SHELL` action provides a Unix
-command shell running as root. Backgrounding retains the session and any temporary appliance state; exiting closes the
-connection and runs cleanup.
+command shell running as root. Backgrounding retains the session and appliance state; exiting closes the connection
+and restores access settings and removes the account only when `DELETE_CREDS` is `true`.
 
 With `RPC`, setting this option to `false` verifies the bypass and saves its evidence without retaining a session. With
-`SHELL`, it creates and prints a local administrator's credentials and leaves the account and SSH/Bash settings in place
-for manual login. The module does not attempt SSH authentication or execute shell commands in this mode, so the
-generated SSH credentials are recorded as untried. The appliance API session is logged out in either mode. Use the saved
-recovery details to restore access settings and delete the account after manual use.
+`SHELL`, it creates a local administrator without attempting SSH authentication or executing shell commands. With the
+default `DELETE_CREDS false`, it prints the credentials, records them as untried, and leaves the account and SSH/Bash
+settings in place for manual login. With `DELETE_CREDS true`, it removes the account and restores the settings before
+returning, without recording credentials in the credential database. The appliance API session is logged out in either
+mode. Use the saved recovery details to restore access settings and delete a retained account after manual use.
+
+### DELETE_CREDS
+
+Defaults to `false` and applies to `SHELL`. Controls account deletion and restoration of SSH/Bash settings independently
+of `CreateSession`. When `false`, the module retains the generated account and access settings and records SSH
+credentials in the credential database. When `true`, the module skips credential database records and attempts cleanup
+after use, including after partial provisioning or a failed run. Recovery loot is saved in either mode.
+
+| CreateSession | DELETE_CREDS | Account and access settings after use | SSH credential database records |
+|---------------|--------------|--------------------------------------|---------------------------------|
+| `true` | `false` | Retained after the shell closes | Successful after verified SSH login |
+| `true` | `true` | Account removed and settings restored after the shell closes | None |
+| `false` | `false` | Retained for manual login | Untried |
+| `false` | `true` | Account removed and settings restored before the run returns | None |
 
 ### USERNAME
 
@@ -142,6 +172,10 @@ Advanced option bounding each RPC exchange in seconds; default 10. Connection es
 
 ## Scenarios
 Both scenarios where tested against a vCenter 8.0.2.00400 appliance
+
+These console captures predate `DELETE_CREDS`. Set `DELETE_CREDS true` to reproduce the `SHELL` scenario's automatic
+account deletion and restoration of access settings.
+
 ### Action RPC, CreateSession true
 ```
 msf auxiliary(admin/vmware/vcenter_srp_auth_bypass) > options
