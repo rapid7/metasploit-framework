@@ -11,7 +11,7 @@ module MetasploitModule
       merge_info(
         info,
         'Name' => 'Python Meterpreter',
-        'Description' => 'Run a meterpreter server in Python (compatible with 2.5-2.7 & 3.1+)',
+        'Description' => 'Run a meterpreter server in Python (compatible with 2.6-2.7 & 3.1+)',
         'Author' => 'Spencer McIntyre',
         'Platform' => 'python',
         'Arch' => ARCH_PYTHON,

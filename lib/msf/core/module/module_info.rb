@@ -42,6 +42,15 @@ module Msf::Module::ModuleInfo
     module_info['Name']
   end
 
+  #
+  # Return supported platform version ranges, keyed by normalized platform
+  # names such as 'win' or 'python'.
+  #
+  # @return [Hash{String => Array<Msf::Module::VersionRange>}, nil]
+  #
+  def platform_versions
+    module_info['PlatformVersions']
+  end
 
   #
   # Return the module's notes (including AKA and NOCVE descriptors).

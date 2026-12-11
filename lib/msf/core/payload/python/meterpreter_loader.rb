@@ -1,5 +1,6 @@
 # -*- coding: binary -*-
 
+require 'msf/core/payload/python/meterpreter_version'
 
 module Msf
 
@@ -25,7 +26,13 @@ module Payload::Python::MeterpreterLoader
       'Author'        => [ 'Spencer McIntyre' ],
       'Platform'      => 'python',
       'Arch'          => ARCH_PYTHON,
-      'Stager'        => {'Payload' => ""}
+      'Stager' => { 'Payload' => '' },
+      'PlatformVersions' => {
+        'python' => [
+          Module::VersionRange.new(min: Msf::Payload::Python::MeterpreterVersion::MINIMUM_VERSION, max: '3.0', exclude_max: true),
+          Module::VersionRange.new(min: '3.1')
+        ]
+      }
     ))
 
     register_advanced_options(
