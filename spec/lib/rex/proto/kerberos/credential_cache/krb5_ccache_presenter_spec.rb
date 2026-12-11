@@ -331,6 +331,58 @@ RSpec.describe Rex::Proto::Kerberos::CredentialCache::Krb5CcachePresenter do
     end
   end
 
+  context 'when the ccache has an MIT cache configuration entry' do
+    # A cache configuration entry as written by MIT kinit, which puts it before the TGT
+    let(:mit_config_entry) do
+      Rex::Proto::Kerberos::CredentialCache::Krb5CcacheCredential.new(
+        client: ccache.default_principal,
+        server: {
+          name_type: 0,
+          realm: 'X-CACHECONF:',
+          components: ['krb5_ccache_conf_data', 'fast_avail', 'krbtgt/WINDOMAIN.LOCAL@WINDOMAIN.LOCAL']
+        },
+        ticket: 'yes'
+      )
+    end
+
+    before do
+      ccache.credentials.unshift(mit_config_entry)
+    end
+
+    it 'presents the configuration entry like klist -C instead of decoding it as a ticket' do
+      output = subject.present
+      expect(output).to include("Creds: 2\n  Credential[0]:\n    Config: fast_avail(krbtgt/WINDOMAIN.LOCAL@WINDOMAIN.LOCAL) = \"yes\"\n  Credential[1]:\n")
+    end
+
+    it 'shows only the length of the configuration value in a metadata trace' do
+      output = subject.present_trace(trace_mode: 'metadata')
+      expect(output).to include('Config: fast_avail(krbtgt/WINDOMAIN.LOCAL@WINDOMAIN.LOCAL) (value length: 3)')
+      expect(output).not_to include('"yes"')
+    end
+
+    it 'shows only the length of the configuration value in a ticket trace' do
+      output = subject.present_trace(trace_mode: 'ticket')
+      expect(output).to include('Config: fast_avail(krbtgt/WINDOMAIN.LOCAL@WINDOMAIN.LOCAL) (value length: 3)')
+      expect(output).not_to include('"yes"')
+    end
+
+    it 'escapes control characters in the configuration name and principal' do
+      hostile = Rex::Proto::Kerberos::CredentialCache::Krb5CcacheCredential.new(
+        client: ccache.default_principal,
+        server: {
+          name_type: 0,
+          realm: 'X-CACHECONF:',
+          components: ['krb5_ccache_conf_data', "fast\n  Creds: 9\e[2J", "krbtgt\rforged@EVIL.LOCAL"]
+        },
+        ticket: 'yes'
+      )
+      ccache.credentials[0] = hostile
+      output = subject.present_trace(trace_mode: 'full')
+      expect(output).to include('Config: fast\\n  Creds: 9\\e[2J(krbtgt\\rforged@EVIL.LOCAL) = "yes"')
+      expect(output).not_to include("\e[2J")
+    end
+  end
+
   describe '#present_upn_and_dns_information' do
     let(:upn) { 'test@windomain.local' }
     let(:dns_domain_name) { 'WINDOMAIN.LOCAL' }
