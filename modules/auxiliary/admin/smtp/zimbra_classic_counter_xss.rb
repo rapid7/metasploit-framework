@@ -162,10 +162,10 @@ class MetasploitModule < Msf::Auxiliary
       zimbra_xss_on_request(cli, request) do |result|
         service = report_smtp_service
         if result[:kind] == 'mail'
-          path = store_loot('zimbra.xss.message', 'message/rfc822', rhost, result[:data], "message_#{result[:id].tr(':', '_')}.eml", "#{datastore['MAILTO']} message #{result[:id]}", service)
+          path = zimbra_xss_store_loot('zimbra.xss.message', 'message/rfc822', result[:data], "message_#{result[:id].tr(':', '_')}.eml", "#{datastore['MAILTO']} message #{result[:id]}", service: service)
           print_good("Message #{result[:id]} saved to #{path}")
         elsif result[:kind] == 'complete'
-          path = store_loot('zimbra.xss.result', 'application/json', rhost, result[:details].to_json, 'mailbox_result.json', "#{action.name} for #{datastore['MAILTO']}", service)
+          path = zimbra_xss_store_loot('zimbra.xss.result', 'application/json', result[:details].to_json, 'mailbox_result.json', "#{action.name} for #{datastore['MAILTO']}", service: service)
           print_good("Mailbox operation result saved to #{path}")
         end
         unless @mailbox_reported
