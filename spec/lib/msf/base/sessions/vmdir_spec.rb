@@ -19,6 +19,10 @@ RSpec.describe Msf::Sessions::Vmdir do
     expect(session.type).to eq('vmdir')
   end
 
+  it 'leaves OS platform and architecture unset for the RPC console' do
+    expect([session.platform, session.arch]).to eq(['', ''])
+  end
+
   it 'supports the Framework session table without modifying its session type' do
     allow(session).to receive(:tunnel_to_s).and_return('192.0.2.2:12345 -> 192.0.2.1:2012')
     row = Msf::Serializer::ReadableText.create_msf_session_row(session, false)
