@@ -103,7 +103,7 @@ module DNS
       if flush
         self.records.select do |rec, expire|
           rec.ttl > 0
-        end.each {|rec| delete(rec)}
+        end.each {|rec, _| delete(rec)}
       end
     end
 
