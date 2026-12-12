@@ -15,7 +15,7 @@ module MetasploitModule
       merge_info(
         info,
         'Name' => 'Python Reverse HTTPS Stager',
-        'Description' => 'Tunnel communication over HTTP using SSL',
+        'Description' => 'Tunnel communication over HTTP using SSL. Explicit SSLVersion pins require Python 2.7.9+ or 3.4.3+.',
         'Author' => 'Spencer McIntyre',
         'License' => MSF_LICENSE,
         'Platform' => 'python',

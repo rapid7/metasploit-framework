@@ -14,7 +14,7 @@ module MetasploitModule
       merge_info(
         info,
         'Name' => 'Python Reverse TCP SSL Stager',
-        'Description' => 'Reverse Python connect back stager using SSL',
+        'Description' => 'Reverse Python connect back stager using SSL. Explicit SSLVersion pins require Python 2.7.9+ or 3.4+.',
         'Author' => ['Ben Campbell', 'RageLtMan'],
         'License' => MSF_LICENSE,
         'Platform' => 'python',
