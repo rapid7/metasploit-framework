@@ -4,6 +4,8 @@
 module Msf
   # Payload that supports migration on x64.
   module Payload::Linux::X64::Migrate
+    # @param info [Hash] Payload metadata
+    # @return [void]
     def initialize(info = {})
       super(
         update_info(
@@ -20,12 +22,16 @@ module Msf
 
     #
     # Constructs the migrate stub on the fly.
+    # @param opts [Hash] Transport stub options, including the process image
+    # @return [String] Assembled migration stub
     #
     def generate(opts = {})
       # rax - payload address
       # rbx - pid of the current Mettle process
       # rcx - file descriptor of the current transport
+      # rdx - address of the child readiness/release pipe descriptors
       asm = %(
+      push rdx
       push rax
       push rcx
       push rbx

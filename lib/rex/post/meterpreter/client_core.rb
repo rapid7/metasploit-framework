@@ -5,6 +5,7 @@ require 'rex/post/meterpreter/core_ids'
 require 'rex/post/meterpreter/extension'
 require 'rex/post/meterpreter/extension_mapper'
 require 'rex/post/meterpreter/client'
+require 'uri'
 
 # certificate hash checking
 require 'rex/socket/x509_certificate'
@@ -139,34 +140,16 @@ class ClientCore < Extension
     commands
   end
 
+  # @return [Hash] Session expiry and the configured transports, active first
   def transport_list
-    request = Packet.create_request(COMMAND_ID_CORE_TRANSPORT_LIST)
-    response = client.send_request(request)
+    response = transport_list_response
 
     result = {
       :session_exp => response.get_tlv_value(TLV_TYPE_SESSION_EXPIRY),
       :transports  => []
     }
 
-    response.each(TLV_TYPE_C2) { |t|
-      # TODO: Consider adding more information to the output for malleable profiles?
-      # TLV_TYPE_C2_GET, TLV_TYPE_C2_POST, TLV_TYPE_C2_PREFIX, TLV_TYPE_C2_SUFFIX, TLV_TYPE_C2_ENC_INBOUND, TLV_TYPE_C2_ENC_OUTBOUND,
-      # TLV_TYPE_C2_PREFIX_SKIP, TLV_TYPE_C2_SUFFIX_SKIP,
-      # TLV_TYPE_C2_UUID_COOKIE, TLV_TYPE_C2_UUID_GET, TLV_TYPE_C2_UUID_HEADER
-      # Not sure if this stuff is useful for this display though.
-      result[:transports] << {
-        :url            => t.get_tlv_value(TLV_TYPE_C2_URL),
-        :comm_timeout   => t.get_tlv_value(TLV_TYPE_C2_COMM_TIMEOUT),
-        :retry_total    => t.get_tlv_value(TLV_TYPE_C2_RETRY_TOTAL),
-        :retry_wait     => t.get_tlv_value(TLV_TYPE_C2_RETRY_WAIT),
-        :ua             => t.get_tlv_value(TLV_TYPE_C2_UA),
-        :proxy_host     => t.get_tlv_value(TLV_TYPE_C2_PROXY_URL),
-        :proxy_user     => t.get_tlv_value(TLV_TYPE_C2_PROXY_USER),
-        :proxy_pass     => t.get_tlv_value(TLV_TYPE_C2_PROXY_PASS),
-        :cert_hash      => t.get_tlv_value(TLV_TYPE_C2_CERT_HASH),
-        :custom_headers => t.get_tlv_value(TLV_TYPE_C2_HEADERS)
-      }
-    }
+    response.each(TLV_TYPE_C2) { |transport| result[:transports] << transport_from_tlv(transport) }
 
     result
   end
@@ -612,6 +595,10 @@ class ClientCore < Extension
   #
   # Migrates the meterpreter instance to the process specified
   # by pid.  The connection to the server remains established.
+  # @param target_pid [Integer] Destination process ID
+  # @param writable_dir [String, nil] Retained for compatibility with callers
+  # @param opts [Hash] Migration options, including an optional :timeout
+  # @return [Boolean] Whether the session completed migration
   #
   def migrate(target_pid, writable_dir = nil, opts = {})
     keepalive = client.send_keepalives
@@ -660,8 +647,13 @@ class ClientCore < Extension
       unless transport && transport[:url]
         raise RuntimeError, 'Unable to determine the current transport', caller
       end
+
       linux_migration = client.platform == 'linux'
-      transport_type = migrate_transport(transport[:url])
+      if linux_migration && transport[:migrate_technique] != MIGRATE_TECHNIQUE_LINUX_FORK
+        raise RuntimeError, 'Mettle does not support synchronized migration; update the payload binary', caller
+      end
+
+      transport_type = migrate_transport(transport[:url]) if linux_migration
       if linux_migration && transport_type == :socket
         validate_linux_socket_migration_target!(current_process, target_process)
       end
@@ -686,30 +678,15 @@ class ClientCore < Extension
       request.add_tlv(TLV_TYPE_MIGRATE_PAYLOAD, migrate_payload, false, client.capabilities[:zlib])
       request.add_tlv(TLV_TYPE_MIGRATE_STUB, migrate_stub, false, client.capabilities[:zlib])
       request.add_tlv(TLV_TYPE_MIGRATE_ARCH, target_arch == ARCH_X64 ? 2 : 1)
+      request.add_tlv(TLV_TYPE_MIGRATE_TECHNIQUE, MIGRATE_TECHNIQUE_LINUX_FORK) if linux_migration
       request.add_tlv(TLV_TYPE_UUID, migration_uuid.to_raw) if current_arch != target_arch
 
       # Send the migration request. Timeout can be specified by the caller, or set to a min
       # of 60 seconds.
       timeout = [(opts[:timeout] || 0), 60].max
-      linux_socket_handoff = linux_migration && transport_type == :socket
-      passive_linux_reconnect = linux_migration &&
-                                client.passive_service &&
-                                transport_type == :reconnect
-      if passive_linux_reconnect
-        # A reconnecting Mettle stops its old event loop after queueing the
-        # response, so the passive HTTP transport cannot reliably return it.
-        # Queue the request and let the new instance attach before continuing.
-        client.send_packet(request)
-        ::IO.select(nil, nil, nil, 5.0)
-      else
-        client.send_request(request, timeout)
-      end
-
-      # Mettle's migration response only confirms that the target was injected.
-      # For socket transports, the source Mettle remains alive briefly after
-      # sending that response. Let it exit before negotiating encryption so the
-      # request can only be handled by the migrated instance.
-      ::IO.select(nil, nil, nil, 1.0) if linux_socket_handoff
+      # Mettle waits for the child to initialize, then releases it only after
+      # this response has drained. A failed injection leaves the source usable.
+      client.send_request(request, timeout)
 
       client.payload_uuid.arch = target_arch if current_arch != target_arch
 
@@ -721,7 +698,7 @@ class ClientCore < Extension
       if client.passive_service
         # Sleep for 5 seconds to allow the full handoff, this prevents
         # the original process from stealing our loadlib requests
-        ::IO.select(nil, nil, nil, 5.0) unless passive_linux_reconnect
+        ::IO.select(nil, nil, nil, 5.0) unless linux_migration
       elsif client.pivot_session.nil?
         # Prevent new commands from being sent while we finish migrating
         client.comm_mutex.synchronize do
@@ -854,12 +831,38 @@ class ClientCore < Extension
 
 private
 
+  def transport_list_response
+    client.send_request(Packet.create_request(COMMAND_ID_CORE_TRANSPORT_LIST))
+  end
+
+  def transport_from_tlv(transport)
+    {
+      url: transport.get_tlv_value(TLV_TYPE_C2_URL),
+      comm_timeout: transport.get_tlv_value(TLV_TYPE_C2_COMM_TIMEOUT),
+      retry_total: transport.get_tlv_value(TLV_TYPE_C2_RETRY_TOTAL),
+      retry_wait: transport.get_tlv_value(TLV_TYPE_C2_RETRY_WAIT),
+      ua: transport.get_tlv_value(TLV_TYPE_C2_UA),
+      proxy_host: transport.get_tlv_value(TLV_TYPE_C2_PROXY_URL),
+      proxy_user: transport.get_tlv_value(TLV_TYPE_C2_PROXY_USER),
+      proxy_pass: transport.get_tlv_value(TLV_TYPE_C2_PROXY_PASS),
+      cert_hash: transport.get_tlv_value(TLV_TYPE_C2_CERT_HASH),
+      custom_headers: transport.get_tlv_value(TLV_TYPE_C2_HEADERS),
+      c2_uuid: transport.get_tlv_value(TLV_TYPE_C2_UUID)
+    }
+  end
+
   #
   # Get a reference to the currently active transport.
   #
   def get_current_transport
-    x = transport_list
-    x[:transports][0]
+    response = transport_list_response
+    transport = response.get_tlv(TLV_TYPE_C2)
+    return unless transport
+
+    transport_from_tlv(transport).merge(
+      c2_tlv: transport,
+      migrate_technique: response.get_tlv_value(TLV_TYPE_MIGRATE_TECHNIQUE)
+    )
   end
 
   #
@@ -915,7 +918,7 @@ private
 
       stub = c.new.generate(payload: payload)
     else
-      raise "Unsupported session #{client.session_type}"
+      raise RuntimeError, "Unsupported session #{client.session_type}"
     end
 
     stub
@@ -1105,12 +1108,31 @@ private
       debug: client.debug_build ? 3 : nil
     }
     if migrate_transport(transport[:url]) == :reconnect
-      image_options[:override_uri] = transport[:url]
+      image_options[:transport_config] = [migration_http_transport(transport)]
     else
       image_options[:inherited_transport] = true
     end
 
     c.new.stage_meterpreter(image_options)
+  end
+
+  def migration_http_transport(transport)
+    connection_id = (transport[:c2_uuid].presence || client.conn_id).to_s.delete_prefix('/').delete_suffix('/')
+    unless connection_id.match?(/\A[A-Za-z0-9_-]+\z/)
+      raise RuntimeError, 'Unable to determine the active HTTP connection identifier', caller
+    end
+
+    # Retain the complete C2 group, including nested GET/POST profiles and
+    # fields that this client does not otherwise expose in transport_list.
+    config = GroupTlv.new(TLV_TYPE_C2)
+    config.from_r(transport.fetch(:c2_tlv).to_r)
+    uri = URI(transport[:url])
+    uri.path = "/#{connection_id}/"
+    uri.query = nil
+    uri.fragment = nil
+    config.add_tlv(TLV_TYPE_C2_URL, uri.to_s, true)
+    config.add_tlv(TLV_TYPE_C2_UUID, connection_id, true)
+    config
   end
 
   #
@@ -1128,7 +1150,7 @@ private
         session_guid: session_guid
       )
     else
-      raise "Unsupported platform '#{client.platform}'"
+      raise RuntimeError, "Unsupported platform '#{client.platform}'"
     end
   end
 end

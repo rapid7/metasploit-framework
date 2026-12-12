@@ -1,7 +1,9 @@
 # -*- coding: binary -*-
 
 require 'base64'
+require 'metasploit_payloads/mettle'
 require 'securerandom'
+require 'uri'
 
 module Msf
   module Sessions
@@ -85,7 +87,10 @@ module Msf
         target_uri
       end
 
+      # @param opts [Hash] Payload and transport configuration overrides
+      # @return [Hash] Options consumed by the Mettle payload gem
       def generate_config(opts = {})
+        opts = opts.dup
         ds = opts[:datastore] || datastore
 
         opts[:background] = ds['MeterpreterTryToFork'] ? 1 : 0
@@ -96,32 +101,78 @@ module Msf
 
         opts[:uuid] ||= generate_payload_uuid
 
-        unless opts[:inherited_transport]
-          if opts[:override_uri]
-            opts[:uri] = opts[:override_uri]
-          else
+        unless opts[:transport_config]
+          if opts[:inherited_transport]
+            opts[:transport_config] = []
+          elsif opts[:override_uri]
+            transport = URI(opts[:override_uri])
+            opts[:transport_config] = [
+              {
+                scheme: transport.scheme,
+                lhost: transport.hostname,
+                lport: transport.port,
+                uri: transport.path,
+                comm_timeout: ds['SessionCommunicationTimeout'].to_i,
+                retry_total: ds['SessionRetryTotal'].to_i,
+                retry_wait: ds['SessionRetryWait'].to_i
+              }
+            ]
+          elsif opts[:stageless] == true
             case opts[:scheme]
             when 'http'
-              opts[:uri] = generate_http_uri(transport_config_reverse_http(opts))
+              opts[:transport_config] = [transport_config_reverse_http(opts)]
             when 'https'
-              opts[:uri] = generate_http_uri(transport_config_reverse_https(opts))
+              opts[:transport_config] = [transport_config_reverse_https(opts)]
             when 'tcp'
-              opts[:uri] = generate_tcp_uri(transport_config_reverse_tcp(opts))
+              opts[:transport_config] = [transport_config_reverse_tcp(opts)]
             else
-              opts[:uri] = nil
+              raise ArgumentError, "Unknown scheme: #{opts[:scheme]}"
             end
+          else
+            # Staged payloads inherit the stager's socket.
+            opts[:transport_config] = []
           end
         end
 
-        opts[:uuid] = Base64.encode64(opts[:uuid].to_raw).strip
         guid = opts[:session_guid]
         guid ||= if opts[:stageless] == true
                    "\x00" * 16
                  else
                    [SecureRandom.uuid.gsub('-', '')].pack('H*')
                  end
-        opts[:session_guid] = Base64.encode64(guid).strip
-        opts.slice(:uuid, :session_guid, :uri, :debug, :log_file, :name, :background).compact
+        config_opts = {
+          ascii_str: true,
+          session_guid: guid,
+          expiration: (ds[:expiration] || ds['SessionExpirationTimeout']).to_i,
+          uuid: opts[:uuid],
+          transports: opts[:transport_config],
+          extensions: opts[:extensions] || [],
+          ext_format: 'bin',
+          mettle_platform: opts[:mettle_platform],
+          stageless: opts[:stageless] == true
+        }.merge(meterpreter_logging_config(opts))
+        opts[:config_block] = Rex::Payloads::Meterpreter::Config.new(config_opts).to_b
+        if opts[:config_block].length > MetasploitPayloads::Mettle::CONFIG_BLOCK_MAX
+          raise ArgumentError, "Mettle config block (#{opts[:config_block].length} bytes) exceeds the #{MetasploitPayloads::Mettle::CONFIG_BLOCK_MAX}-byte embedded slot. " \
+            'Drop EXTENSIONS= and `load <ext>` once the session is up.'
+        end
+
+        # Preserve the legacy CLI configuration for older Mettle binaries.
+        transport = opts[:transport_config].first
+        if transport.is_a?(Rex::Post::Meterpreter::GroupTlv)
+          opts[:uri] = transport.get_tlv_value(Rex::Post::Meterpreter::TLV_TYPE_C2_URL)
+        elsif transport
+          case transport[:scheme]
+          when 'http', 'https'
+            opts[:uri] = opts[:override_uri] || generate_http_uri(transport)
+          when 'tcp'
+            opts[:uri] = generate_tcp_uri(transport)
+          end
+        end
+
+        opts[:uuid] = Base64.strict_encode64(opts[:uuid].to_raw)
+        opts[:session_guid] = Base64.strict_encode64(guid)
+        opts.slice(:uuid, :session_guid, :uri, :debug, :log_file, :name, :background, :config_block).compact
       end
 
       # Stage encoding is not safe for Mettle (doesn't apply to stageless)
