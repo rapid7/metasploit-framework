@@ -76591,6 +76591,65 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_linux/http/cve_2026_109618": {
+    "name": "PHP Apache mod_php OOM and Session UAF RCE (PHP2Shell)",
+    "fullname": "exploit/linux/http/cve_2026_109618",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-10-21",
+    "type": "exploit",
+    "author": [
+      "lcfr-hax",
+      "sagitzadik-wiz",
+      "tomash-areion",
+      "amyb-oai",
+      "sfewer-r7",
+      "infosecn1nja",
+      "bwatters-r7"
+    ],
+    "description": "This module exploits the PHP out-of-memory corruption and stale global\n          Session state vulnerabilities tracked as CVE-2026-109618 and\n          CVE-2026-109619. Multipart parsing exhausts memory during request\n          startup, leaving dangling Session state in a long-lived Apache prefork\n          child. Subsequent requests reclaim that state, disclose live process\n          addresses, and replace stale state with a profile-specific forged\n          graph that invokes either an in-memory PHP eval or zif_system.\n\n          The in-process allocation schedule targets validated x86-64 official\n          PHP 8.2.33, 8.2.34, 8.3.32, 8.3.33, and 8.3.35 with a 26-byte\n          generated Session ID, including the 8.3.35 Bookworm image, PHP 8.4.10\n          through 8.4.26 Apache images, Debian 12's\n          libapache2-mod-php8.2 8.2.29, 8.2.31, and 8.2.32 packages, and Debian\n          13's libapache2-mod-php8.4 8.4.21, 8.4.23, and 8.4.24 packages, with a 128 MiB memory\n          limit and production-shaped Session and upload-progress settings. A\n          live memory-disclosure signature selects the build-specific terminal\n          code relation and confirms the compatible layout before the\n          terminal request. The default engine uses Framework-managed sockets.\n          An optional generic Ruby strategy broadens live-profile matching\n          within the reported PHP minor branch and uses an expanded recovery\n          schedule, either directly or as a pre-terminal fallback.\n\n          Direct HTTP and byte-preserving layer-4 frontends are supported.\n          PHP-FPM, HTTP reverse proxies that buffer or reframe requests, and\n          unregistered package builds are not supported. All engine modes use\n          Framework-managed sockets. The exploit is one-shot: after the\n          terminal request is sent, retrying may execute the payload more than\n          once.",
+    "references": [
+      "CVE-2026-109618",
+      "CVE-2026-109619",
+      "GHSA-w8hw-w9fx-j79w",
+      "GHSA-6wmf-4rv5-p3rp",
+      "EDB-52704",
+      "URL-https://github.com/rapid7/metasploit-framework/pull/22036"
+    ],
+    "platform": "Linux,Unix",
+    "arch": "cmd",
+    "rport": 80,
+    "autofilter_ports": [],
+    "autofilter_services": [],
+    "targets": [
+      "Validated In-Process mod_php Profile (x86-64) - Unix Command",
+      "Validated In-Process mod_php Profile (x86-64) - Linux Command Fetch"
+    ],
+    "mod_time": "2026-12-11 14:21:55 +0000",
+    "path": "/modules/exploits/linux/http/cve_2026_109618.rb",
+    "is_install_path": true,
+    "ref_name": "linux/http/cve_2026_109618",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-service-restarts"
+      ],
+      "SideEffects": [
+        "artifacts-on-disk",
+        "ioc-in-logs"
+      ],
+      "Reliability": [
+        "unreliable-session"
+      ],
+      "AKA": [
+        "PHP2Shell"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_linux/http/dalfox_server_rce_cve_2026_45087": {
     "name": "Dalfox Found-Action Deserialization RCE",
     "fullname": "exploit/linux/http/dalfox_server_rce_cve_2026_45087",
