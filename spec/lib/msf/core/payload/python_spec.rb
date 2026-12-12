@@ -71,5 +71,50 @@ RSpec.describe Msf::Payload::Python do
         expect(stub.lines).to all(start_with("\t\t"))
       end
     end
+
+    context 'when SSLVersion is auto-negotiated' do
+      subject(:stub) { described_class.ssl_wrap_socket_stub('so', 's', ssl_version: 'Auto') }
+
+      it 'uses the auto-negotiating stub' do
+        expect(stub).to include('try:s=ssl.wrap_socket(so)')
+        expect(stub).not_to include('TLSVersion')
+      end
+
+      it 'returns exactly three lines' do
+        expect(stub.lines.length).to eq(3)
+      end
+    end
+
+    {
+      'TLS1' => 'TLSv1',
+      'TLS1.1' => 'TLSv1_1',
+      'TLS1.2' => 'TLSv1_2'
+    }.each do |ssl_version, python_version|
+      context "when SSLVersion is #{ssl_version}" do
+        subject(:stub) { described_class.ssl_wrap_socket_stub('so', 's', ssl_version: ssl_version) }
+
+        it "uses the #{python_version} protocol constant" do
+          expect(stub).to include("getattr(ssl,'PROTOCOL_#{python_version}')")
+        end
+
+        it "falls back to the #{python_version} TLSVersion bounds" do
+          expect(stub.lines.last).to include("getattr(ssl.TLSVersion,'#{python_version}')")
+          expect(stub.lines.last).to include("setattr(c,'minimum_version',v)")
+          expect(stub.lines.last).to include("setattr(c,'maximum_version',v)")
+        end
+
+        it 'returns exactly three lines' do
+          expect(stub.lines.length).to eq(3)
+        end
+      end
+    end
+
+    context 'when SSLVersion is set with an indent prefix' do
+      subject(:stub) { described_class.ssl_wrap_socket_stub('so', 's', indent: "\t\t", ssl_version: 'TLS1.2') }
+
+      it 'prefixes all three lines with the indent' do
+        expect(stub.lines).to all(start_with("\t\t"))
+      end
+    end
   end
 end

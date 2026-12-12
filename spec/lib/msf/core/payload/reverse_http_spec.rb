@@ -64,5 +64,42 @@ RSpec.describe Msf::Payload::Python::ReverseHttp do
         end
       end
     end
+
+    context 'when SSLVersion is set' do
+      let(:datastore) do
+        {
+          'LHOST' => '127.0.0.1',
+          'HttpUserAgent' => 'HttpUserAgent',
+          'SSLVersion' => 'TLS1.2'
+        }
+      end
+
+      before(:each) do
+        allow(subject).to receive(:py_create_exec_stub) { |code| code }
+      end
+
+      it 'restricts the HTTPS handler to the requested protocol constant' do
+        expect(subject.generate(scheme: 'https')).to include("getattr(ssl,'PROTOCOL_TLSv1_2'")
+      end
+
+      it 'falls back to the requested TLSVersion bounds' do
+        code = subject.generate(scheme: 'https')
+        expect(code).to include("if not hasattr(ssl,'PROTOCOL_TLSv1_2'):")
+        expect(code).to include("sc.minimum_version=getattr(ssl.TLSVersion,'TLSv1_2')")
+        expect(code).to include("sc.maximum_version=getattr(ssl.TLSVersion,'TLSv1_2')")
+      end
+    end
+
+    context 'when SSLVersion is not set' do
+      before(:each) do
+        allow(subject).to receive(:py_create_exec_stub) { |code| code }
+      end
+
+      it 'uses the auto-negotiating SSL context' do
+        code = subject.generate(scheme: 'https')
+        expect(code).to include('sc=ssl.SSLContext(ssl.PROTOCOL_SSLv23)')
+        expect(code).not_to include('TLSVersion')
+      end
+    end
   end
 end

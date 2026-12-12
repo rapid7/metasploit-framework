@@ -4,6 +4,12 @@ module Msf::Payload::Python
   # Mark the payload as dynamic, as the zlib compression with a single char change can lead to size changes even if the original payload is the same length
   ForceDynamicCachedSize = true
 
+  SSL_VERSIONS = {
+    'TLS1' => 'TLSv1',
+    'TLS1.1' => 'TLSv1_1',
+    'TLS1.2' => 'TLSv1_2'
+  }.freeze
+
   #
   # Encode the given python command in base64 and wrap it with a stub
   # that will decode and execute it on the fly. The code will be condensed to
@@ -40,15 +46,22 @@ module Msf::Payload::Python
   # @param out_var [String] name to assign the SSL socket to (defaults to in_var)
   # @param indent [String] prefix for each generated line (e.g. "\t\t" inside a retry loop)
   # @return [String] three-line Python snippet ending with a newline
-  def self.ssl_wrap_socket_stub(in_var, out_var = nil, indent: '')
+  def self.ssl_wrap_socket_stub(in_var, out_var = nil, indent: '', ssl_version: nil)
     out_var ||= in_var
-    "#{indent}import ssl\n" \
-    "#{indent}try:#{out_var}=ssl.wrap_socket(#{in_var})\n" \
-    "#{indent}except:#{out_var}=(lambda c:(setattr(c,'check_hostname',False),setattr(c,'verify_mode',ssl.CERT_NONE),c.wrap_socket(#{in_var}))[-1])(ssl.SSLContext(getattr(ssl,'PROTOCOL_TLS_CLIENT',getattr(ssl,'PROTOCOL_TLS',ssl.PROTOCOL_SSLv23))))\n"
+    python_version = SSL_VERSIONS[ssl_version.to_s.upcase]
+    if python_version
+      "#{indent}import ssl\n" \
+      "#{indent}try:#{out_var}=ssl.wrap_socket(#{in_var},ssl_version=getattr(ssl,'PROTOCOL_#{python_version}'))\n" \
+      "#{indent}except AttributeError:#{out_var}=(lambda c,v:(setattr(c,'check_hostname',False),setattr(c,'verify_mode',ssl.CERT_NONE),setattr(c,'minimum_version',v),setattr(c,'maximum_version',v),c.wrap_socket(#{in_var}))[-1])(ssl.SSLContext(getattr(ssl,'PROTOCOL_TLS_CLIENT',getattr(ssl,'PROTOCOL_TLS',ssl.PROTOCOL_SSLv23))),getattr(ssl.TLSVersion,'#{python_version}'))\n"
+    else
+      "#{indent}import ssl\n" \
+      "#{indent}try:#{out_var}=ssl.wrap_socket(#{in_var})\n" \
+      "#{indent}except:#{out_var}=(lambda c:(setattr(c,'check_hostname',False),setattr(c,'verify_mode',ssl.CERT_NONE),c.wrap_socket(#{in_var}))[-1])(ssl.SSLContext(getattr(ssl,'PROTOCOL_TLS_CLIENT',getattr(ssl,'PROTOCOL_TLS',ssl.PROTOCOL_SSLv23))))\n"
+    end
   end
 
-  def py_ssl_wrap_socket(in_var, out_var = nil, indent = '')
-    Msf::Payload::Python.ssl_wrap_socket_stub(in_var, out_var, indent: indent)
+  def py_ssl_wrap_socket(in_var, out_var = nil, indent = '', ssl_version: nil)
+    Msf::Payload::Python.ssl_wrap_socket_stub(in_var, out_var, indent: indent, ssl_version: ssl_version)
   end
 
 end
