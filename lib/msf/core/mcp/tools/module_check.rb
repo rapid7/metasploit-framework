@@ -42,10 +42,15 @@ module Msf::MCP
                          'names (e.g. RHOSTS, RPORT). Namespaced mixin options that use the `::` ' \
                          'separator are also accepted (e.g. HTTP::compression, SMB::ChunkSize), ' \
                          'as are hyphenated identifiers (e.g. BEARER-TOKEN). ' \
-                         'Values must be scalars (string, integer, float, boolean, or null). ' \
-                         'Example: {"RHOSTS": "192.0.2.10", "RPORT": 445}. ' \
-                         'No nested objects or arrays.',
-            additionalProperties: { type: %w[string integer number boolean null] }
+                         'Values must be scalars (string, integer, float, boolean, or null) or arrays ' \
+                         'of scalars for list-style (OptArray) options. No nested objects or arrays. ' \
+                         'Example: {"RHOSTS": "192.0.2.10", "RPORT": 445}.',
+            additionalProperties: {
+              anyOf: [
+                { type: %w[string integer number boolean null] },
+                { type: 'array', items: { type: %w[string integer number boolean null] }, maxItems: 100 }
+              ]
+            }
           }
         },
         required: [:type, :name, :options]
