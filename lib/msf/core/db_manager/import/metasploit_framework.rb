@@ -21,6 +21,7 @@ module Msf::DBManager::Import::MetasploitFramework
     return string unless string.is_a?(String)
     return nil if (string.empty? || string.nil?)
 
+    marshalled = false
     begin
 
       # Validate that it is properly formed base64 first
@@ -31,6 +32,7 @@ module Msf::DBManager::Import::MetasploitFramework
         # starts with the Marshal version header (4.8). Otherwise
         # treat it as a plain string that happened to be base64-like.
         if Msf::DBManager::Import::MarshalValidator.marshalled_data?(marshalled_data)
+          marshalled = true
           Msf::DBManager::Import::MarshalValidator.safe_load(marshalled_data, permitted_classes: %w[Time])
         else
           string
@@ -57,6 +59,15 @@ module Msf::DBManager::Import::MetasploitFramework
             "Unsafe deserialization blocked in <#{elem_name}> (#{elem_path}): " \
             "#{e.message} — base64 value: #{preview}"
     rescue ::Exception => e
+      # A recognized Marshal payload that fails to load is not ordinary text.
+      # Refuse it instead of letting the import continue with a fallback value.
+      if marshalled
+        elem_name = xml_elem.respond_to?(:name) ? xml_elem.name : 'unknown'
+        elem_path = xml_elem.respond_to?(:path) ? xml_elem.path : elem_name
+        raise Msf::DBImportError,
+              "Failed to deserialize <#{elem_name}> (#{elem_path}): #{e.class}: #{e.message}"
+      end
+
       dlog("Failed to unserialize object: #{e.class} #{e.message}")
       if allow_yaml
         YAML.safe_load(string, permitted_classes: MetasploitDataModels::YAML::PERMITTED_CLASSES) rescue string

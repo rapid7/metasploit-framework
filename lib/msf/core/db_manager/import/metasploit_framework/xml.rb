@@ -168,6 +168,10 @@ module Msf::DBManager::Import::MetasploitFramework::XML
 
       unserialized_body = unserialize_object(element.at('body'), options[:allow_yaml])
       unless unserialized_body.blank?
+        unless unserialized_body.is_a?(String)
+          raise Msf::DBImportError, "Invalid web page body type: #{unserialized_body.class}"
+        end
+
         begin
           unserialized_body = Base64.urlsafe_decode64(unserialized_body).b
         rescue ArgumentError => e
