@@ -23,7 +23,7 @@ module Msf
         MarshalValidationError = Msf::DBManager::Import::MarshalValidationError
 
         # Type bytes that always instantiate named classes — unconditionally blocked.
-        UNSAFE_TYPES = Set.new(%w[o c m C S e U d].map(&:ord)).freeze
+        UNSAFE_TYPES = Set.new(%w[c m C S e U d].map(&:ord)).freeze
 
         # Default classes permitted for the 'u' (_dump/_load) serialization type.
         DEFAULT_PERMITTED_CLASSES = %w[].freeze
@@ -259,6 +259,24 @@ module Msf
             validate_value(depth + 1) # default value
           when 0x40 # '@' — Object link (back-reference)
             read_object_link
+          when 0x6F # 'o' — object (Range only)
+            class_name = read_class_name
+            unless class_name == 'Range'
+              raise MarshalValidationError,
+                    "Unsafe Marshal object class '#{class_name}' " \
+                    "at offset #{@pos} — refusing to deserialize"
+            end
+            num_ivars = read_marshal_length
+            register_object
+            num_ivars.times do
+              validate_value(depth + 1) # ivar name
+              validate_value(depth + 1) # ivar value
+            end
+          when 0x2F # '/' — Regexp
+            len = read_marshal_length
+            skip_bytes(len)
+            read_byte # options
+            register_object
           when 0x75 # 'u' — _dump/_load custom serialization
             class_name = read_class_name
             unless @permitted_classes.include?(class_name)

@@ -54,6 +54,25 @@ RSpec.describe Msf::DBManager::Import::MarshalValidator do
       end
     end
 
+    context 'with safe core object types' do
+      it 'loads a Regexp' do
+        expect(described_class.safe_load(Marshal.dump(/abc/i))).to eq(/abc/i)
+      end
+
+      it 'loads a Range' do
+        expect(described_class.safe_load(Marshal.dump(1..3))).to eq(1..3)
+      end
+
+      it 'loads an exclusive Range' do
+        expect(described_class.safe_load(Marshal.dump(1...3))).to eq(1...3)
+      end
+
+      it 'loads a Regexp and Range inside a hash' do
+        value = { 'pattern' => /abc/i, 'range' => 1..3 }
+        expect(described_class.safe_load(Marshal.dump(value))).to eq(value)
+      end
+    end
+
     context 'with permitted _dump/_load classes' do
       it 'loads a Time instance when Time is permitted' do
         time = Time.new(2025, 6, 15, 12, 30, 0, '+00:00')
@@ -173,12 +192,12 @@ RSpec.describe Msf::DBManager::Import::MarshalValidator do
         end
         data = deceptive_string_class.new(Marshal.dump(Object.new))
 
-        expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal type byte/)
+        expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal object class 'Object'/)
       end
 
       it 'rejects an arbitrary object instance' do
         data = Marshal.dump(Object.new)
-        expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal type byte/)
+        expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal object class 'Object'/)
       end
 
       it 'rejects a Struct instance' do
@@ -189,17 +208,17 @@ RSpec.describe Msf::DBManager::Import::MarshalValidator do
 
       it 'rejects an object nested inside an array' do
         data = Marshal.dump([Object.new])
-        expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal type byte/)
+        expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal object class 'Object'/)
       end
 
       it 'rejects an object nested inside a hash value' do
         data = Marshal.dump({ 'key' => Object.new })
-        expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal type byte/)
+        expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal object class 'Object'/)
       end
 
       it 'rejects an object nested inside a hash key' do
         data = Marshal.dump({ Object.new => 'value' })
-        expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal type byte/)
+        expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal object class 'Object'/)
       end
 
       it 'rejects a class reference' do
@@ -210,6 +229,19 @@ RSpec.describe Msf::DBManager::Import::MarshalValidator do
       it 'rejects a module reference' do
         data = Marshal.dump(Kernel)
         expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal type byte/)
+      end
+
+      it 'rejects an unsafe object nested inside a Range' do
+        stub_const('UnsafeRangeValue', Class.new do
+          include Comparable
+
+          def <=>(_other)
+            0
+          end
+        end)
+
+        data = Marshal.dump(Range.new(UnsafeRangeValue.new, UnsafeRangeValue.new))
+        expect { described_class.safe_load(data) }.to raise_error(validation_error, /Unsafe Marshal object class 'UnsafeRangeValue'/)
       end
     end
 
@@ -249,7 +281,7 @@ RSpec.describe Msf::DBManager::Import::MarshalValidator do
       end
       data = deceptive_string_class.new(Marshal.dump(Object.new))
 
-      expect { described_class.new(data).validate! }.to raise_error(validation_error, /Unsafe Marshal type byte/)
+      expect { described_class.new(data).validate! }.to raise_error(validation_error, /Unsafe Marshal object class 'Object'/)
     end
 
     it 'accepts input at the maximum validation depth' do
