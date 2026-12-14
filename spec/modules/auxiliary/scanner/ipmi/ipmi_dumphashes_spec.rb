@@ -48,5 +48,24 @@ RSpec.describe 'IPMI Dump Hashes Scanner' do
 
       subject.run_host('192.0.2.1')
     end
+
+    it 'binds the UDP socket to 0.0.0.0 for an IPv4 target' do
+      allow(udp_sock).to receive(:sendto)
+      allow(udp_sock).to receive(:timed_recvfrom).and_return(nil)
+
+      expect(Rex::Socket::Udp).to receive(:create).with(hash_including('LocalHost' => '0.0.0.0')).and_return(udp_sock)
+
+      subject.run_host('192.0.2.1')
+    end
+
+    it 'binds the UDP socket to :: for an IPv6 target' do
+      subject.datastore['RHOST'] = '2001:db8::1'
+      allow(udp_sock).to receive(:sendto)
+      allow(udp_sock).to receive(:timed_recvfrom).and_return(nil)
+
+      expect(Rex::Socket::Udp).to receive(:create).with(hash_including('LocalHost' => '::')).and_return(udp_sock)
+
+      subject.run_host('2001:db8::1')
+    end
   end
 end
