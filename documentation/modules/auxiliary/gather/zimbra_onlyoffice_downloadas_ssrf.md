@@ -35,6 +35,9 @@ receipt with the original mailbox UUID, unique filename, and content hash.
 As soon as the item ID is established, it saves a second receipt containing
 that ID before contacting the editor or converter. Keep both receipts; their
 owner UUID, document name, and hash identify the same upload.
+Automatic removal requires document version 1 and an exact native-content
+match. A conditional SOAP delete also rejects any edit made after that check.
+Revised or unverified documents remain pending for manual recovery.
 If cleanup fails or the job is interrupted, settle outstanding requests before retrying.
 Use the receipt and any printed item ID to find the document, including after
 a move or rename. If the upload returned no ID, verify the candidate's native
@@ -107,9 +110,11 @@ as a verified Zimbra SOAP credential in the selected Framework data service.
 If a remote HTTP data service is selected, the password is sent to and retained
 by that service. This also applies during `check`, before vulnerability
 confirmation. A later failure or mailbox logout does not delete the credential.
-Use `db_status` to confirm the destination before running. To avoid database
-persistence, disconnect until `db_status` shows no active connection; disconnecting
-a remote service can first return Framework to its local database.
+`db_status` shows the current destination; it does not pin background jobs to
+that service. Keep the data-service selection unchanged while a job is running.
+To avoid database persistence, disconnect until `db_status` shows no active
+connection; disconnecting a remote service can first return Framework to its
+local database.
 
 ### MODE, USERNAME and PASSWORD
 
