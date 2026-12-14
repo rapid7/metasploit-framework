@@ -32,7 +32,8 @@ module NATPMP::Packet
   # Returns the decoded parts of the response as an array.
   def parse_external_address_response(resp)
     (ver, op, result, epoch, addr) = resp.unpack("CCnNN")
-    [ ver, op, result, epoch, Rex::Socket::addr_itoa(addr) ]
+    # error replies can be only 8 bytes (RFC 6886 3.5), so there may be no address
+    [ ver, op, result, epoch, addr && Rex::Socket::addr_itoa(addr) ]
   end
 
   def map_port(udp_sock, host, port, int_port, ext_port, protocol, lifetime, timeout=1)
