@@ -7,7 +7,8 @@ module Msf::DBManager::Import::MetasploitFramework::Zip
     args = args.clone()
     args.delete(:workspace)
     bl = validate_ips(args[:blacklist]) ? args[:blacklist].split : []
-    basedir = args[:basedir] || args['basedir'] || ::File.join(Msf::Config.data_directory, "msf")
+    # Destination for extracted loot/task/report files
+    basedir = ::File.join(Msf::Config.data_directory, "msf")
 
     allow_yaml = false
     btag = nil
