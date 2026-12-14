@@ -91,7 +91,10 @@ class MetasploitModule < Msf::Auxiliary
     delay_value = datastore['SESSION_RETRY_DELAY'].to_i
     max_session_attempts = datastore['SESSION_MAX_ATTEMPTS'].to_i
 
-    self.udp_sock = Rex::Socket::Udp.create({ 'Context' => { 'Msf' => framework, 'MsfExploit' => self } })
+    self.udp_sock = Rex::Socket::Udp.create({
+      'LocalHost' => Rex::Socket.is_ipv6?(ip) ? '::' : '0.0.0.0',
+      'Context' => { 'Msf' => framework, 'MsfExploit' => self }
+    })
     add_socket(self.udp_sock)
 
     reported_vuln = false
