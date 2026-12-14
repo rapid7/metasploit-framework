@@ -30,9 +30,12 @@ until normal OnlyOffice expiry. The module removes its own temporary Briefcase
 document and closes its own mailbox session; it never modifies an existing
 public document.
 
-Before uploading, authenticated mode saves a private recovery receipt with
-the original mailbox UUID, unique filename, and document hash. If cleanup
-fails or the job is interrupted, settle outstanding requests before retrying.
+Before uploading, authenticated mode saves a private document-recovery
+receipt with the original mailbox UUID, unique filename, and content hash.
+As soon as the item ID is established, it saves a second receipt containing
+that ID before contacting the editor or converter. Keep both receipts; their
+owner UUID, document name, and hash identify the same upload.
+If cleanup fails or the job is interrupted, settle outstanding requests before retrying.
 Use the receipt and any printed item ID to find the document, including after
 a move or rename. If the upload returned no ID, verify the candidate's native
 content hash by that same ID before removing it. A fresh Framework run does
@@ -100,10 +103,13 @@ through an authenticated channel. System trust remains enabled. An explicit
 these requests because it can expose passwords, cookies, and editor tokens.
 
 Successful mailbox authentication records the supplied `USERNAME` and `PASSWORD`
-as a verified Zimbra SOAP credential in the active Framework workspace when a
-database is connected. This also applies during `check` and does not depend on
-the vulnerability being confirmed. Ending the mailbox session does not remove
-that workspace credential.
+as a verified Zimbra SOAP credential in the selected Framework data service.
+If a remote HTTP data service is selected, the password is sent to and retained
+by that service. This also applies during `check`, before vulnerability
+confirmation. A later failure or mailbox logout does not delete the credential.
+Use `db_status` to confirm the destination before running. To avoid database
+persistence, disconnect until `db_status` shows no active connection; disconnecting
+a remote service can first return Framework to its local database.
 
 ### MODE, USERNAME and PASSWORD
 

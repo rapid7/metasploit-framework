@@ -152,6 +152,25 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
     end
   end
 
+  it 'retains the durable item identity when post-upload read-back is interrupted' do
+    allow(mod).to receive(:authenticate).and_return(status: :success, token: 'original-token')
+    allow(mod).to receive(:zimbra_get_info).and_return(status: :success, name: 'owner@example.test', id: '11111111-1111-4111-8111-111111111111')
+    expect(mod).to receive(:zimbra_store_loot).ordered.and_return(path: '/tmp/document-recovery.json', reporting: { status: :unavailable })
+    expect(mod).to receive(:zimbra_store_loot).ordered do |_type, _mime, _host, data, *_rest|
+      expect(JSON.parse(data).dig('document', 'id')).to eq('42')
+      { path: '/tmp/document-identity.json', reporting: { status: :unavailable } }
+    end
+    expect(mod).to receive(:zimbra_onlyoffice_create_document) do |_token, state:, &persist|
+      state.merge!(attempted: true, acknowledged: true, id: '42')
+      persist.call(state)
+      raise Interrupt
+    end
+
+    expect { mod.send(:owned_context) }.to raise_error(Interrupt)
+    expect(mod.instance_variable_get(:@document_receipt)).to eq('/tmp/document-identity.json')
+    expect(mod.instance_variable_get(:@owned_document)).to include(attempted: true, acknowledged: true, id: '42')
+  end
+
   it 'does not upload when the recovery receipt cannot be saved' do
     allow(mod).to receive(:zimbra_authenticate).and_return(status: :success, token: 'mailbox-token')
     allow(mod).to receive(:zimbra_get_info).and_return(status: :success, name: 'owner@example.test', id: '11111111-1111-4111-8111-111111111111')

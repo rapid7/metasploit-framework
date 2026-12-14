@@ -174,19 +174,9 @@ class MetasploitModule < Msf::Auxiliary
 
     report_soap_service(info[:version])
     @owned_document = { name: "#{Rex::Text.rand_text_hex(24).downcase}.docx", data: zimbra_onlyoffice_docx(Rex::Text.rand_text_alphanumeric(32)) }
-    receipt = zimbra_onlyoffice_document_recovery_record(@owned_document, account: info[:name], account_uuid: info[:id])
-    begin
-      saved = zimbra_store_loot('zimbra.onlyoffice.document.recovery', 'application/json', rhost, JSON.pretty_generate(receipt), 'zimbra-onlyoffice-document-recovery.json', 'OnlyOffice temporary-document recovery', @onlyoffice_service)
-      @document_receipt = saved.fetch(:path)
-      zimbra_print_loot_warning(saved)
-    rescue IOError, SystemCallError => e
-      elog('Could not save the OnlyOffice document recovery receipt', error: e)
-      return { status: :bad_config, reason: 'Could not save the document recovery receipt; no upload was attempted' }
-    end
-    return { status: :bad_config, reason: 'The document recovery receipt was not saved; no upload was attempted' } if @document_receipt.blank?
-
-    print_status("Temporary-document recovery receipt saved to #{@document_receipt}")
-    created = zimbra_onlyoffice_create_document(@auth_token, state: @owned_document)
+    created = zimbra_onlyoffice_create_recoverable_document(
+      @auth_token, state: @owned_document, account: info[:name], account_uuid: info[:id], service: @onlyoffice_service
+    )
     return created unless created[:status] == :success
 
     editor = zimbra_onlyoffice_editor_context(created[:id], auth_token: @auth_token)
@@ -195,6 +185,8 @@ class MetasploitModule < Msf::Auxiliary
     return { status: :no_access, reason: 'The editor JWT denies both download and print' } unless download_allowed?(editor)
 
     editor.merge(version: info[:version])
+  ensure
+    @document_receipt = @owned_document&.dig(:receipt_path)
   end
 
   def guest_context
