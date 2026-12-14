@@ -288,6 +288,9 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def write_output_files(rhost, username, sha1_salt, sha1_hash)
+    # hashcat --username and john split on the first ':', so keep it out of IPv6 addresses
+    rhost = rhost.tr(':', '-')
+
     if datastore['OUTPUT_HASHCAT_FILE']
       ::File.open(datastore['OUTPUT_HASHCAT_FILE'], "ab") do |fd|
         fd.write("#{rhost} #{username}:#{sha1_salt}:#{sha1_hash}\n")
