@@ -44,7 +44,8 @@ module NATPMP::Packet
   def map_port(udp_sock, host, port, int_port, ext_port, protocol, lifetime, timeout=1)
     vprint_status("#{host}:#{port} - Sending NAT-PMP mapping request")
     # build the mapping request
-    req = map_port_request(int_port, ext_port, protocol, lifetime)
+    req = map_port_request(int_port, ext_port,
+      Rex::Proto::NATPMP.const_get(datastore['PROTOCOL']), datastore['LIFETIME'])
     # send it
     udp_sock.sendto(req, host, datastore['RPORT'], 0)
     # handle the reply
