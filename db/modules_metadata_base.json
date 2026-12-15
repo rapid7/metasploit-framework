@@ -54961,7 +54961,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-11 14:33:35 +0000",
     "path": "/modules/auxiliary/scanner/pop3/pop3_version.rb",
     "is_install_path": true,
     "ref_name": "scanner/pop3/pop3_version",
