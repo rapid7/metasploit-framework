@@ -28,6 +28,9 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def scanner_process(data, shost, sport)
+    # shorter than any NAT-PMP reply (RFC 6886 3.5), don't report it as a NAT-PMP service
+    return if data.length < 8
+
     (ver, op, result, epoch, external_address) = parse_external_address_response(data)
 
     peer = "#{shost}:#{sport}"
