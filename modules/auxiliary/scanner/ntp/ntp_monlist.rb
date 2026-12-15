@@ -155,9 +155,14 @@ class MetasploitModule < Msf::Auxiliary
       # u_int32 flags;     /* flags about destination */
       # u_short port;      /* port number of last reception */
 
-      _, _, _, _, saddr, daddr, _, dport = data[idx, 30].unpack("NNNNNNNn")
+      _, _, _, _, saddr, daddr, _, dport, _, _, v6_flag = data[idx, 36].unpack("NNNNNNNnCCN")
 
-      peer_tuples << [ Rex::Socket.addr_itoa(saddr), dport, Rex::Socket.addr_itoa(daddr) ]
+      if v6_flag == 0
+        peer_tuples << [ Rex::Socket.addr_itoa(saddr), dport, Rex::Socket.addr_itoa(daddr) ]
+      else
+        # IPv6 entry: addr6 and daddr6 follow v6_flag and 4 bytes of padding
+        peer_tuples << [ Rex::Socket.addr_ntoa(data[idx + 40, 16]), dport, Rex::Socket.addr_ntoa(data[idx + 56, 16]) ]
+      end
       idx += plen
     end
     peer_tuples
