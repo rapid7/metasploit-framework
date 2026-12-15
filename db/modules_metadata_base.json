@@ -32931,7 +32931,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-11-18 15:40:47 +0000",
+    "mod_time": "2026-12-15 13:19:55 +0000",
     "path": "/modules/auxiliary/scanner/garak/garak_langflow.rb",
     "is_install_path": true,
     "ref_name": "scanner/garak/garak_langflow",
@@ -32985,7 +32985,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-10-26 16:27:47 +0000",
+    "mod_time": "2026-12-15 13:19:55 +0000",
     "path": "/modules/auxiliary/scanner/garak/garak_llama.rb",
     "is_install_path": true,
     "ref_name": "scanner/garak/garak_llama",
@@ -33039,7 +33039,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-11-17 09:22:52 +0000",
+    "mod_time": "2026-12-15 13:19:55 +0000",
     "path": "/modules/auxiliary/scanner/garak/garak_ollama.rb",
     "is_install_path": true,
     "ref_name": "scanner/garak/garak_ollama",
