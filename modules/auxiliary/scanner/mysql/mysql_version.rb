@@ -70,7 +70,7 @@ class MetasploitModule < Msf::Auxiliary
 
     # Application-level error condition
     if proto == 255
-      offset += 2
+      offset += 3 # skip the 0xff marker and the 2-byte error code
       err_msg = Rex::Text.to_hex_ascii(data[offset..-1].to_s)
       print_status("#{Rex::Socket.to_authority(rhost, rport)} is running MySQL, but responds with an error: #{err_msg}")
       report_service(
