@@ -358,7 +358,8 @@ next run. The owner permission list matched its starting state afterward.
 
 ### ZCS 10.1.22 Network Edition on Ubuntu 22.04 x64 - fixed and legacy handlers
 
-This December 3 capture uses the final source checkout. The host reports
+This December 3 capture predates recovery receipts and UUID-pinned recovery.
+The host reports
 `10.1.22.GA.4655.UBUNTU22_64 NETWORK`; its SOAP mailbox component reports
 10.1.21 because the 10.1.22 release updates the proxy packages. The selected
 owner/grantee grant was absent initially. `REVOKE_AFTER` was true, and an
