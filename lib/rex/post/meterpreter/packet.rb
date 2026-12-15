@@ -1,6 +1,7 @@
 # -*- coding: binary -*-
 require 'openssl'
 require 'rex/post/meterpreter/command_mapper'
+require 'rex/post/meterpreter/migration'
 
 module Rex
 module Post
@@ -93,8 +94,8 @@ TLV_TYPE_MIGRATE_STUB        = TLV_META_TYPE_RAW    | 411
 TLV_TYPE_LIB_LOADER_NAME     = TLV_META_TYPE_STRING | 412
 TLV_TYPE_LIB_LOADER_ORDINAL  = TLV_META_TYPE_UINT   | 413
 
-# Linux fork migration with the child-readiness/release pipe ABI.
-MIGRATE_TECHNIQUE_LINUX_FORK = 1 # rubocop:disable Layout/IndentationWidth
+# Linux fork migration with a controller stub and readiness/release pipes.
+MIGRATE_TECHNIQUE_LINUX_FORK_STUB = Migration::FORK_STUB # rubocop:disable Layout/IndentationWidth
 
 TLV_TYPE_MACHINE_ID          = TLV_META_TYPE_STRING | 460
 TLV_TYPE_UUID                = TLV_META_TYPE_RAW    | 461

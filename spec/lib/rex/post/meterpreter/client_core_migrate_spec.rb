@@ -6,19 +6,21 @@ RSpec.describe Rex::Post::Meterpreter::ClientCore do
 
   let(:meterpreter) { Rex::Post::Meterpreter }
   let(:platform) { 'linux' }
+  let(:architecture) { ARCH_X64 }
+  let(:target_architecture) { architecture }
   let(:url) { 'http://192.0.2.10:8080/initial/' }
-  let(:technique) { meterpreter::MIGRATE_TECHNIQUE_LINUX_FORK }
-  let(:uuid) { Msf::Payload::UUID.new(arch: ARCH_X64, platform: platform) }
+  let(:technique) { meterpreter::MIGRATE_TECHNIQUE_LINUX_FORK_STUB }
+  let(:uuid) { Msf::Payload::UUID.new(arch: architecture, platform: platform) }
   let(:process_api) do
     double('process API', processes: [
-      { 'pid' => 10, 'arch' => ARCH_X64, 'user' => 'root' },
-      { 'pid' => 20, 'arch' => ARCH_X64, 'user' => 'root' }
+      { 'pid' => 10, 'arch' => architecture, 'user' => 'root' },
+      { 'pid' => 20, 'arch' => target_architecture, 'user' => 'root' }
     ])
   end
   let(:client) do
     double(
       'client',
-      platform: platform, arch: ARCH_X64, send_keepalives: true,
+      platform: platform, arch: architecture, send_keepalives: true,
       ext: double('extensions', aliases: { 'stdapi' => true }),
       sys: double('system', process: process_api), payload_uuid: uuid,
       session_guid: '0123456789abcdef', capabilities: { zlib: false },
@@ -65,12 +67,52 @@ RSpec.describe Rex::Post::Meterpreter::ClientCore do
       expect(core.migrate(20)).to be(true)
     end
 
+    [
+      ['x86', 1], ['x64', 2], ['armle', 3], ['aarch64', 4], ['mipsle', 5],
+      ['mipsbe', 6], ['mips64', 7]
+    ].each do |arch, architecture_id|
+      context "with a #{arch} process injector" do
+        let(:architecture) { arch }
+
+        it 'sends the process image, bootstrap, and architecture ID' do
+          expect(client).to receive(:send_request) do |request, _timeout|
+            expect([
+              request.get_tlv_value(meterpreter::TLV_TYPE_MIGRATE_ARCH),
+              request.get_tlv_value(meterpreter::TLV_TYPE_MIGRATE_TECHNIQUE),
+              request.get_tlv_value(meterpreter::TLV_TYPE_MIGRATE_PAYLOAD),
+              request.get_tlv_value(meterpreter::TLV_TYPE_MIGRATE_STUB)
+            ]).to eq([architecture_id, technique, 'payload', 'stub'])
+          end
+          expect(core.migrate(20)).to be(true)
+        end
+
+        context 'when the source advertises an older development technique' do
+          let(:technique) { 2 }
+
+          it 'rejects the mismatched ABI before generating an image' do
+            expect(core).not_to receive(:generate_migrate_payload)
+            expect { core.migrate(20) }.to raise_error(RuntimeError, /update the payload binary/)
+          end
+        end
+      end
+    end
+
+    context 'with a different target ABI' do
+      let(:architecture) { 'mipsbe' }
+      let(:target_architecture) { 'mips64' }
+
+      it 'rejects migration before contacting the target injector' do
+        expect(core).not_to receive(:transport_list_response)
+        expect { core.migrate(20) }.to raise_error(RuntimeError, /cannot migrate from mipsbe to mips64/)
+      end
+    end
+
     context 'when the payload has the older migration ABI' do
       let(:technique) { nil }
 
       it 'rejects migration before generating or injecting a payload' do
         expect(core).not_to receive(:generate_migrate_payload)
-        expect { core.migrate(20) }.to raise_error(RuntimeError, /does not support synchronized migration/)
+        expect { core.migrate(20) }.to raise_error(RuntimeError, /does not support the shared Linux migration injector/)
       end
 
       it 'restores keepalives after validation fails' do

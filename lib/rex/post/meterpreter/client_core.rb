@@ -12,6 +12,7 @@ require 'rex/socket/x509_certificate'
 
 # parsing of Malleable C2 profiles for transport_add / transport_change
 require 'msf/core/payload/malleable_c2'
+require 'rex/post/meterpreter/migration'
 
 require 'openssl'
 
@@ -649,8 +650,8 @@ class ClientCore < Extension
       end
 
       linux_migration = client.platform == 'linux'
-      if linux_migration && transport[:migrate_technique] != MIGRATE_TECHNIQUE_LINUX_FORK
-        raise RuntimeError, 'Mettle does not support synchronized migration; update the payload binary', caller
+      if linux_migration && transport[:migrate_technique] != MIGRATE_TECHNIQUE_LINUX_FORK_STUB
+        raise RuntimeError, 'Mettle does not support the shared Linux migration injector; update the payload binary', caller
       end
 
       transport_type = migrate_transport(transport[:url]) if linux_migration
@@ -670,15 +671,15 @@ class ClientCore < Extension
         payload_uuid: migration_uuid,
         session_guid: client.session_guid
       )
-      migrate_stub = generate_migrate_stub(target_process, transport: transport, payload: migrate_payload)
+      migrate_stub = generate_migrate_stub(target_process, transport: transport)
 
       # Build the migration request
       request = Packet.create_request(COMMAND_ID_CORE_MIGRATE)
       request.add_tlv(TLV_TYPE_MIGRATE_PID, target_pid)
       request.add_tlv(TLV_TYPE_MIGRATE_PAYLOAD, migrate_payload, false, client.capabilities[:zlib])
       request.add_tlv(TLV_TYPE_MIGRATE_STUB, migrate_stub, false, client.capabilities[:zlib])
-      request.add_tlv(TLV_TYPE_MIGRATE_ARCH, target_arch == ARCH_X64 ? 2 : 1)
-      request.add_tlv(TLV_TYPE_MIGRATE_TECHNIQUE, MIGRATE_TECHNIQUE_LINUX_FORK) if linux_migration
+      request.add_tlv(TLV_TYPE_MIGRATE_ARCH, Migration::ARCHITECTURES.fetch(target_arch).fetch(:id))
+      request.add_tlv(TLV_TYPE_MIGRATE_TECHNIQUE, MIGRATE_TECHNIQUE_LINUX_FORK_STUB) if linux_migration
       request.add_tlv(TLV_TYPE_UUID, migration_uuid.to_raw) if current_arch != target_arch
 
       # Send the migration request. Timeout can be specified by the caller, or set to a min
@@ -869,7 +870,7 @@ private
   # Generate a migrate stub that is specific to the current transport type and the
   # target process.
   #
-  def generate_migrate_stub(target_process, transport:, payload: nil)
+  def generate_migrate_stub(target_process, transport:)
     stub = nil
 
     if client.platform == 'windows' && [ARCH_X86, ARCH_X64].include?(client.arch)
@@ -900,23 +901,10 @@ private
       end
 
       stub = c.new.generate
-    elsif client.platform == 'linux' && [ARCH_X86, ARCH_X64].include?(client.arch)
+    elsif client.platform == 'linux'
       c = Class.new(::Msf::Payload)
-
-      case [normalize_migrate_arch(target_process['arch']), migrate_transport(transport[:url])]
-      when [ARCH_X64, :socket]
-        c.include(::Msf::Payload::Linux::X64::MigrateTcp)
-      when [ARCH_X64, :reconnect]
-        c.include(::Msf::Payload::Linux::X64::MigrateHttp)
-      when [ARCH_X86, :socket]
-        c.include(::Msf::Payload::Linux::X86::MigrateTcp)
-      when [ARCH_X86, :reconnect]
-        c.include(::Msf::Payload::Linux::X86::MigrateHttp)
-      else
-        raise RuntimeError, "Unsupported migration target #{target_process['arch']} using #{transport[:url]}", caller
-      end
-
-      stub = c.new.generate(payload: payload)
+      c.include(::Msf::Payload::Linux::Migrate)
+      stub = c.new('Platform' => 'linux', 'Arch' => normalize_migrate_arch(target_process['arch'])).generate
     else
       raise RuntimeError, "Unsupported session #{client.session_type}"
     end
@@ -943,7 +931,7 @@ private
   end
 
   def validate_migrate_architectures!(current_arch, target_arch)
-    supported_architectures = [ARCH_X86, ARCH_X64]
+    supported_architectures = client.platform == 'linux' ? Migration::ARCHITECTURES.keys : [ARCH_X86, ARCH_X64]
     unless supported_architectures.include?(target_arch)
       raise RuntimeError, "Unsupported target architecture '#{target_arch}'", caller
     end
@@ -1094,13 +1082,12 @@ private
   def generate_migrate_linux_payload(target_process, transport:, payload_uuid:, session_guid:)
     c = Class.new(::Msf::Payload)
     c.include(::Msf::Payload::Stager)
-    if normalize_migrate_arch(target_process['arch']) == ARCH_X86
-      c.include(::Msf::Payload::Linux::X86::MeterpreterLoader)
-    elsif normalize_migrate_arch(target_process['arch']) == ARCH_X64
-      c.include(::Msf::Payload::Linux::X64::MeterpreterLoader)
-    else
+    target_arch = normalize_migrate_arch(target_process['arch'])
+    unless Migration::ARCHITECTURES.key?(target_arch)
       raise RuntimeError, "Unsupported target architecture '#{target_process['arch']}' for process '#{target_process['name']}'.", caller
     end
+
+    c.include(::Msf::Payload::Linux::MeterpreterLoader)
 
     image_options = {
       uuid: payload_uuid,
@@ -1113,7 +1100,7 @@ private
       image_options[:inherited_transport] = true
     end
 
-    c.new.stage_meterpreter(image_options)
+    c.new('Name' => 'Linux Mettle Migration Image', 'Platform' => 'linux', 'Arch' => target_arch).stage_meterpreter(image_options)
   end
 
   def migration_http_transport(transport)
