@@ -16658,7 +16658,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-15 08:43:24 +0000",
+    "mod_time": "2026-12-05 14:48:23 +0000",
     "path": "/modules/auxiliary/dos/misc/ibm_sametime_webplayer_dos.rb",
     "is_install_path": true,
     "ref_name": "dos/misc/ibm_sametime_webplayer_dos",
@@ -78685,7 +78685,7 @@
       "Linux (x64)",
       "Linux (cmd)"
     ],
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-05 14:47:35 +0000",
     "path": "/modules/exploits/linux/http/eyesofnetwork_autodiscovery_rce.rb",
     "is_install_path": true,
     "ref_name": "linux/http/eyesofnetwork_autodiscovery_rce",
