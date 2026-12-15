@@ -12,6 +12,8 @@ module Msf
   class Plugin::MCP < Msf::Plugin
     include Msf::Exploit::Retry
 
+  STARTUP_PROBE_TIMEOUT = 1
+
     #
     # Console command dispatcher for the `mcp` command and its subcommands.
     #
@@ -714,21 +716,25 @@ module Msf
                      else host.to_s
                      end
 
-      context = ::OpenSSL::SSL::SSLContext.new
-      context.verify_mode = ::OpenSSL::SSL::VERIFY_NONE
-
       result = poll_until_truthy(timeout: timeout, interval: 0.25) do
-        tcp = ssl_socket = nil
+        tcp = nil
         begin
-          tcp = ::TCPSocket.new(connect_host, port.to_i)
-          ssl_socket = ::OpenSSL::SSL::SSLSocket.new(tcp, context)
-          ssl_socket.sync_close = true
-          ssl_socket.connect
+          tcp = ::Rex::Socket::Tcp.create(
+            'PeerHost' => connect_host,
+            'PeerPort' => port.to_i,
+            'Timeout' => STARTUP_PROBE_TIMEOUT
+          )
+          tcp.starttls(
+            'PeerHost' => connect_host,
+            'PeerPort' => port.to_i,
+            'Timeout' => STARTUP_PROBE_TIMEOUT,
+            'SSLVerifyMode' => 'NONE'
+          )
           true
-        rescue ::OpenSSL::SSL::SSLError, ::SystemCallError, ::IOError
+        rescue ::Rex::ConnectionError, ::OpenSSL::SSL::SSLError, ::SystemCallError, ::IOError
           nil
         ensure
-          (ssl_socket || tcp)&.close
+          tcp&.close
         end
       end
 

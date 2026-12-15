@@ -412,6 +412,24 @@ RSpec.describe Msf::Plugin::MCP do
         tcp&.close
       end
 
+      it 'does not hang when the port accepts connections but never answers' do
+        tcp = TCPServer.new('127.0.0.1', 0)
+        clients = []
+        acceptor = Thread.new do
+          loop { clients << tcp.accept }
+        rescue StandardError
+          nil
+        end
+        port = tcp.addr[1]
+        expect do
+          Timeout.timeout(15) { plugin.send(:verify_tls_handshake!, '127.0.0.1', port, timeout: 2) }
+        end.to raise_error(Msf::MCP::Error, /TLS handshake failed/)
+      ensure
+        acceptor&.kill
+        clients&.each(&:close)
+        tcp&.close
+      end
+
       it 'raises when the server thread exited during startup' do
         allow_any_instance_of(Msf::Plugin::MCP).to receive(:verify_mcp_server_started!).and_call_original
         allow(plugin).to receive(:wait_for_port!)

@@ -321,7 +321,7 @@ RSpec.describe Msf::MCP::Server do
       end
 
       context 'with TLS' do
-        let(:ssl_context) { double('ssl_context', :cert= => nil, :key= => nil, :verify_mode= => nil) }
+        let(:ssl_context) { double('ssl_context', :cert= => nil, :key= => nil, :verify_mode= => nil, :no_tlsv1_1= => nil) }
         let(:puma_server_instance) { instance_double(puma_server_class, add_ssl_listener: nil, add_tcp_listener: nil, run: double(join: nil), stop: nil) }
 
         before do
@@ -335,6 +335,7 @@ RSpec.describe Msf::MCP::Server do
           expect(puma_server_instance).not_to receive(:add_tcp_listener)
           expect(ssl_context).to receive(:cert=).with(File.expand_path('/tmp/server.crt'))
           expect(ssl_context).to receive(:key=).with(File.expand_path('/tmp/server.key'))
+          expect(ssl_context).to receive(:no_tlsv1_1=).with(true)
 
           server.start(transport: :http, port: 3000, ssl_cert: '/tmp/server.crt', ssl_key: '/tmp/server.key')
         end

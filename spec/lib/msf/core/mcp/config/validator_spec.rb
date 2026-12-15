@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 
+require 'open3'
+require 'tmpdir'
+require 'fileutils'
+
 require 'msf/core/mcp'
 
 RSpec.describe Msf::MCP::Config::Validator do
@@ -278,7 +282,59 @@ RSpec.describe Msf::MCP::Config::Validator do
       it 'rejects a key file that is not valid PEM' do
         File.write(key_file.path, 'not a key')
         expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError) do |error|
-          expect(error.errors[:'mcp.ssl_key']).to match(/must be a valid PEM private key/)
+          expect(error.errors[:'mcp.ssl_key']).to match(/unencrypted PEM private key/)
+        end
+      end
+
+      it 'rejects a DER encoded certificate' do
+        File.binwrite(cert_file.path, certificate.to_der)
+        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError) do |error|
+          expect(error.errors[:'mcp.ssl_cert']).to match(/must be a valid PEM certificate/)
+        end
+      end
+
+      it 'rejects a certificate chain with a malformed intermediate' do
+        bad = "-----BEGIN CERTIFICATE-----\nbm90IGEgY2VydA==\n-----END CERTIFICATE-----\n"
+        File.write(cert_file.path, certificate.to_pem + bad)
+        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError) do |error|
+          expect(error.errors[:'mcp.ssl_cert']).to match(/must be a valid PEM certificate/)
+        end
+      end
+
+      it 'rejects an encrypted private key' do
+        File.write(key_file.path, rsa_key.private_to_pem(OpenSSL::Cipher.new('aes-256-cbc'), 'secret'))
+        expect { described_class.validate!(config) }.to raise_error(Msf::MCP::Config::ValidationError) do |error|
+          expect(error.errors[:'mcp.ssl_key']).to match(/unencrypted PEM private key/)
+        end
+      end
+
+      it 'accepts an Ed25519 certificate and key pair' do
+        ed_key = OpenSSL::PKey.generate_key('ED25519')
+        ed_cert = OpenSSL::X509::Certificate.new
+        ed_cert.version = 2
+        ed_cert.serial = 1
+        ed_cert.subject = ed_cert.issuer = OpenSSL::X509::Name.parse('/CN=localhost')
+        ed_cert.public_key = ed_key
+        ed_cert.not_before = Time.now - 60
+        ed_cert.not_after = Time.now + 3600
+        ed_cert.sign(ed_key, nil)
+        File.write(cert_file.path, ed_cert.to_pem)
+        File.write(key_file.path, ed_key.private_to_pem)
+        expect(described_class.validate!(config)).to be true
+      end
+
+      it 'accepts an RSA-PSS certificate and key pair' do
+        Dir.mktmpdir('mcp_pss') do |dir|
+          out, status = Open3.capture2e(
+            'openssl', 'req', '-x509', '-newkey', 'rsa-pss', '-pkeyopt', 'rsa_keygen_bits:2048',
+            '-sigopt', 'rsa_padding_mode:pss', '-nodes', '-days', '1', '-subj', '/CN=localhost',
+            '-keyout', File.join(dir, 'k.pem'), '-out', File.join(dir, 'c.pem')
+          )
+          skip "openssl CLI cannot create an RSA-PSS pair: #{out}" unless status.success?
+
+          FileUtils.cp(File.join(dir, 'c.pem'), cert_file.path)
+          FileUtils.cp(File.join(dir, 'k.pem'), key_file.path)
+          expect(described_class.validate!(config)).to be true
         end
       end
 

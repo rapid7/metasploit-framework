@@ -192,7 +192,7 @@ module Msf::MCP
 
           puma_config = Puma::Configuration.new do |config|
             if use_ssl
-              config.ssl_bind bind_host, port, { cert: ssl_cert, key: ssl_key }
+              config.ssl_bind bind_host, port, { cert: ssl_cert, key: ssl_key, no_tlsv1_1: true }
             else
               config.bind "tcp://#{bind_host}:#{port}"
             end
@@ -215,6 +215,8 @@ module Msf::MCP
             ssl_context = Puma::MiniSSL::Context.new
             ssl_context.cert = ssl_cert
             ssl_context.key = ssl_key
+            # msfconsole loads a process-wide OpenSSL compatibility config that can allow TLS 1.0/1.1
+            ssl_context.no_tlsv1_1 = true
             ssl_context.verify_mode = Puma::MiniSSL::VERIFY_NONE
             @puma_server.add_ssl_listener(bind_host, port, ssl_context)
           else

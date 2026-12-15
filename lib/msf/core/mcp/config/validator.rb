@@ -169,20 +169,36 @@ module Msf::MCP
       # @param key_path [String] Expanded path to a PEM private key
       # @return [Array(Symbol, String), nil] [error_field, message] or nil when valid
       def self.ssl_key_pair_error(cert_path, key_path)
+        # Puma only loads unencrypted PEM files, so reject anything else here
+        # (DER, encrypted keys) instead of letting the server fail later.
         begin
-          certificate = OpenSSL::X509::Certificate.new(File.read(cert_path))
+          raise OpenSSL::X509::CertificateError unless File.binread(cert_path).include?('-----BEGIN CERTIFICATE-----')
+
+          # load_file parses every certificate in the file, so a malformed
+          # intermediate is caught too. The first one is the server certificate.
+          certificate = OpenSSL::X509::Certificate.load_file(cert_path).first
+          raise OpenSSL::X509::CertificateError if certificate.nil?
         rescue OpenSSL::X509::CertificateError, SystemCallError
           return [:'mcp.ssl_cert', "must be a valid PEM certificate (#{cert_path})"]
         end
 
         begin
-          # The empty passphrase stops OpenSSL from prompting on the terminal for encrypted keys
-          private_key = OpenSSL::PKey.read(File.read(key_path), '')
+          private_key_data = File.binread(key_path)
+          if private_key_data.include?('-----BEGIN ENCRYPTED PRIVATE KEY-----') ||
+             private_key_data.match?(/Proc-Type:\s*4,ENCRYPTED/) ||
+             !private_key_data.match?(/-----BEGIN (?:RSA |EC |DSA )?PRIVATE KEY-----/)
+            raise OpenSSL::PKey::PKeyError
+          end
+
+          private_key = OpenSSL::PKey.read(private_key_data, '')
         rescue OpenSSL::PKey::PKeyError, ArgumentError, SystemCallError
-          return [:'mcp.ssl_key', "must be a valid PEM private key without a passphrase (#{key_path})"]
+          return [:'mcp.ssl_key', "must be a valid unencrypted PEM private key (#{key_path})"]
         end
 
-        unless private_key.private?
+        # Not private? : generic PKey objects (Ed25519, RSA-PSS) do not provide it
+        begin
+          private_key.private_to_der
+        rescue OpenSSL::PKey::PKeyError
           return [:'mcp.ssl_key', "must contain a private key, not a public key (#{key_path})"]
         end
 
