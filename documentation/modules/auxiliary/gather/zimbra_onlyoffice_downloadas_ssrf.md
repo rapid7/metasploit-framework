@@ -137,7 +137,8 @@ service and workspace named in the warning before retrying.
 Use `db_status` to inspect the destination. Remote credential storage requires
 a Framework HTTPS data service with certificate verification enabled and an
 explicit `set WORKSPACE <name>`. The remote service's certificate pin, when
-configured, is honored. The module resolves that workspace on the selected
+configured, is honored as loaded when Framework connected. Reconnect the data
+service to adopt a replaced pin file. The module resolves that workspace on the selected
 service before authenticating. An insecure or unresolved destination, or a
 service switch before reporting, skips credential storage with a warning;
 the mailbox operation continues. A switch during reporting cannot redirect
