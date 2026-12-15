@@ -62,7 +62,9 @@ probes or generators are instantiated by the metadata query.
    configuration, run it while this module is active to inherit `RHOSTS`, `RPORT`,
    `SSL`, and `TARGETURI`. With a generated `CONFIG_FILE`, the configured host
    and path control the connection; inherited `RHOSTS`, `RPORT`, and `SSL` are
-   used for database attribution. Select `PROBES` separately.
+   used for database attribution. After multi-host discovery, override `RHOSTS`
+   with the host associated with that configuration, or clear `RHOSTS` and set
+   `DB_HOST` for attribution. Select `PROBES` separately.
 
 The default port is `11434`. For a reverse proxy mounted at `/ollama/`, set
 `TARGETURI` to `/ollama/`; the model query uses `/ollama/api/tags`.

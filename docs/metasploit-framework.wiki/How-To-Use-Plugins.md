@@ -187,7 +187,12 @@ for one command. `garak_scan API_KEY` cannot be saved with `garak_set`, is
 rejected by import and listing commands, and remains visible in console history.
 The value of `API_KEY_ENV` is the variable name, not the key. Module `API_KEY`
 authenticates that module's discovery requests only; it is not reused as
-`garak_scan API_KEY`.
+`garak_scan API_KEY`. Credential options require a full `module.Class`
+`TARGET_TYPE`; the plugin's explicitly mapped `ollama` and `rest` aliases are
+exceptions. Bare names such as `openai` must be replaced with a class such as
+`openai.OpenAIGenerator` or `openai.OpenAICompatible`. Without `CONFIG_FILE`,
+an `RHOSTS` range starts one Garak process per target, and each process receives
+the same applicable scan credential.
 
 Garak connects to model APIs directly from the Metasploit host, so Metasploit routes and proxies do not apply. Discovery modules under `auxiliary/scanner/garak/` can enumerate Ollama, llama.cpp, and Langflow targets and generate credential-free Garak configurations. See the [full Garak integration guide](https://github.com/rapid7/metasploit-framework/blob/master/plugins/garak/README.md) for provider credentials, report imports, and scan configuration.
 

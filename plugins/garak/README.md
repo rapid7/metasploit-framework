@@ -46,7 +46,8 @@ arguments take final precedence. Provider-specific values such as `REST_TIMEOUT`
 remain explicit. The active module's datastore is not modified.
 `unload garak` removes commands and defaults. Scans run in the foreground;
 Ctrl-C stops the local Garak process group. Garak's internal attempt/request
-parallelism still applies; each command starts one Garak process.
+parallelism still applies. Without `CONFIG_FILE`, a mapped `RHOSTS` scan starts
+one Garak process per resolved host; other scans start one process.
 
 `API_KEY` on `garak_scan` and `API_KEY_ENV` are Garak scan options. They are
 distinct from module `API_KEY`. `garak_scan API_KEY=<value>` passes the
@@ -59,7 +60,15 @@ can be saved with `garak_set`. If both options are supplied, the plugin exposes
 the `garak_scan API_KEY` value to the child under the name selected by
 `API_KEY_ENV`. `API_KEY_ENV`
 contains a variable name, not a credential; generators or `CONFIG_FILE` may
-already select their normal provider variable without this override.
+already select their normal provider variable without this override. Every
+Garak process started by one command receives the same applicable scan
+credential, including every target in a no-configuration `RHOSTS` range.
+
+Credential options require a fully qualified `module.Class` `TARGET_TYPE` so
+the plugin can select that generator's `key_env_var`. Explicitly mapped `ollama`
+and `rest` aliases are exceptions. Other bare names returned by
+`garak_list_generators`, such as `openai`, must be replaced with a class such as
+`openai.OpenAIGenerator` or `openai.OpenAICompatible`.
 
 | Command | Purpose |
 | --- | --- |

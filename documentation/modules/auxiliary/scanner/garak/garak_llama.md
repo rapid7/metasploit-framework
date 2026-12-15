@@ -41,6 +41,8 @@ vulnerability records are created.
 7. Use the discovered values in the `garak_scan` command after `load garak`. Run
    it while this module is active to inherit host, port, and SSL settings. When
    using a generated `CONFIG_FILE`, its `/v1/` endpoint remains authoritative.
+   After multi-host discovery, override `RHOSTS` with the host associated with
+   that configuration, or clear `RHOSTS` and set `DB_HOST` for attribution.
 
 Set `TARGETURI` to the service base path, normally `/`. Do not include `/v1/`;
 the scanner constructs both `/v1/models` and `/props` below this path.

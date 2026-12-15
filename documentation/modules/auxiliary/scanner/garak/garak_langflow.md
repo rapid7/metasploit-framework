@@ -67,7 +67,9 @@ Use the exact discovered values, including the base path. The REST generator use
 the URL as its target name. When `CONFIG_FILE` is omitted, the plugin maps `RHOSTS`,
 `RPORT`, `SSL`, and `TARGETURI` to its `uri`. In a generated configuration its
 `uri` remains authoritative, while the active module's connection settings are
-used to associate imported database results. Garak makes its own connections;
+used to associate imported database results. After multi-host discovery,
+override `RHOSTS` with the host associated with that configuration, or clear
+`RHOSTS` and set `DB_HOST` for attribution. Garak makes its own connections;
 Metasploit routes and HTTP client settings do not automatically apply. Garak
 executes the selected flow, which can call external providers and tools. The
 template omits `session_id` so Langflow can assign a fresh session for each request.
