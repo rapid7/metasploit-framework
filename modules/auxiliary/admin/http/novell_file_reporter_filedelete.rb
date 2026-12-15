@@ -27,6 +27,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'OSVDB', '73729' ],
           [ 'URL', 'http://aluigi.org/adv/nfr_2-adv.txt'],
         ],
+        'DisclosureDate' => '2011-06-27',
         'Notes' => {
           'Stability' => [OS_RESOURCE_LOSS],
           'SideEffects' => [IOC_IN_LOGS],

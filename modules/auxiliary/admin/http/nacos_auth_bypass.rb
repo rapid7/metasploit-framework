@@ -26,6 +26,7 @@ class MetasploitModule < Msf::Auxiliary
           ['URL', 'https://github.com/K3ysTr0K3R/CVE-2021-29441'],
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2021-04-27',
         'Actions' => [
           ['LIST_USERS', { 'Description' => 'List existing users' }],
           ['CREATE_USER', { 'Description' => 'Create a new user' }],
@@ -33,6 +34,9 @@ class MetasploitModule < Msf::Auxiliary
           ['UPDATE_PASSWORD', { 'Description' => 'Update a user\'s password' }]
         ],
         'DefaultAction' => 'LIST_USERS',
+        'DefaultOptions' => {
+          'RPORT' => 8848
+        },
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'Reliability' => [],
@@ -43,7 +47,6 @@ class MetasploitModule < Msf::Auxiliary
 
     register_options(
       [
-        Opt::RPORT(8848),
         OptString.new('TARGETURI', [true, 'Base path to Nacos', '/']),
         OptString.new('NEW_USERNAME', [false, 'User to create', Faker::Internet.username], conditions: %w[ACTION == CREATE_USER]),
         OptString.new('PASSWORD', [false, 'Password for user creation'], conditions: %w[ACTION == CREATE_USER]),
