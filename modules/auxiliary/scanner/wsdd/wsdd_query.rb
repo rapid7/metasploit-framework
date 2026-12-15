@@ -54,7 +54,7 @@ class MetasploitModule < Msf::Auxiliary
     probe << '<soap:Body>'
     probe << '<wsd:Probe/>' # WS-Discovery type (blank)
     probe << '</soap:Body>'
-    probe << '</env:Envelope>'
+    probe << '</soap:Envelope>'
 
     probe
   end
