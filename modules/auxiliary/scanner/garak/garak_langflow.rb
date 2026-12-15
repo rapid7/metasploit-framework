@@ -51,7 +51,7 @@ class MetasploitModule < Msf::Auxiliary
     )
     register_options([
       OptString.new('TARGETURI', [true, 'Base path to Langflow', '/']),
-      OptString.new('API_KEY', [false, 'Existing Langflow API key for discovery; not saved in loot']),
+      OptString.new('API_KEY', [false, "API key for this module's Langflow discovery requests only; not inherited by garak_scan or saved in loot"]),
       OptString.new('FLOW_ID', [false, 'Read a single saved flow UUID instead of listing flows'], regex: FLOW_ID_PATTERN),
       OptBool.new('SUGGEST_PROBES', [true, 'List available probes from the local garak installation after flow discovery', true]),
       OptString.new('PROBE_FILTER', [false, 'Optional case-insensitive substring to narrow the probe list'])
@@ -131,7 +131,7 @@ class MetasploitModule < Msf::Auxiliary
     print_warning('No saved flows were returned; specify FLOW_ID or enable INCLUDE_EXAMPLES if appropriate') if targets.empty?
     report_note(host: ip, port: rport, proto: 'tcp', type: 'langflow.garak.targets', update: :unique_data, data: { version: release.to_s, targets: targets })
     unless targets.empty?
-      print_status('API_KEY is used only for discovery; set LANGFLOW_API_KEY before starting msfconsole, or pass API_KEY explicitly to garak_scan, if flow execution requires authentication')
+      print_status('The module API_KEY authenticates discovery only; export LANGFLOW_API_KEY before starting msfconsole, or include API_KEY on one garak_scan command, if flow execution requires authentication')
       print_status('Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL; flow execution and response extraction remain unverified')
       if datastore['SUGGEST_PROBES'] && targets.any? { |target| target[:config_file] }
         list_garak_probes(names: probe_names)

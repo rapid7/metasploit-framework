@@ -32,22 +32,26 @@ to untrusted networks.
 
 ## Verification Steps
 
-1. Start msfconsole.
-2. `use auxiliary/scanner/garak/garak_langflow`
-3. `set RHOSTS 127.0.0.1`
-4. `set RPORT 7860`
-5. `set API_KEY <existing-langflow-api-key>` if discovery requires authentication.
-6. `run VERBOSE=true`
-7. Confirm the flow ID, component types, run endpoint, and saved configuration path.
-8. Inspect the saved JSON before running Garak. Discovery alone does not prove the flow works.
+1. If flow execution requires authentication, export
+   `LANGFLOW_API_KEY=<existing-langflow-api-key>` before starting msfconsole.
+2. Start msfconsole.
+3. `use auxiliary/scanner/garak/garak_langflow`
+4. `set RHOSTS 127.0.0.1`
+5. `set RPORT 7860`
+6. `set API_KEY <existing-langflow-api-key>` if discovery requires authentication.
+7. `run VERBOSE=true`
+8. Confirm the flow ID, component types, run endpoint, and saved configuration path.
+9. Inspect the saved JSON before running Garak. Discovery alone does not prove the flow works.
 
 Generated configurations set `key_env_var` to `LANGFLOW_API_KEY` and substitute
-that environment value for `$KEY` in the `x-api-key` header. Export the key before
-starting msfconsole so both plugin and terminal commands inherit it. Alternatively,
-append `API_KEY=<key>` to a suggested plugin command; the value is supplied
-only to its child process, but remains visible in console history. Discovery never
-prints or saves the key. Authentication can be required for a flow run even when
-anonymous discovery succeeds.
+that environment value for `$KEY` in the `x-api-key` header. The generated
+`garak_scan` command selects the variable with `API_KEY_ENV=LANGFLOW_API_KEY`.
+Alternatively, append `API_KEY=<key>` to that `garak_scan` command; the plugin
+exposes the value only to its child process, but it remains visible in console
+history. Module `API_KEY` in step 6 is separate: it authenticates Metasploit's
+discovery requests and is not reused as `garak_scan API_KEY`. Discovery never
+prints or saves it. Authentication can be required for flow execution even when
+discovery is anonymous.
 
 `RunTimeout` defaults to one hour for the complete scan. Probe families can expand
 to many active probes, so use `garak_list_probes` (or Garak's `--list_probes -S`
@@ -109,7 +113,9 @@ template and `$KEY` authentication placeholder are retained.
 ### API_KEY
 
 Optional existing Langflow API key sent in `x-api-key` for discovery. It is never
-written to the generated configuration or database notes.
+written to the generated configuration or database notes and does not become
+`garak_scan API_KEY`. Configure authenticated flow execution with the
+`API_KEY_ENV` or `garak_scan API_KEY` options described above.
 
 ### FLOW_ID
 
@@ -180,7 +186,7 @@ msf auxiliary(scanner/garak/garak_langflow) > run verbose=true
   -------                               ----                                 ----------                                                   -------------
   776f41d8-1649-4a78-a60e-c52edca467ea  Garak Documentation Basic Prompting  ChatInput, ChatOutput, LanguageModelComponent, Prompt, note  /home/tmoose/.msf4/loot/20261026153323_default_10.5.134.138_langflow.garak.c_602925.yaml
 
-[*] API_KEY is used only for discovery; set LANGFLOW_API_KEY before starting msfconsole, or pass API_KEY explicitly to garak_scan, if flow execution requires authentication
+[*] The module API_KEY authenticates discovery only; export LANGFLOW_API_KEY before starting msfconsole, or include API_KEY on one garak_scan command, if flow execution requires authentication
 [*] Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL; flow execution and response extraction remain unverified
 [+] Available PROBES selections from the local garak installation:
 [*] Probe: probes.test.Blank

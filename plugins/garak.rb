@@ -40,10 +40,10 @@ module Msf
         print_line('Use garak_options [scan] to inspect available options.')
         print_line('Set defaults with garak_set OPTION VALUE; override them per command with OPTION=VALUE.')
         print_line('Example: garak_scan RHOSTS= TARGET_TYPE=test.Blank TARGET_NAME=blank PROBES=probes.test.Blank VERBOSE=true')
-        print_line('Discover models with auxiliary/scanner/garak/garak_ollama or garak_llama.')
+        print_line('Discover targets with auxiliary/scanner/garak/garak_ollama, garak_llama, or garak_langflow.')
         print_line('Example: garak_import REPORT_FILE=/path/to/report.jsonl DB_HOST=192.0.2.1')
         print_line('Garak runs locally and connects directly to models; Metasploit routing does not apply.')
-        print_line('Provider credentials are inherited from the msfconsole environment.')
+        print_line('Select an inherited provider credential with API_KEY_ENV, or pass API_KEY to one garak_scan command.')
       end
 
       def cmd_garak_options(*args)
@@ -66,7 +66,7 @@ module Msf
         raise ArgumentError, 'Usage: garak_set OPTION VALUE' unless args.length == 2
 
         key = option_name(args.first)
-        raise ArgumentError, 'API_KEY is only accepted per command; set API_KEY_ENV for inherited credentials' if key == 'API_KEY'
+        raise ArgumentError, 'API_KEY is only accepted on garak_scan; set API_KEY_ENV for inherited credentials' if key == 'API_KEY'
 
         settings[key] = args.last
         print_status("Garak option #{key} set")
@@ -146,6 +146,7 @@ module Msf
 
           key = option_name(key)
           raise ArgumentError, "Option #{key} is unavailable for #{mode}; use garak_options #{mode}" unless runner.options.key?(key)
+          raise ArgumentError, 'API_KEY is only accepted on garak_scan' if key == 'API_KEY' && action != 'SCAN'
 
           [key, value]
         end

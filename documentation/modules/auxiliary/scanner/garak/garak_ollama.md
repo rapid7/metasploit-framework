@@ -58,14 +58,17 @@ probes or generators are instantiated by the metadata query.
 1. Do: `run verbose=true`.
 1. Confirm that `TARGET_TYPE` candidates, installed `TARGET_NAME` values and
    capability-based probe suggestions appear.
-1. Use these values with the `garak_scan` command after `load garak`. Run it while
-   this module is active to inherit `RHOSTS`, `RPORT`, `SSL`, and `TARGETURI`.
-   Select `PROBES` separately.
+1. Use these values with the `garak_scan` command after `load garak`. Without a
+   configuration, run it while this module is active to inherit `RHOSTS`, `RPORT`,
+   `SSL`, and `TARGETURI`. With a generated `CONFIG_FILE`, the configured host
+   and path control the connection; inherited `RHOSTS`, `RPORT`, and `SSL` are
+   used for database attribution. Select `PROBES` separately.
 
 The default port is `11434`. For a reverse proxy mounted at `/ollama/`, set
 `TARGETURI` to `/ollama/`; the model query uses `/ollama/api/tags`.
 Use the HTTP client's SSL, authentication, proxy and timeout options as needed.
-Authentication for garak itself must be configured separately.
+Authentication for generation requests made by `garak_scan` must be configured
+separately.
 
 ## Options
 
@@ -79,7 +82,8 @@ Defaults to `false`. No local Garak installation is needed to write YAML; disabl
 `SUGGEST_PROBES` in Ollama and llama.cpp scanners to discover without local Garak.
 
 The configuration selects `ollama.OllamaGeneratorChat`. For authenticated services,
-export `OLLAMA_API_KEY` before launching Garak.
+export `OLLAMA_API_KEY` before starting msfconsole so the Garak child process
+inherits it, or add `API_KEY=<value>` to one `garak_scan` command.
 
 ### SUGGEST_PROBES
 
@@ -173,11 +177,9 @@ msf auxiliary(scanner/garak/garak_ollama) > run
 [*] Use garak_scan TARGET_TYPE=ollama.OllamaGeneratorChat TARGET_NAME=smollm2:135m CONFIG_FILE=/home/tmoose/.msf4/loot/20261026154636_default_10.5.134.138_ollama.garak.con_775283.yaml PYTHON=/tmp/msf-garak-live-venv/bin/python PROBES=probes.test.Blank VERBOSE=true
 [*] Or run in a terminal: /tmp/msf-garak-live-venv/bin/python -m garak --config /home/tmoose/.msf4/loot/20261026154636_default_10.5.134.138_ollama.garak.con_775283.yaml --spec probes.test.Blank
 [*] This example tests connectivity only; use garak_list_probes to select security probes
-[*] Run garak_scan while this module is active to inherit RHOSTS, RPORT, SSL and TARGETURI
+[*] Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL for attribution; the generated CONFIG_FILE controls the target host and path
 [*] Scanned 1 of 1 hosts (100% complete)
 [*] Auxiliary module execution completed
 
 ```
-
-
 

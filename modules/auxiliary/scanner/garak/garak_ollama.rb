@@ -111,7 +111,11 @@ class MetasploitModule < Msf::Auxiliary
         store_garak_yaml(ip: ip, namespace: 'ollama', config: config, target_type: adapter, target_name: name)
       end
     end
-    print_status('Run garak_scan while this module is active to inherit RHOSTS, RPORT, SSL and TARGETURI')
+    if datastore['OUTPUT_YAML']
+      print_status('Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL for attribution; the generated CONFIG_FILE controls the target host and path')
+    else
+      print_status('Run garak_scan while this module is active to inherit RHOSTS, RPORT, SSL and TARGETURI')
+    end
   rescue Rex::ConnectionError, Rex::TimeoutError => e
     elog('Ollama discovery request failed', error: e)
     vprint_error("Ollama discovery request failed: #{e.message}")
