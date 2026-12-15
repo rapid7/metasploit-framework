@@ -86,6 +86,9 @@ class MetasploitModule < Msf::Auxiliary
   # legacy (Windows 9x/ME) servers, which do not support NT LM 0.12 SMBs.
   FIND_INFO_STANDARD = RubySMB::SMB1::Packet::Trans2::FindInformationLevel::FindInfoStandard
   FILE_ATTRIBUTE_DIRECTORY = 0x10
+  # SMB_INFO_STANDARD names are sent in the server's OEM code page. IBM437 maps every byte, so the
+  # original bytes are kept for protocol paths while still converting to UTF-8 for display.
+  LEGACY_CODEPAGE = Encoding::IBM437
 
   def rport
     @rport || datastore['RPORT']
@@ -138,13 +141,21 @@ class MetasploitModule < Msf::Auxiliary
     nil
   end
 
+  # Converts a share path, which may hold legacy OEM code page bytes, to UTF-8 for display.
+  def display_path(path)
+    path.encode('UTF-8')
+  end
+
   # Normalizes a directory listing entry into a common hash, whatever the
-  # information level it was retrieved with.
+  # information level it was retrieved with. `file_name` is for display and
+  # `path_name` keeps the bytes the server expects in later requests.
   def normalize_file_entry(file)
     if file.is_a?(FIND_INFO_STANDARD)
       directory = (file.file_attributes & FILE_ATTRIBUTE_DIRECTORY) != 0
+      path_name = file.file_name.to_s.sub(/\0+\z/, '').force_encoding(LEGACY_CODEPAGE)
       return {
-        file_name: file.file_name.to_s.sub(/\0+\z/, '').b.encode('UTF-8', invalid: :replace, undef: :replace),
+        file_name: path_name.encode('UTF-8'),
+        path_name: path_name,
         created: smb_date_time(file.creation_date, file.creation_time),
         accessed: smb_date_time(file.last_access_date, file.last_access_time),
         written: smb_date_time(file.last_write_date, file.last_write_time),
@@ -155,8 +166,10 @@ class MetasploitModule < Msf::Auxiliary
     end
 
     directory = (file[:file_attributes]&.directory == 1) || (file[:ext_file_attributes]&.directory == 1)
+    file_name = file.file_name.encode('UTF-8')
     {
-      file_name: file.file_name.encode('UTF-8'),
+      file_name: file_name,
+      path_name: file_name,
       created: file.create_time.to_datetime,
       accessed: file.last_access.to_datetime,
       written: file.last_write.to_datetime,
@@ -239,7 +252,7 @@ class MetasploitModule < Msf::Auxiliary
     return dirs if files.nil? || !read
 
     files.each do |f|
-      dirs.push("\\#{base}\\#{f[:file_name]}")
+      dirs.push("\\#{base}\\#{f[:path_name]}")
     end
 
     dirs
@@ -321,7 +334,7 @@ class MetasploitModule < Msf::Auxiliary
           header << " \\\\#{simple.client.default_domain}"
         end
         header << "\\#{share_name}" if simple.client.default_name
-        header << subdirs.first
+        header << display_path(subdirs.first)
         pretty_tbl = Rex::Text::Table.new(
           'Header' => header,
           'Indent' => 1,
@@ -344,14 +357,14 @@ class MetasploitModule < Msf::Auxiliary
           # Add subdirectories to list to use if SpiderShare is enabled.
           if file[:directory]
             fa = 'DIR'
-            subdirs.push(subdirs.first + '\\' + fname)
+            subdirs.push(subdirs.first + '\\' + file[:path_name])
           else
             fa = 'FILE'
           end
 
           # Logging of the obtained data.
-          logdata << "#{ip}\\#{share_name}#{subdirs.first}\\#{fname.encode}\n"
-          detailed_tbl << [ip.to_s, fa || 'Unknown', share_name, subdirs.first + '\\', fname, tcr, tac, twr, tch, sz]
+          logdata << "#{ip}\\#{share_name}#{display_path(subdirs.first)}\\#{fname}\n"
+          detailed_tbl << [ip.to_s, fa || 'Unknown', share_name, display_path(subdirs.first) + '\\', fname, tcr, tac, twr, tch, sz]
 
           # Filename is too long for the UI table, cut it.
           fname = "#{fname[0, 35]}..." if fname.length > 35
