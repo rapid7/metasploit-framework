@@ -16,13 +16,14 @@ class MetasploitModule < Msf::Auxiliary
         ['CVE', '2019-19833'],
         ['EDB', '47785']
       ],
+      'DisclosureDate' => '2019-12-18',
       'Notes' => {
         'Stability' => [CRASH_SERVICE_DOWN],
         'SideEffects' => [],
         'Reliability' => []
       }
     )
-    register_options([ Opt::RPORT(8181) ])
+    register_options([ Opt::RPORT(8181, true, 'The Tautulli web interface port') ])
   end
 
   def run

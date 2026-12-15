@@ -36,6 +36,7 @@ class MetasploitModule < Msf::Auxiliary
           ['URL', 'http://www.securitysift.com/an-analysis-of-ms15-034/']
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2015-04-14',
         'Notes' => {
           'Stability' => [CRASH_SERVICE_DOWN],
           'SideEffects' => [],
