@@ -196,6 +196,10 @@ class Client
       res = res ? [res[0], res[1][3], res[1][1]] : ['', nil, nil]
       if res and res[0]
         code, block_num, current_block = parse_tftp_response(res[0])
+        if code == 3 && block_num == recvd_blocks # retransmission of a block we already wrote, just re-ACK it
+          server_sock.send(ack_packet(block_num), 0, host, port)
+          next
+        end
         if code == 3
           if block_given?
             write_and_ack_data(current_block,block_num,host,port) {|msg| yield msg}

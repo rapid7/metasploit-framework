@@ -2,6 +2,7 @@
 
 require 'spec_helper'
 require 'tempfile'
+require 'rex/file'
 
 RSpec.describe Rex::Proto::TFTP::Client do
   subject(:client) { described_class.allocate }
@@ -100,6 +101,29 @@ RSpec.describe Rex::Proto::TFTP::Client do
       allow(sock).to receive(:send).and_return(data_packet.length)
       expect(sock).not_to receive(:sendto)
       client.send_data(host, 4444)
+    end
+  end
+
+  describe '#recv_data' do
+    let(:sock) { double('server sock', send: 4, close: nil) }
+    let(:block1) { 'A' * 512 }
+    let(:block2) { 'B' * 10 }
+    let(:peer) { ['AF_INET', 4444, host, host] }
+
+    before do
+      client.threads = []
+      client.server_sock = sock
+      # block 1 is retransmitted by the server before block 2 arrives
+      allow(sock).to receive(:timed_recvfrom).and_return(
+        [[constants::OpData, 1, block1].pack('nna*'), peer],
+        [[constants::OpData, 2, block2].pack('nna*'), peer]
+      )
+    end
+
+    it 'does not write a retransmitted block twice' do
+      client.__send__(:recv_data, host, 4444, block1)
+      expect(client.status[:success][2]).to eq(block1.size + block2.size)
+      expect(File.binread(client.recv_tempfile.path)).to eq((block1 + block2).b)
     end
   end
 end
