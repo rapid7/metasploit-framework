@@ -32896,6 +32896,169 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_scanner/garak/garak_langflow": {
+    "name": "Garak Langflow Target Discovery",
+    "fullname": "auxiliary/scanner/garak/garak_langflow",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "bwatters-r7"
+    ],
+    "description": "Identifies Langflow and reads saved flow graphs to discover text input\n          and output components. Reports flow IDs, run endpoints and component\n          types, and saves credential-free garak REST generator configurations\n          for flows with an unambiguous text input and output. This scanner does\n          not build or run flows, inspect component secrets, or verify generation\n          behavior or vulnerabilities. Garak subsequently executes the selected\n          flow and requires a Langflow API key. Lists available probes from the\n          local garak installation; set SUGGEST_PROBES false to discover flows\n          without a local garak runtime.",
+    "references": [
+      "URL-https://docs.langflow.org/api-flows",
+      "URL-https://docs.langflow.org/api-flows-run",
+      "URL-https://github.com/NVIDIA/garak/blob/main/garak/generators/rest.py"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 7860,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-11-18 15:40:47 +0000",
+    "path": "/modules/auxiliary/scanner/garak/garak_langflow.rb",
+    "is_install_path": true,
+    "ref_name": "scanner/garak/garak_langflow",
+    "check": false,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
+  "auxiliary_scanner/garak/garak_llama": {
+    "name": "Garak llama.cpp Target Discovery",
+    "fullname": "auxiliary/scanner/garak/garak_llama",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "bwatters-r7"
+    ],
+    "description": "Queries llama.cpp model metadata to report candidate garak TARGET_TYPE\n          and TARGET_NAME values. Compares model capabilities with local garak\n          probe and generator metadata to suggest compatible inputs. No prompts\n          are submitted, and generation support is not verified. Missing capability\n          information remains unknown. Disable SUGGEST_PROBES to discover model\n          names without a local garak installation.",
+    "references": [
+      "URL-https://github.com/ggml-org/llama.cpp/tree/master/tools/server",
+      "URL-https://github.com/NVIDIA/garak/blob/main/garak/generators/openai.py"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 8080,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-10-26 16:27:47 +0000",
+    "path": "/modules/auxiliary/scanner/garak/garak_llama.rb",
+    "is_install_path": true,
+    "ref_name": "scanner/garak/garak_llama",
+    "check": false,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
+  "auxiliary_scanner/garak/garak_ollama": {
+    "name": "Garak Ollama Target Discovery",
+    "fullname": "auxiliary/scanner/garak/garak_ollama",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "bwatters-r7"
+    ],
+    "description": "Identifies Ollama using its service banner and lists installed models\n          through its API. Reports candidate garak TARGET_TYPE adapters and full\n          TARGET_NAME values for use with the garak integration module. This\n          scanner queries model capabilities and compares them with local garak\n          probe and adapter metadata to suggest compatible input types. These\n          suggestions do not verify generation behavior. Set SUGGEST_PROBES false\n          to discover targets without a local garak installation.",
+    "references": [
+      "URL-https://docs.ollama.com/api/tags",
+      "URL-https://github.com/NVIDIA/garak/blob/main/garak/generators/ollama.py"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 11434,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-11-17 09:22:52 +0000",
+    "path": "/modules/auxiliary/scanner/garak/garak_ollama.rb",
+    "is_install_path": true,
+    "ref_name": "scanner/garak/garak_ollama",
+    "check": false,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
   "auxiliary_scanner/gopher/gopher_gophermap": {
     "name": "Gopher gophermap Scanner",
     "fullname": "auxiliary/scanner/gopher/gopher_gophermap",
