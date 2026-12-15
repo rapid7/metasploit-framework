@@ -163,8 +163,10 @@ module confirms only SMTP acceptance and does not create a vulnerability record.
 
 If the final SMTP acknowledgement is missing or the connection is interrupted,
 delivery is unconfirmed. The message or Calendar change may already exist.
-Inspect the affected mailbox and the printed UID before retrying, and include
-any resulting event or message in cleanup.
+Establish that SMTP and downstream delivery have settled, then inspect the
+affected mailbox, mail logs, and printed UID before retrying. An empty mailbox
+while delivery is still pending does not establish that the message was rejected.
+Include any resulting event or message in cleanup.
 
 ### Cleanup
 
