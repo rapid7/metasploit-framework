@@ -40,6 +40,7 @@ RSpec.describe Msf::RPC::RPC_Job do
     it 'stops and removes the job' do
       jid = start_job('Exploit: test')
 
+      expect(framework.jobs).to receive(:stop_job).with(jid.to_s).and_call_original
       expect(rpc.rpc_stop(jid)).to eq({ 'result' => 'success' })
       expect(framework.jobs).to be_empty
       expect(cleaned_up).to eq(['Exploit: test'])
@@ -48,6 +49,7 @@ RSpec.describe Msf::RPC::RPC_Job do
     it 'accepts the job ID as a string' do
       jid = start_job('Exploit: test')
 
+      expect(framework.jobs).to receive(:stop_job).with(jid.to_s).and_call_original
       expect(rpc.rpc_stop(jid.to_s)).to eq({ 'result' => 'success' })
       expect(framework.jobs).to be_empty
     end
