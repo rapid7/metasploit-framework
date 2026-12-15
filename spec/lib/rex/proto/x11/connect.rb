@@ -1259,14 +1259,17 @@ RSpec.describe Rex::Proto::X11::Connect do
     end
 
     context '#read Success Response with a vendor that needs padding' do
-      it do
-        data = conn_resp.dup
-        data[24, 2] = [18].pack('v') # vendor_length
-        data[40, 20] = "The VcXsrv Project\x00\x00"
-        response = Rex::Proto::X11::X11Connection.read(data)
-        expect(response.body.vendor).to eq('The VcXsrv Project')
-        expect(response.body.screen_width_in_pixels).to eq(1024)
-        expect(response.body.screen_height_in_pixels).to eq(768)
+      [17, 18, 19].each do |len|
+        it "skips the padding after a #{len} byte vendor" do
+          vendor = 'The VcXsrv Project!'[0, len]
+          data = conn_resp.dup
+          data[24, 2] = [len].pack('v') # vendor_length
+          data[40, 20] = vendor.ljust(20, "\x00")
+          response = Rex::Proto::X11::X11Connection.read(data)
+          expect(response.body.vendor).to eq(vendor)
+          expect(response.body.screen_width_in_pixels).to eq(1024)
+          expect(response.body.screen_height_in_pixels).to eq(768)
+        end
       end
     end
 
