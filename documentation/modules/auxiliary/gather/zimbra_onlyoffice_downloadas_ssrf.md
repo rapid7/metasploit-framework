@@ -78,7 +78,8 @@ sync -f ~/.msf4/loot
 
 Substitute the configured loot directory when using a different Framework
 configuration root. On non-Windows hosts, the directory must be readable,
-writable, and searchable. Its canonical path and ancestors must be owned by
+writable, and searchable; its ancestors must also be readable and searchable.
+The canonical path and ancestors must be owned by
 the operator or root. Group- or other-writable searchable directories must
 protect their entries with the sticky bit. `check` and execution verify these
 protections, private file creation, and synchronization before contacting Zimbra.
@@ -150,7 +151,12 @@ service to adopt a replaced pin file. The module resolves that workspace on the 
 service before authenticating. An insecure or unresolved destination, or a
 service switch before reporting, skips credential storage with a warning;
 the mailbox operation continues. A switch during reporting cannot redirect
-the credential or login record. The receiving data service controls its own
+the credential or login record. Remote credential storage also requires an existing service for the exact SOAP
+URI in that workspace. The module checks its stable service and workspace IDs
+before sending a password. If it is absent or ambiguous, identification can
+populate ordinary service inventory first; confirm the destination and retry. Ordinary host, service, and vulnerability metadata
+uses the Framework destination selected at the time of each report.
+The receiving data service controls its own
 retention and log access; a failed database insert can include the password in
 that service's error output. Enabled local Framework SQL debug logging can
 also include credential values. Use a destination and logging configuration
