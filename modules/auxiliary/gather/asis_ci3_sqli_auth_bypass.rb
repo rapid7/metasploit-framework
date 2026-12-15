@@ -110,7 +110,11 @@ class MetasploitModule < Msf::Auxiliary
       }
     )
 
-    unless home && home.code == 200 && dashboard_page?(home.body.to_s)
+    unless home
+      fail_with(Failure::Unreachable, 'No response from /asispanel/home after the injected login')
+    end
+
+    unless home.code == 200 && dashboard_page?(home.body.to_s)
       fail_with(Failure::NotVulnerable, 'Injected login did not grant access to the administrator dashboard')
     end
 
