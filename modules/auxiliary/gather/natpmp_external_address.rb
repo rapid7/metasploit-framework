@@ -28,9 +28,6 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def scanner_process(data, shost, sport)
-    # shorter than any NAT-PMP reply (RFC 6886 3.5), don't report it as a NAT-PMP service
-    return if data.length < 8
-
     (ver, op, result, epoch, external_address) = parse_external_address_response(data)
 
     peer = "#{shost}:#{sport}"
@@ -45,6 +42,8 @@ class MetasploitModule < Msf::Auxiliary
       end
     else
       print_error("#{peer} -- unexpected version/opcode/result/address: #{ver}/#{op}/#{result}/#{external_address}")
+      # only NAT-PMP replies (errors included, RFC 6886 3.5) mean the service is there
+      return unless data.length >= 8 && ver == 0 && op == 128
     end
 
     # report the host we scanned as alive
