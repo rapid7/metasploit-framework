@@ -28,7 +28,7 @@
   2. Do: ```run post/windows/gather/credentials/teamviewer_passwords```
   3. If the system has registry keys for TeamViewer passwords they will be printed out.
     4. Print the control ID and password.
-    5.  If there is a email and password in the login box, the email and password will be printed.
+    5.  If there is an email and password in the login box, the email and password will be printed.
 
 ## Options
 

@@ -160,6 +160,11 @@ RSpec.describe 'cmd/linux/https/x64' do
 
       it 'omits FTPSSLNOVERIFY when FETCH_CHECK_CERT is true' do
         subject.datastore['FETCH_CHECK_CERT'] = true
+        # With the built-in handler, FETCH_CHECK_CERT=true requires a configured
+        # FetchSSLCert (validate_fetch_certificate). This example exercises the
+        # tnftp command, not cert-file validation, so model an external trusted
+        # HTTPS server where that check is intentionally skipped.
+        subject.datastore['FetchHandlerDisable'] = true
         expect(subject.generate_fetch_commands).not_to include('FTPSSLNOVERIFY')
       end
 

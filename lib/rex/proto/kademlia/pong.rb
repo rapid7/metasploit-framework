@@ -23,6 +23,7 @@ module Kademlia
     # @return [Pong] the pong if the data is valid, nil otherwise
     def self.from_data(data)
       message = super(data)
+      return unless message
       return if message.type != PONG
       return if message.body.size != 2
       Pong.new(message.body.unpack('v')[0])

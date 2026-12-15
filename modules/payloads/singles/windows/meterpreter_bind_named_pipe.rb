@@ -4,7 +4,7 @@
 ##
 
 module MetasploitModule
-  CachedSize = 207031
+  CachedSize = 212663
 
   include Msf::Payload::TransportConfig
   include Msf::Payload::Windows

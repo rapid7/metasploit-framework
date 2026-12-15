@@ -237,3 +237,36 @@ msf payload(windows/x64/meterpreter_reverse_tcp) >
 ```
 
 If you already host a payload artifact elsewhere, use `payloads_manager fetch <url>` instead of `add` to download it directly into the archive before selecting it.
+
+### MSGRPC Plugin
+
+The MSGRPC plugin exposes Metasploit's RPC API over HTTP using MessagePack, letting external tools drive the framework programmatically. See [[How to use Metasploit Messagepack RPC|How-to-use-Metasploit-Messagepack-RPC]] for details on the RPC API itself; this section covers loading the plugin from within `msfconsole` (as an alternative to starting the standalone `msfrpcd` daemon).
+
+All arguments are optional `KEY=VALUE` pairs:
+
+```msf
+msf > load msgrpc User=msf Pass=test1234 ServerHost=127.0.0.1 ServerPort=55552 MaxRequestSize=104857600
+[*] MSGRPC Service:  127.0.0.1:55552
+[*] MSGRPC Username: msf
+[*] MSGRPC Password: test1234
+[*] MSGRPC Max request size: 104857600 bytes
+[*] Successfully loaded plugin: msgrpc
+```
+
+| Key | Default |
+|---|---|
+| `ServerHost` | `127.0.0.1` |
+| `ServerPort` | `55552` |
+| `SSL` | enabled if set to a truthy string (e.g. `true`, `yes`) |
+| `User` | `msf` |
+| `Pass` | a random 8-character string if omitted |
+| `URI` | `/api` |
+| `TokenTimeout` | `300` (seconds) |
+| `MaxRequestSize` | `104857600` (100MB) — maximum size, in bytes, of an incoming RPC request body before it's rejected. Raise this if you need to call `db.import_data` with large scan reports. |
+
+Unload it the same way as any other plugin:
+
+```msf
+msf > unload msgrpc
+Unloading plugin msgrpc...unloaded.
+```

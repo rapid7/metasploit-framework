@@ -6,7 +6,7 @@
 class MetasploitModule < Msf::Auxiliary
 
   #
-  # This module acts as an compromised webserver distributing PII Data
+  # This module acts as a compromised webserver distributing PII Data
   #
   include Msf::Exploit::Remote::HttpServer::HTML
   include Msf::Auxiliary::PII

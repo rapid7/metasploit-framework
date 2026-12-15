@@ -71,14 +71,37 @@ RSpec.shared_examples_for 'Msf::DBManager::Import::MetasploitFramework::Zip' do
   end
 
   describe '#is_child_of?' do
-    it 'rejects a sibling path with a common prefix' do
-      expect(subject.is_child_of?('/tmp/import', '/tmp/import-other/file')).to be false
+    context 'with literal paths' do
+      it 'accepts the target directory itself and its descendants' do
+        expect(subject.is_child_of?('/tmp/import', '/tmp/import')).to be true
+        expect(subject.is_child_of?('/tmp/import', '/tmp/import/loot/file.bin')).to be true
+      end
+
+      it 'rejects a sibling path with a common prefix' do
+        expect(subject.is_child_of?('/tmp/import', '/tmp/import-other/file')).to be false
+      end
+
+      it 'compares paths case-insensitively on Windows' do
+        allow(Gem).to receive(:win_platform?).and_return(true)
+
+        expect(subject.is_child_of?('/tmp/Import', '/tmp/import/file')).to be true
+      end
     end
 
-    it 'compares paths case-insensitively on Windows' do
-      allow(Gem).to receive(:win_platform?).and_return(true)
+    context 'with paths rooted in a real ZIP extraction directory' do
+      let(:extraction_dir) { Dir.mktmpdir('msf-zip-is-child-of-test') }
+      let(:root) { File.join(extraction_dir, 'archive') }
 
-      expect(subject.is_child_of?('/tmp/Import', '/tmp/import/file')).to be true
+      after { FileUtils.rm_rf(extraction_dir) }
+
+      it 'accepts the extraction root and descendants' do
+        expect(subject.is_child_of?(root, root)).to be true
+        expect(subject.is_child_of?(root, File.join(root, 'loot', 'file.bin'))).to be true
+      end
+
+      it 'rejects sibling paths that merely share the extraction root prefix' do
+        expect(subject.is_child_of?(root, "#{root}_evil/file.bin")).to be false
+      end
     end
   end
 
@@ -174,6 +197,39 @@ RSpec.shared_examples_for 'Msf::DBManager::Import::MetasploitFramework::Zip' do
 
         # Also verify the traversal file didn't end up anywhere else in the controlled tmpdir
         expect(File.exist?(File.join(controlled_tmpdir, 'escaped', 'pwned.txt'))).to be false
+      end
+    end
+
+    context 'with a zip entry resolving to a sibling that shares the extraction prefix' do
+      let(:zip_path) { File.join(controlled_tmpdir, 'malicious.zip') }
+      # The real extraction directory name is random (Dir.mktmpdir); a sibling-prefix
+      # bypass only exists when the malicious entry's sibling directory name literally
+      # starts with the real extraction root's name, so pin the generated name here.
+      let(:extraction_root_name) { 'msf-zip-import-deterministic' }
+      let(:extraction_dir) { File.join(controlled_tmpdir, extraction_root_name) }
+
+      before do
+        allow(Dir).to receive(:mktmpdir).and_call_original
+        allow(Dir).to receive(:mktmpdir).with('msf-zip-import-', controlled_tmpdir) do
+          FileUtils.mkdir_p(extraction_dir)
+          extraction_dir
+        end
+
+        create_msf_zip(zip_path, {
+          "../#{extraction_root_name}_evil/pwned.txt" => 'pwned',
+          'legit.xml' => valid_msf_xml
+        })
+      end
+
+      it 'does not extract the sibling-prefix entry' do
+        begin
+          framework.db.import_file(filename: zip_path)
+        rescue Msf::DBImportError
+          # Expected - the minimal XML is detected but may not fully import.
+        end
+
+        sibling_dir = File.join(controlled_tmpdir, "#{extraction_root_name}_evil")
+        expect(File.exist?(File.join(sibling_dir, 'pwned.txt'))).to be false
       end
     end
   end

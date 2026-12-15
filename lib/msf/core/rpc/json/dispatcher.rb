@@ -49,7 +49,7 @@ module Msf::RPC::JSON
       begin
         request = parse_json_request(source)
         if request.is_a?(Array)
-          # If the batch rpc call itself fails to be recognized as an valid
+          # If the batch rpc call itself fails to be recognized as a valid
           # JSON or as an Array with at least one value, the response from
           # the Server MUST be a single Response object.
           raise InvalidRequest.new if request.empty?

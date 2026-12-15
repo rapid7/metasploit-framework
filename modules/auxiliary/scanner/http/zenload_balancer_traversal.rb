@@ -14,7 +14,7 @@ class MetasploitModule < Msf::Auxiliary
         info,
         'Name' => 'Zen Load Balancer Directory Traversal',
         'Description' => %q{
-          This module exploits a authenticated directory traversal vulnerability in Zen Load
+          This module exploits an authenticated directory traversal vulnerability in Zen Load
           Balancer `v3.10.1`. The flaw exists in 'index.cgi' not properly handling 'filelog='
           parameter which allows a malicious actor to load arbitrary file path.
         },

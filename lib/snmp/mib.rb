@@ -8,7 +8,6 @@
 #
 
 require 'snmp/varbind'
-require 'fileutils'
 require 'yaml'
 
 module SNMP
@@ -24,61 +23,21 @@ class MIB
     MODULE_EXT = 'yaml'
     
     class ModuleNotLoadedError < RuntimeError; end
-    
+    class InvalidMIBError < RuntimeError; end
+    class ImportDisabledError < RuntimeError; end
+
+    IMPORT_DISABLED_TRACKING_ISSUE = 'https://github.com/rapid7/metasploit-framework/issues/22209'
+
     class << self
         ##
-        # Import an SMIv2 MIB file for later loading.  A module only needs to
-        # be installed once.
+        # SNMP::MIB.import_module has been disabled as unused code.
         #
-        #   module_file - the filename of the module to be imported
-        #   mib_dir - the output directory for the serialized MIB data
-        #
-        # NOTE: This implementation requires that the 'smidump' tool is available
-        # in the PATH.  This tool can be obtained from the libsmi website at
-        # http://http://www.ibr.cs.tu-bs.de/projects/libsmi/ .
-        #
-        # ALSO NOTE: The file format in future releases is subject to
-        # change.  For now, it is a simple YAML hash with the MIB symbol
-        # as the key and the OID as the value.  These files could be
-        # generated manually if 'smidump' is not available.
-        #
-        # Here is an example of the contents of an output file:
-        #
-        #   --- 
-        #   ipDefaultTTL: 1.3.6.1.2.1.4.2
-        #   ipForwDatagrams: 1.3.6.1.2.1.4.6
-        #   ipOutRequests: 1.3.6.1.2.1.4.10
-        #   ipOutNoRoutes: 1.3.6.1.2.1.4.12
-        #   ipReasmTimeout: 1.3.6.1.2.1.4.13
-        #   icmpInDestUnreachs: 1.3.6.1.2.1.5.3
+        # See https://github.com/rapid7/metasploit-framework/issues/22209 to
+        # track reinstating this capability with a safe implementation.
         #
         def import_module(module_file, mib_dir=DEFAULT_MIB_PATH)
-            raise "smidump tool must be installed" unless import_supported?
-            FileUtils.makedirs mib_dir
-            mib_hash = `smidump -f python #{module_file}`
-            mib = eval_mib_data(mib_hash)
-            if mib
-                module_name = mib["moduleName"]
-                raise "#{module_file}: invalid file format; no module name" unless module_name
-                if mib["nodes"]
-                    oid_hash = {}
-                    mib["nodes"].each { |key, value| oid_hash[key] = value["oid"] }
-                    if mib["notifications"]
-                        mib["notifications"].each { |key, value| oid_hash[key] = value["oid"] }
-                    end
-                    File.open(module_file_name(module_name, mib_dir), 'w') do |file|
-                        YAML.dump(oid_hash, file)
-                        file.puts
-                    end
-                    module_name
-                else
-                    warn "*** No nodes defined in: #{module_file} ***"
-                    nil
-                end
-            else
-                warn "*** Import failed for: #{module_file} ***"
-                nil
-            end
+            raise ImportDisabledError,
+                "SNMP::MIB.import_module has been disabled; see #{IMPORT_DISABLED_TRACKING_ISSUE} to track reinstating it."
         end
 
         ##
@@ -90,12 +49,14 @@ class MIB
         end
 
         ##
-        # The MIB.import_module method is only supported if the external
-        # 'smidump' tool is available.  This method returns true if a
-        # known version of the tool is available.
+        # MIB.import_module has been disabled (see above).
+        #
+        # See https://github.com/rapid7/metasploit-framework/issues/22209 to
+        # track reinstating this capability with a safe implementation.
         #
         def import_supported?
-            `smidump --version` =~ /^smidump 0.4/  && $? == 0 
+            raise ImportDisabledError,
+                "SNMP::MIB.import_module has been disabled; see #{IMPORT_DISABLED_TRACKING_ISSUE} to track reinstating it."
         end
 
         ##
@@ -115,18 +76,6 @@ class MIB
             list
         end
         
-        private 
-        
-        def eval_mib_data(mib_hash)
-            ruby_hash = mib_hash.
-                gsub(':', '=>').                  # fix hash syntax
-                gsub('(', '[').gsub(')', ']').    # fix tuple syntax
-                sub('FILENAME =', 'filename =').  # get rid of constants
-                sub('MIB =', 'mib =')
-            mib = nil
-            eval(ruby_hash)
-            mib
-        end
     end # class methods
     
     def initialize
