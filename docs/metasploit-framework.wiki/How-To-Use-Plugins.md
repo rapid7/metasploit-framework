@@ -31,6 +31,7 @@ The current available plugins for Metasploit can be found by running the `load -
 | event_tester     | Internal test tool used to verify the internal framework event subscriber logic works               |
 | ffautoregen      | This plugin reloads and re-executes a file-format exploit module once it has changed                |
 | fzuse            | A plugin offering a fuzzy use command                                                               |
+| garak            | Run Garak AI-model security scans and import their reports                                          |
 | ips_filter       | Scans all outgoing data to see if it matches a known IPS signature                                  |
 | lab              | Adds the ability to manage VMs                                                                      |
 | libnotify        | Send desktop notification with libnotify on sessions and db events                                  |
@@ -155,6 +156,32 @@ msf >
 ```
 
 This content was originally posted on the [Rapid7 Blog](https://www.rapid7.com/blog/post/2022/03/25/metasploit-weekly-wrap-up-154/).
+
+### Garak Plugin
+
+The Garak plugin runs the [Garak LLM vulnerability scanner](https://github.com/NVIDIA/garak) from msfconsole and imports its JSONL reports into Metasploit loot. When a database is connected, the plugin also records scan runs, evaluations, and completed attempts. Install Garak in a Python virtual environment before starting Metasploit:
+
+```sh
+python3 -m venv ~/.venvs/garak
+~/.venvs/garak/bin/python -m pip install garak
+```
+
+Load the plugin, select that Python interpreter, and inspect the available generators and probes:
+
+```msf
+msf > load garak
+msf > garak_set PYTHON ~/.venvs/garak/bin/python
+msf > garak_list_generators
+msf > garak_list_probes PROBE_FILTER=dan
+```
+
+For example, scan an Ollama model with a connectivity probe:
+
+```msf
+msf > garak_scan RHOSTS=192.0.2.1 RPORT=11434 TARGET_TYPE=ollama TARGET_NAME=example:3b PROBES=probes.test.Blank
+```
+
+Garak connects to model APIs directly from the Metasploit host, so Metasploit routes and proxies do not apply. Discovery modules under `auxiliary/scanner/garak/` can enumerate Ollama, llama.cpp, and Langflow targets and generate credential-free Garak configurations. See the [full Garak integration guide](https://github.com/rapid7/metasploit-framework/blob/master/plugins/garak/README.md) for provider credentials, report imports, and scan configuration.
 
 ### Payloads Manager Plugin
 
