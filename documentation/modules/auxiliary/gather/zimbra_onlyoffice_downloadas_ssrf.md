@@ -130,7 +130,9 @@ these requests because it can expose passwords, cookies, and editor tokens.
 Successful mailbox authentication can store the supplied `USERNAME` and
 `PASSWORD` as a verified Zimbra SOAP credential. This also applies during
 `check`, before vulnerability confirmation. A later failure or mailbox logout
-does not delete a stored credential.
+does not delete a stored credential. A credential-reporting failure can mean
+the password was stored but its login record was not. Check the captured data
+service and workspace named in the warning before retrying.
 
 Use `db_status` to inspect the destination. Remote credential storage requires
 a Framework HTTPS data service with certificate verification enabled and an
