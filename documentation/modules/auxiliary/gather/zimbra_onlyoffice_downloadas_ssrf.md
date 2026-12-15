@@ -38,12 +38,26 @@ owner UUID, document name, and hash identify the same upload.
 Automatic removal requires document version 1 and an exact native-content
 match. A conditional SOAP delete also rejects any edit made after that check.
 Revised or unverified documents remain pending for manual recovery.
-If cleanup fails or the job is interrupted, settle outstanding requests before retrying.
-Use the receipt and any printed item ID to find the document, including after
-a move or rename. If the upload returned no ID, verify the candidate's native
-content hash by that same ID before removing it. A fresh Framework run does
-not recover an earlier run automatically. Revoke an unresolved mailbox
-session through supported account or administrator controls, or let it expire.
+For manual recovery, settle outstanding module requests, authenticate to the
+original mailbox, and verify its UUID against the receipt. Find the original
+item by its recorded ID; if none was returned, use the unique name only to
+select a candidate. Fetch `/service/home/~/?id=<item-id>&fmt=native` and verify
+the content hash, `X-Zimbra-ItemId`, and `X-Zimbra-Version: 1`. Preserve the
+`X-Zimbra-Change` value from that same response. Delete the verified ID using
+`DocumentActionRequest` with `<change token="..." type="mod"/>` in the
+`urn:zimbra` SOAP header context. A `mail.MODIFY_CONFLICT` means the item changed
+and must be left untouched. If this conditional delete or its metadata is
+unavailable, leave the item untouched unless all mailbox writers can be excluded
+throughout a fresh verification and deletion. Settling the module's requests
+alone does not exclude other writers.
+
+The module attempts mailbox logout after automatic artifact recovery finishes,
+including when a revised or unverified document must be left for manual
+recovery. Pending artifacts still block reuse of that module instance. A fresh
+Framework run does not recover an earlier run automatically. If logout fails,
+restore the original target settings and retry cleanup, or revoke the session
+through supported account or administrator controls; otherwise it remains valid
+until expiry.
 
 [download]: https://www.zimbra.com/product/download/zimbra-collaboration-network-edition/
 [release]: https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22
@@ -68,12 +82,18 @@ was durably provisioned. File synchronization is required; directory
 synchronization is skipped on Windows and when the filesystem reports that it
 is unsupported.
 
+On native Windows, configure the loot directory ACL before running the module.
+Only the operator and required system administrators should be able to list or
+read it. Saved PDFs, recovery records, filenames, sizes, and timestamps inherit
+that protection; POSIX mode `0600` does not establish Windows ACL privacy. The
+access probe does not inspect or repair Windows ACLs.
+
 Retrieved data and recovery records remain in private local files. A connected
 local Framework database records their inventory. Remote HTTP data services do
 not receive these contents because a failed remote insert can leave an
 untracked copy.
 A local inventory failure prints the saved path and does not repeat the remote
-operation. Credential, service, and vulnerability reporting are unchanged.
+operation. Other reporting uses the Framework APIs described below.
 
 ## Verification Steps
 
@@ -102,7 +122,8 @@ sending credentials or editor tokens. Set `VHOST` to the certificate hostname
 when `RHOSTS` is an IP address; `SSLServerNameIndication` can select a different
 TLS name. For a private CA, set `WebCAFile` to a trusted PEM CA file obtained
 through an authenticated channel. System trust remains enabled. An explicit
-`SSL false` selects plaintext HTTP. Raw `HttpTrace` output is suppressed for
+`SSL false` selects plaintext HTTP and sends any mailbox password, cookies,
+and editor tokens in cleartext. Raw `HttpTrace` output is suppressed for
 these requests because it can expose passwords, cookies, and editor tokens.
 
 Successful mailbox authentication records the supplied `USERNAME` and `PASSWORD`
@@ -110,8 +131,11 @@ as a verified Zimbra SOAP credential in the selected Framework data service.
 If a remote HTTP data service is selected, the password is sent to and retained
 by that service. This also applies during `check`, before vulnerability
 confirmation. A later failure or mailbox logout does not delete the credential.
-`db_status` shows the current destination; it does not pin background jobs to
-that service. Keep the data-service selection unchanged while a job is running.
+The module captures the selected data service and workspace before authenticating.
+If the selected service changes before reporting begins, it skips the password
+report and prints a warning. A switch during reporting cannot redirect the
+credential or login record. Use `db_status` to inspect the destination before
+starting the module.
 To avoid database persistence, disconnect until `db_status` shows no active
 connection; disconnecting a remote service can first return Framework to its
 local database.

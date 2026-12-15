@@ -148,17 +148,18 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def authenticate
-    result = zimbra_authenticate(datastore['USERNAME'], datastore['PASSWORD'])
+    username = zimbra_xml_string(datastore['USERNAME'])
+    password = zimbra_xml_string(datastore['PASSWORD'])
+    reporting = zimbra_credential_report_context
+    result = zimbra_authenticate(username, password)
     return result unless result[:status] == :success
 
     @cleanup_target = target_context
     @auth_token = result[:token]
-    @session_account = datastore['USERNAME']
+    @session_account = username
     @session_created_at = Time.now.utc.iso8601
-    service = report_soap_service(nil)
-    service_data = { origin_type: :service, address: rhost, port: rport, service_name: 'zimbra-soap', protocol: 'tcp', access_level: 'user' }
-    service_data[:service_id] = service.id if service
-    store_valid_credential(user: datastore['USERNAME'], private: datastore['PASSWORD'], private_type: :password, proof: result[:http_code], service_data: service_data)
+    report_soap_service(nil)
+    zimbra_store_valid_credential(reporting, user: username, private: password, proof: result[:http_code])
     result
   end
 
@@ -219,17 +220,20 @@ class MetasploitModule < Msf::Auxiliary
       print_warning('Pending Briefcase cleanup belongs to different target settings; restore them before retrying cleanup')
       return false
     end
-    if @auth_token && @owned_document
-      result = zimbra_onlyoffice_remove_document(@auth_token, state: @owned_document)
-      unless result[:status] == :success
-        print_warning("Temporary Briefcase document #{display(@owned_document[:name])} (item #{display(@owned_document[:id] || 'unknown')}) requires cleanup: #{display(result[:reason])}")
-        print_warning("Settle the previous run using recovery receipt #{display(@document_receipt)} before starting another invocation") if @document_receipt
-        return false
+    begin
+      if @auth_token && @owned_document
+        result = zimbra_onlyoffice_remove_document(@auth_token, state: @owned_document)
+        if result[:status] == :success
+          print_status("Deleted temporary Briefcase document #{result[:id]}") if result[:id]
+          @owned_document = nil
+        else
+          print_warning("Temporary Briefcase document #{display(@owned_document[:name])} (item #{display(@owned_document[:id] || 'unknown')}) requires cleanup: #{display(result[:reason])}")
+          print_warning("Settle the previous run using recovery receipt #{display(@document_receipt)} before starting another invocation") if @document_receipt
+        end
       end
-      print_status("Deleted temporary Briefcase document #{result[:id]}") if result[:id]
-      @owned_document = nil
+    ensure
+      @auth_token = nil if @auth_token && end_session(@auth_token)
     end
-    @auth_token = nil if @auth_token && end_session(@auth_token)
     @cleanup_target = nil unless @auth_token || @owned_document
     if @cleanup_target.nil?
       @session_account = @session_created_at = @document_receipt = nil

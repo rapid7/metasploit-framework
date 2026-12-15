@@ -13,7 +13,7 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
     allow(mod).to receive(:print_warning)
     allow(mod).to receive(:report_onlyoffice_service)
     allow(mod).to receive(:report_soap_service)
-    allow(mod).to receive(:store_valid_credential)
+    allow(mod).to receive(:zimbra_store_valid_credential)
   end
 
   it 'rejects unusable loot storage before contacting Zimbra, even with ForceExploit' do
@@ -49,14 +49,16 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
     expect(mod.send(:owned_context)[:status]).to eq(:malformed)
   end
 
-  it 'preserves the original session when an upload remains indeterminate' do
+  it 'logs out while retaining an indeterminate upload for manual recovery' do
     mod.instance_variable_set(:@cleanup_target, mod.send(:target_context))
     mod.instance_variable_set(:@auth_token, 'original-token')
     state = { name: 'owned.docx', attempted: true }
     mod.instance_variable_set(:@owned_document, state)
     allow(mod).to receive(:zimbra_onlyoffice_remove_document).with('original-token', state: state).and_return(status: :indeterminate, reason: 'Upload has not settled')
-    expect(mod).not_to receive(:zimbra_onlyoffice_end_session)
+    expect(mod).to receive(:zimbra_onlyoffice_end_session).with('original-token').and_return(status: :success)
     expect(mod.send(:cleanup_owned_state)).to be(false)
+    expect(mod.instance_variable_get(:@auth_token)).to be_nil
+    expect(mod.instance_variable_get(:@owned_document)).to equal(state)
     expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /cleanup is still pending/)
   end
 
@@ -105,7 +107,7 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
 
   it 'retains the session if credential reporting raises before the check requests' do
     allow(mod).to receive(:zimbra_authenticate).and_return(status: :success, token: 'check-token')
-    allow(mod).to receive(:store_valid_credential).and_raise(IOError, 'reporting unavailable')
+    allow(mod).to receive(:zimbra_store_valid_credential).and_raise(IOError, 'reporting unavailable')
     expect(mod).to receive(:zimbra_onlyoffice_end_session).with('check-token').and_return(status: :success)
 
     expect { mod.check }.to raise_error(IOError, 'reporting unavailable')
@@ -146,6 +148,7 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
         raise Interrupt
       end
       allow(mod).to receive(:zimbra_onlyoffice_remove_document).and_return(status: :indeterminate, reason: 'Upload is unresolved')
+      expect(mod).to receive(:zimbra_onlyoffice_end_session).with('private-mailbox-token').and_return(status: :success)
 
       expect { mod.run }.to raise_error(Interrupt)
       expect(File).to exist(Dir.glob(File.join(directory, '*.json')).sole)
@@ -179,5 +182,53 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
     expect(mod).to receive(:zimbra_onlyoffice_end_session).with('mailbox-token').and_return(status: :success)
 
     expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /no upload was attempted/)
+  end
+end
+
+RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF manual-recovery logout' do
+  include_context 'Msf::Simple::Framework#modules loading'
+  let(:mod) { load_and_create_module(module_type: 'auxiliary', reference_name: 'gather/zimbra_onlyoffice_downloadas_ssrf') }
+  let(:state) { { name: 'owned.docx', id: '42', data: 'owned bytes', attempted: true, acknowledged: true } }
+
+  before do
+    allow(mod).to receive(:zimbra_loot_directory_error).and_return(nil)
+    mod.datastore.merge!('RHOST' => '192.0.2.10', 'RHOSTS' => '192.0.2.10', 'USERNAME' => 'user@example.invalid', 'PASSWORD' => 'synthetic', 'SOURCE_URL' => 'http://127.0.0.1:8080/data', 'AutoCheck' => false)
+    mod.instance_variable_set(:@cleanup_target, mod.send(:target_context))
+    mod.instance_variable_set(:@auth_token, 'original-token')
+    mod.instance_variable_set(:@owned_document, state)
+    mod.instance_variable_set(:@document_receipt, '/tmp/document-recovery.json')
+  end
+
+  it 'logs out while preserving a revised document and its recovery receipt' do
+    expect(mod).to receive(:zimbra_onlyoffice_remove_document).with('original-token', state: state).and_return(status: :indeterminate, reason: 'The document has been revised')
+    expect(mod).to receive(:zimbra_onlyoffice_end_session).with('original-token').and_return(status: :success)
+    expect(mod).not_to receive(:zimbra_authenticate)
+
+    expect(mod.send(:cleanup_owned_state)).to be(false)
+    expect(mod.instance_variable_get(:@auth_token)).to be_nil
+    expect(mod.instance_variable_get(:@owned_document)).to equal(state)
+    expect(mod.instance_variable_get(:@document_receipt)).to eq('/tmp/document-recovery.json')
+    expect(mod.check.code).to eq('unknown')
+  end
+
+  it 'retries failed logout while leaving document recovery pending' do
+    allow(mod).to receive(:zimbra_onlyoffice_remove_document).and_return(status: :indeterminate, reason: 'The document has been revised')
+    expect(mod).to receive(:zimbra_onlyoffice_end_session).with('original-token').ordered.and_return(status: :unreachable, reason: 'No response')
+    expect(mod).to receive(:zimbra_onlyoffice_end_session).with('original-token').ordered.and_return(status: :success)
+
+    expect(mod.send(:cleanup_owned_state)).to be(false)
+    expect(mod.instance_variable_get(:@auth_token)).to eq('original-token')
+    expect(mod.send(:cleanup_owned_state)).to be(false)
+    expect(mod.instance_variable_get(:@auth_token)).to be_nil
+    expect(mod.instance_variable_get(:@owned_document)).to equal(state)
+  end
+
+  it 'attempts logout when document cleanup is interrupted' do
+    expect(mod).to receive(:zimbra_onlyoffice_remove_document).and_raise(Interrupt, 'Interrupted cleanup')
+    expect(mod).to receive(:zimbra_onlyoffice_end_session).with('original-token').and_return(status: :success)
+
+    expect { mod.send(:cleanup_owned_state) }.to raise_error(Interrupt, 'Interrupted cleanup')
+    expect(mod.instance_variable_get(:@auth_token)).to be_nil
+    expect(mod.instance_variable_get(:@owned_document)).to equal(state)
   end
 end
