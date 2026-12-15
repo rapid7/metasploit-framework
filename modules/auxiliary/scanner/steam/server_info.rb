@@ -43,6 +43,11 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def scanner_process(response, src_host, src_port)
+    # Servers patched since Dec 2020 answer a bare A2S_INFO with S2C_CHALLENGE ('A' + 4-byte challenge)
+    if response.length == 9 && decode_message(response)&.first == 0x41
+      scanner_send(a2s_info + response[5, 4], src_host, src_port)
+      return
+    end
     info = a2s_info_decode(response)
     return unless info
 
