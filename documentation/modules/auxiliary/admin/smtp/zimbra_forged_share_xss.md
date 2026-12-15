@@ -266,8 +266,10 @@ The search is paginated; it is not a mailbox snapshot.
 These values are required by `SEND_MAIL`. `RECIPIENT` is one ordinary ASCII
 email address. The subject and body are XML-compatible text; the body is sent
 as `text/plain`. Zimbra sends the message from the signed-in account and may
-retain its usual Sent copy. An uncertain response requires inspecting Sent and
-the recipient's mailbox before another run.
+retain its usual Sent copy. If the result is uncertain, first establish that
+the original request has settled, then inspect the receipt, Sent, the recipient
+mailbox, or administrator mail logs before another run. A missing Sent copy
+does not prove that the message was not sent.
 
 ### GRANTEE
 
