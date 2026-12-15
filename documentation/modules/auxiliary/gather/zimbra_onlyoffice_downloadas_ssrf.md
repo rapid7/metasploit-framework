@@ -126,16 +126,19 @@ through an authenticated channel. System trust remains enabled. An explicit
 and editor tokens in cleartext. Raw `HttpTrace` output is suppressed for
 these requests because it can expose passwords, cookies, and editor tokens.
 
-Successful mailbox authentication records the supplied `USERNAME` and `PASSWORD`
-as a verified Zimbra SOAP credential in the selected Framework data service.
-If a remote HTTP data service is selected, the password is sent to and retained
-by that service. This also applies during `check`, before vulnerability
-confirmation. A later failure or mailbox logout does not delete the credential.
-The module captures the selected data service and workspace before authenticating.
-If the selected service changes before reporting begins, it skips the password
-report and prints a warning. A switch during reporting cannot redirect the
-credential or login record. Use `db_status` to inspect the destination before
-starting the module.
+Successful mailbox authentication can store the supplied `USERNAME` and
+`PASSWORD` as a verified Zimbra SOAP credential. This also applies during
+`check`, before vulnerability confirmation. A later failure or mailbox logout
+does not delete a stored credential.
+
+Use `db_status` to inspect the destination. Remote credential storage requires
+a Framework HTTPS data service with certificate verification enabled and an
+explicit `set WORKSPACE <name>`. The remote service's certificate pin, when
+configured, is honored. The module resolves that workspace on the selected
+service before authenticating. An insecure or unresolved destination, or a
+service switch before reporting, skips credential storage with a warning;
+the mailbox operation continues. A switch during reporting cannot redirect
+the credential or login record.
 To avoid database persistence, disconnect until `db_status` shows no active
 connection; disconnecting a remote service can first return Framework to its
 local database.
@@ -183,7 +186,7 @@ The module prints an acknowledged conversion key for investigation.
 ### ZCS 10.1.22 Network Edition on Ubuntu 22.04 x64
 
 The retained December 10 tests passed the authenticated and guest paths on
-ZCS 10.1.16 and 10.1.22. On December 11, the original PR source repeated
+ZCS 10.1.16 and 10.1.22. The December 11 tests repeated
 all four access paths on 10.1.22 with HTTPS peer verification enabled. All four
 PDF files were created with mode 0600 and contained the expected OnlyOffice
 build information. The temporary documents and public fixture were removed.
