@@ -124,6 +124,7 @@ RSpec.describe Rex::Proto::TFTP::Client do
       client.__send__(:recv_data, host, 4444, block1)
       expect(client.status[:success][2]).to eq(block1.size + block2.size)
       expect(File.binread(client.recv_tempfile.path)).to eq((block1 + block2).b)
+      expect(sock).to have_received(:send).with(client.__send__(:ack_packet, 1), 0, host, 4444).twice
     end
 
     it 'does not write a delayed duplicate of an older block' do
@@ -137,6 +138,16 @@ RSpec.describe Rex::Proto::TFTP::Client do
       client.__send__(:recv_data, host, 4444, block1)
       expect(client.status[:success][2]).to eq(1100)
       expect(File.binread(client.recv_tempfile.path)).to eq((block1 + block2_full + block3).b)
+      expect(sock).to have_received(:send).with(client.__send__(:ack_packet, 1), 0, host, 4444).twice
+    end
+
+    it 'does not stop on a short out of sequence block' do
+      allow(sock).to receive(:timed_recvfrom).and_return(
+        [[constants::OpData, 7, 'X' * 10].pack('nna*'), peer],
+        [[constants::OpData, 2, block2].pack('nna*'), peer]
+      )
+      client.__send__(:recv_data, host, 4444, block1)
+      expect(File.binread(client.recv_tempfile.path)).to eq((block1 + block2).b)
     end
   end
 end
