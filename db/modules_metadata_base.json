@@ -53843,7 +53843,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-10 20:40:21 +0000",
     "path": "/modules/auxiliary/scanner/nntp/nntp_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/nntp/nntp_login",
