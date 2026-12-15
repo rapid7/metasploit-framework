@@ -28,11 +28,13 @@ module NATPMP::Packet
     external_address
   end
 
-  # Parse a NAT-PMP external address response +resp+.
-  # Returns the decoded parts of the response as an array.
+  # Parse a NAT-PMP external address response.
+  #
+  # @param resp [String] the raw reply
+  # @return [Array] version, opcode, result, epoch and external address. The address is nil
+  #   when the reply has none, e.g. 8-byte error replies (RFC 6886 3.5).
   def parse_external_address_response(resp)
     (ver, op, result, epoch, addr) = resp.unpack("CCnNN")
-    # error replies can be only 8 bytes (RFC 6886 3.5), so there may be no address
     [ ver, op, result, epoch, addr && Rex::Socket::addr_itoa(addr) ]
   end
 

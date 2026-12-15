@@ -31,7 +31,7 @@ class MetasploitModule < Msf::Auxiliary
     (ver, op, result, epoch, external_address) = parse_external_address_response(data)
 
     peer = "#{shost}:#{sport}"
-    if (ver == 0 && op == 128 && result == 0)
+    if (ver == 0 && op == 128 && result == 0 && external_address)
       print_good("#{peer} -- external address #{external_address}")
       # report its external address as alive
       if inside_workspace_boundary?(external_address)
