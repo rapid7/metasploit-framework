@@ -26,6 +26,41 @@ python3 lab_asis.py
 The lab binds to `127.0.0.1` only and models the HTTP behaviour of ASIS 3.2.0 (login page,
 `POST /asispanel/login/cek`, redirect to `/asispanel/home`, authenticated dashboard).
 
+## Setup (vulnerable ASIS build)
+
+ASIS (Aplikasi Sistem Sekolah) is a closed-source Indonesian school information system
+distributed by its vendor; it is not published in public package repositories. To build a
+reproducible vulnerable target, obtain **ASIS 3.0.0–3.2.0** from the vendor or an authorized
+source and install it on a disposable host:
+
+1. **Prerequisites:** PHP 7.2–8.1 with `mysqli`, `mbstring`, `curl` and `gd` (CodeIgniter 3
+   requirements); MySQL 5.7+/MariaDB 10.3+; Apache or nginx with `mod_rewrite` /
+   `try_files` for CI3 routing.
+2. **Deploy:** extract the ASIS archive into a web root (e.g. `/var/www/html`) so that the
+   login form is reachable at `/asispanel/login`. The `asispanel` directory holds the
+   administration app; the database settings sit in
+   `asispanel/application/config/database.php` (set host, database, user, password).
+3. **Database:** create an empty database (e.g. `asis`) with `utf8mb4` and import the
+   schema/seed shipped with the package (or run the vendor installer) so that the
+   `users`/administrator table has one known account (default `admin`).
+4. **Confirm the app is healthy:** open `http://<host>/asispanel/login` and log in through
+   the form with the known credentials; a successful login redirects to
+   `/asispanel/home`.
+5. **Run the module** against the same base URL (see Verification Steps). A vulnerable
+   build accepts `username=admin'#` with a random password and redirects to the dashboard.
+
+If an ASIS 3.2.0 build cannot be obtained (vendor no longer distributes it or it is only
+available to customers), the HTTP harness in
+<https://github.com/atoz-chevara/atoz-nuclei-templates/blob/main/scripts/lab_asis.py>
+reproduces the same login flow (GET `/asispanel`, POST `/asispanel/login/cek`, redirect to
+`/asispanel/home`, dashboard markers) and can be used to exercise the module's detection
+logic. The harness **does not execute SQL** — it models response behaviour only; it cannot
+confirm the SQL injection itself, which requires a real ASIS database.
+
+This module was validated against the harness (vulnerable, patched and decoy variants) and
+against an ASIS 3.2.0 instance during the original disclosure; see Results and evidence in
+the pull request.
+
 ## Verification Steps
 
 1. Start `msfconsole`.
