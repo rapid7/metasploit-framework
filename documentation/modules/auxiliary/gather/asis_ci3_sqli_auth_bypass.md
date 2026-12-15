@@ -57,9 +57,12 @@ reproduces the same login flow (GET `/asispanel`, POST `/asispanel/login/cek`, r
 logic. The harness **does not execute SQL** — it models response behaviour only; it cannot
 confirm the SQL injection itself, which requires a real ASIS database.
 
-This module was validated against the harness (vulnerable, patched and decoy variants) and
-against an ASIS 3.2.0 instance during the original disclosure; see Results and evidence in
-the pull request.
+This module was validated against the harness (vulnerable, patched and decoy variants).
+The vulnerability itself was confirmed during the original disclosure with a Burp request
+captured against a **local ASIS 3.2.0 install** (`Host: localhost`, payload
+`username=%27+or+0%3D0+%23%23`) — see the advisory linked above. The module was **not**
+re-run against that install for this PR; the module testing in the pull request used the
+harness variants listed under Results and evidence.
 
 ## Verification Steps
 
