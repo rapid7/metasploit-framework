@@ -29,9 +29,6 @@ module Rex::Proto::Kerberos::CredentialCache
     data                :ticket
     data                :second_ticket
 
-    # Return a Rex::Proto::Kerberos::CredentialCache::Krb5Ccache instance that wraps this credential object.
-    # @return [Rex::Proto::Kerberos::CredentialCache::Krb5Ccache]
-    # @see Rex::Proto::Kerberos::CredentialCache::Krb5Ccache.from_responses
     # MIT Kerberos stores cache configuration (e.g. fast_avail, pa_type) as credentials whose server principal is in
     # this realm. Their ticket field holds the configuration value rather than a ticket.
     # @see https://web.mit.edu/kerberos/krb5-devel/doc/formats/ccache_file_format.html
@@ -42,6 +39,9 @@ module Rex::Proto::Kerberos::CredentialCache
       server.realm.to_s == CONFIG_ENTRY_REALM
     end
 
+    # Return a Rex::Proto::Kerberos::CredentialCache::Krb5Ccache instance that wraps this credential object.
+    # @return [Rex::Proto::Kerberos::CredentialCache::Krb5Ccache]
+    # @see Rex::Proto::Kerberos::CredentialCache::Krb5Ccache.from_responses
     def to_ccache
       Rex::Proto::Kerberos::CredentialCache::Krb5Ccache.new(
         default_principal: client,
