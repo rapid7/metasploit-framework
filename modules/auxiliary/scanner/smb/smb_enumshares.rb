@@ -82,8 +82,88 @@ class MetasploitModule < Msf::Auxiliary
   SMB1_PORT = 139
   SMB2_3_PORT = 445
 
+  # SMB_INFO_STANDARD is the only find information level understood by
+  # legacy (Windows 9x/ME) servers, which do not support NT LM 0.12 SMBs.
+  FIND_INFO_STANDARD = RubySMB::SMB1::Packet::Trans2::FindInformationLevel::FindInfoStandard
+  FILE_ATTRIBUTE_DIRECTORY = 0x10
+
   def rport
     @rport || datastore['RPORT']
+  end
+
+  # SMB1 DOS errors returned by legacy servers (e.g. Windows 9x/ME) in the Status field, which
+  # WindowsError::NTStatus does not know. The value is ErrorClass | (ErrorCode << 16).
+  # See [MS-CIFS] 2.2.2.4 SMB Error Classes and Codes.
+  SMB_DOS_ERRBADPW = 0x00020002
+  SMB_DOS_ERRACCESS = 0x00040002
+  SMB_DOS_ERRORS = {
+    SMB_DOS_ERRBADPW => 'ERRSRV/ERRbadpw (share password required or invalid)',
+    SMB_DOS_ERRACCESS => 'ERRSRV/ERRaccess (access denied)'
+  }.freeze
+
+  # Builds a printable reason from a RubySMB error, which may not carry a status code.
+  def smb_error_reason(error)
+    status_code = error.respond_to?(:status_code) ? error.status_code : nil
+    return error.message unless status_code
+
+    SMB_DOS_ERRORS.fetch(status_code.value, status_code.name)
+  end
+
+  # Connects to a share. Servers using share-level security (Windows 9x/ME) check the share password at
+  # Tree Connect rather than at Session Setup, so on ERRbadpw the connection is retried with SMBPass.
+  def connect_share(ip, share_name)
+    simple.client.tree_connect("\\\\#{ip}\\#{share_name}")
+  rescue RubySMB::Error::UnexpectedStatusCode => e
+    raise unless e.status_code.value == SMB_DOS_ERRBADPW && legacy_smb1? && datastore['SMBPass'].present?
+
+    vprint_status("Share #{share_name} requires a share-level password, retrying with SMBPass")
+    simple.client.tree_connect("\\\\#{ip}\\#{share_name}", password: datastore['SMBPass'])
+  end
+
+  # Legacy servers (e.g. Windows 9x/ME) only speak SMB1 without NT SMB support.
+  def legacy_smb1?
+    simple.client.negotiated_smb_version == 1 && !simple.client.server_supports_nt_smbs
+  end
+
+  # Converts an SMB_DATE / SMB_TIME pair into a DateTime.
+  # See [MS-CIFS] 2.2.1.4.1 SMB_DATE and 2.2.1.4.2 SMB_TIME.
+  def smb_date_time(date, time)
+    return nil if date.zero?
+
+    DateTime.new(
+      1980 + (date >> 9), (date >> 5) & 0x0F, date & 0x1F,
+      time >> 11, (time >> 5) & 0x3F, (time & 0x1F) * 2
+    )
+  rescue ArgumentError
+    nil
+  end
+
+  # Normalizes a directory listing entry into a common hash, whatever the
+  # information level it was retrieved with.
+  def normalize_file_entry(file)
+    if file.is_a?(FIND_INFO_STANDARD)
+      directory = (file.file_attributes & FILE_ATTRIBUTE_DIRECTORY) != 0
+      return {
+        file_name: file.file_name.to_s.sub(/\0+\z/, '').b.encode('UTF-8', invalid: :replace, undef: :replace),
+        created: smb_date_time(file.creation_date, file.creation_time),
+        accessed: smb_date_time(file.last_access_date, file.last_access_time),
+        written: smb_date_time(file.last_write_date, file.last_write_time),
+        changed: nil,
+        size: directory ? nil : file.data_size.to_i,
+        directory: directory
+      }
+    end
+
+    directory = (file[:file_attributes]&.directory == 1) || (file[:ext_file_attributes]&.directory == 1)
+    {
+      file_name: file.file_name.encode('UTF-8'),
+      created: file.create_time.to_datetime,
+      accessed: file.last_access.to_datetime,
+      written: file.last_write.to_datetime,
+      changed: file.last_change.to_datetime,
+      size: directory ? nil : file.end_of_file.to_i,
+      directory: directory
+    }
   end
 
   def enum_tree(tree, share, subdir = '')
@@ -107,19 +187,26 @@ class MetasploitModule < Msf::Auxiliary
 
     # Create list after possibly skipping a share we wouldn't be able to access.
     begin
-      list = tree.list(directory: subdir)
-    rescue RubySMB::Error::UnexpectedStatusCode => e
-      vprint_error("Error when trying to list tree contents in #{share[:name]}\\#{subdir} - #{e.status_code.name}")
+      if legacy_smb1?
+        list = tree.list(directory: subdir, unicode: false, type: FIND_INFO_STANDARD)
+        # Legacy Tree Connect responses carry no access mask, so a successful listing is the proof of read access
+        read = true
+      else
+        list = tree.list(directory: subdir)
+      end
+    rescue RubySMB::Error::UnexpectedStatusCode, RubySMB::Error::InvalidPacket => e
+      vprint_error("Error when trying to list tree contents in #{share[:name]}\\#{subdir} - #{smb_error_reason(e)}")
       return read, write, msg, nil
     end
 
     rfd = []
     unless list.nil? || list.empty?
-      list.entries.each do |file|
-        file_name = file.file_name.strip.encode('UTF-8')
+      list.each do |file|
+        entry = normalize_file_entry(file)
+        file_name = entry[:file_name].strip
         next if file_name == '.' || file_name == '..'
 
-        rfd.push(file)
+        rfd.push(entry)
       end
     end
 
@@ -152,7 +239,7 @@ class MetasploitModule < Msf::Auxiliary
     return dirs if files.nil? || !read
 
     files.each do |f|
-      dirs.push("\\#{base}\\#{f[:file_name].encode('UTF-8')}")
+      dirs.push("\\#{base}\\#{f[:file_name]}")
     end
 
     dirs
@@ -189,12 +276,12 @@ class MetasploitModule < Msf::Auxiliary
       end
 
       begin
-        tree = simple.client.tree_connect("\\\\#{ip}\\#{share_name}")
+        tree = connect_share(ip, share_name)
       rescue RubySMB::Error::UnexpectedStatusCode, RubySMB::Error::InvalidPacket => e
         if datastore['Share'].nil?
-          vprint_error("Error when trying to connect to share #{share_name} - #{e.status_code.name}")
+          vprint_error("Error when trying to connect to share #{share_name} - #{smb_error_reason(e)}")
         else
-          print_error("Error when trying to connect to share #{share_name} - #{e.status_code.name}")
+          print_error("Error when trying to connect to share #{share_name} - #{smb_error_reason(e)}")
         end
         print_status("Spidering #{share_name} complete") unless datastore['ShowFiles']
         next
@@ -247,19 +334,19 @@ class MetasploitModule < Msf::Auxiliary
         )
 
         files.each do |file|
-          fname = file.file_name.encode('UTF-8')
-          tcr = file.create_time.to_datetime
-          tac = file.last_access.to_datetime
-          twr = file.last_write.to_datetime
-          tch = file.last_change.to_datetime
+          fname = file[:file_name]
+          tcr = file[:created]
+          tac = file[:accessed]
+          twr = file[:written]
+          tch = file[:changed]
+          sz = file[:size]
 
           # Add subdirectories to list to use if SpiderShare is enabled.
-          if (file[:file_attributes]&.directory == 1) || (file[:ext_file_attributes]&.directory == 1)
+          if file[:directory]
             fa = 'DIR'
             subdirs.push(subdirs.first + '\\' + fname)
           else
             fa = 'FILE'
-            sz = file.end_of_file
           end
 
           # Logging of the obtained data.
@@ -308,11 +395,15 @@ class MetasploitModule < Msf::Auxiliary
         # as well as making it accessible to the module mixins
         @rport = info[:port]
         vprint_status("Connecting using #{info[:label]} via #{info[:backend]}")
-        # `direct: false` on port 139 forces NetBIOS session setup for legacy hosts (Win9x/ME)
+        # This module always targets port 139 as NetBIOS, so the session request must be sent explicitly:
+        # the mixin's `SMBDirect` port 139 auto-detection relies on `datastore.default?('SMBDirect')`, which
+        # is always false here because option validation writes normalized values back into the datastore.
+        # Legacy hosts (Windows 9x/ME) only listen on port 139 and reject raw SMB there.
         connect(versions: info[:versions], backend: info[:backend], direct: info[:direct])
         smb_login
         shares = enum_shares(ip)
         next if shares.nil? || shares.empty?
+
         break
       rescue ::Interrupt
         raise $ERROR_INFO
@@ -343,8 +434,9 @@ class MetasploitModule < Msf::Auxiliary
 
     begin
       all_shares = simple.client.net_share_enum_all(ip)
-    rescue RubySMB::Error::UnexpectedStatusCode, RubySMB::Error::InvalidPacket => e
-      vprint_status("SRVSVC failed (#{e}), falling back to RAP")
+    rescue RubySMB::Error::UnexpectedStatusCode, RubySMB::Error::InvalidPacket,
+           RubySMB::Dcerpc::Error::BindError, RubySMB::Dcerpc::Error::InvalidPacket => e
+      vprint_status("SRVSVC failed (#{smb_error_reason(e)}), falling back to RAP")
       all_shares = nil
     end
 
@@ -354,13 +446,16 @@ class MetasploitModule < Msf::Auxiliary
         begin
           all_shares = tree.net_share_enum
         ensure
+          simple.client.tree_connects.delete(tree)
           begin
-            tree.disconnect!
-          rescue StandardError # rubocop:disable Lint/SuppressedException
+            status = tree.disconnect!
+            vprint_error("RAP IPC$ disconnect failed - #{status.name}") unless status == ::WindowsError::NTStatus::STATUS_SUCCESS
+          rescue RubySMB::Error::RubySMBError => e
+            vprint_error("RAP IPC$ disconnect failed - #{e}")
           end
         end
-      rescue StandardError => e
-        print_error("RAP share enumeration also failed - #{e}")
+      rescue RubySMB::Error::RubySMBError => e
+        print_error("RAP share enumeration also failed - #{smb_error_reason(e)}")
         return []
       end
     end
