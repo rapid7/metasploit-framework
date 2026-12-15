@@ -223,6 +223,7 @@ class MetasploitModule < Msf::Auxiliary
     begin
       if @auth_token && @owned_document
         result = zimbra_onlyoffice_remove_document(@auth_token, state: @owned_document)
+        @document_receipt = @owned_document[:receipt_path] || @document_receipt
         if result[:status] == :success
           print_status("Deleted temporary Briefcase document #{result[:id]}") if result[:id]
           @owned_document = nil
