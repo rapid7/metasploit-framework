@@ -40,7 +40,7 @@ class MetasploitModule < Msf::Auxiliary
     )
     register_options([
       OptString.new('TARGETURI', [true, 'Base path to the llama.cpp service (without /v1)', '/']),
-      OptString.new('API_KEY', [false, 'Bearer API key if the server requires authentication']),
+      OptString.new('API_KEY', [false, "Bearer API key for this module's discovery requests only; not inherited by garak_scan"]),
       OptBool.new('SUGGEST_PROBES', [true, 'Compare model capabilities with local garak metadata', true]),
       OptString.new('PROBE_FILTER', [false, 'Case-insensitive substring to narrow probe suggestions'])
     ])
@@ -112,7 +112,7 @@ class MetasploitModule < Msf::Auxiliary
         config = { 'plugins' => { 'generators' => { 'openai' => { 'OpenAICompatible' => options } } } }
         store_garak_yaml(ip: ip, namespace: 'llama', config: config, target_type: OPENAI_COMPATIBLE_TARGET_TYPE, target_name: name, key_env_var: 'OPENAICOMPATIBLE_API_KEY')
       end
-      print_status('Export OPENAICOMPATIBLE_API_KEY before starting Garak; use the actual key or unused for an unauthenticated server. API_KEY is not written to YAML')
+      print_status('Export OPENAICOMPATIBLE_API_KEY before starting msfconsole; use the actual key or unused for an unauthenticated server. The module API_KEY authenticates discovery only and is not written to YAML')
     end
     if datastore['SUGGEST_PROBES']
       properties = llama_properties
@@ -129,7 +129,7 @@ class MetasploitModule < Msf::Auxiliary
       end
     end
     print_status("Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL; without CONFIG_FILE set TARGETURI=#{normalize_uri(target_uri.path, 'v1', '/')}")
-    print_status('Garak requires an API key value; provide the actual key or an unused placeholder for an unauthenticated server through CONFIG_FILE or OPENAICOMPATIBLE_API_KEY')
+    print_status('garak_scan requires an API key value; export OPENAICOMPATIBLE_API_KEY before starting msfconsole, or include API_KEY with the actual key or an unused placeholder on one garak_scan command')
   rescue Rex::ConnectionError, Rex::TimeoutError => e
     elog('llama.cpp discovery request failed', error: e)
     vprint_error("Llama.cpp discovery request failed: #{e.message}")

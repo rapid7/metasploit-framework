@@ -45,8 +45,16 @@ RSpec.describe Msf::Plugin::Garak::ConsoleCommandDispatcher do
     expect(dispatcher.send(:build_runner, 'scan').datastore['API_KEY']).to be_nil
   end
 
+  it 'rejects an API key outside garak_scan' do
+    expect(Msf::Simple::Auxiliary).not_to receive(:run_simple)
+    expect(dispatcher).to receive(:print_error).with(/API_KEY is only accepted on garak_scan/).exactly(3).times
+    dispatcher.cmd_garak_import('API_KEY=test-key')
+    dispatcher.cmd_garak_list_generators('API_KEY=test-key')
+    dispatcher.cmd_garak_list_probes('API_KEY=test-key')
+  end
+
   it 'does not retain an API key as a plugin default' do
-    expect(dispatcher).to receive(:print_error).with(/API_KEY is only accepted per command/)
+    expect(dispatcher).to receive(:print_error).with(/API_KEY is only accepted on garak_scan/)
     dispatcher.cmd_garak_set('API_KEY', 'test-key')
     expect(dispatcher.send(:build_runner, 'scan').datastore['API_KEY']).to be_nil
   end
@@ -106,6 +114,13 @@ RSpec.describe Msf::Plugin::Garak::ConsoleCommandDispatcher do
     expect(dispatcher).to receive(:print_line).with(a_string_including('TARGET_NAME'))
     allow(dispatcher).to receive(:print_line)
     dispatcher.cmd_garak_options
+  end
+
+  it 'identifies discovery modules and credential contexts in help' do
+    expect(dispatcher).to receive(:print_line).with(a_string_including('garak_langflow'))
+    expect(dispatcher).to receive(:print_line).with(a_string_including('API_KEY_ENV', 'one garak_scan'))
+    allow(dispatcher).to receive(:print_line)
+    dispatcher.cmd_garak_help
   end
 end
 

@@ -46,7 +46,29 @@ arguments take final precedence. Provider-specific values such as `REST_TIMEOUT`
 remain explicit. The active module's datastore is not modified.
 `unload garak` removes commands and defaults. Scans run in the foreground;
 Ctrl-C stops the local Garak process group. Garak's internal attempt/request
-parallelism still applies; each command starts one Garak process.
+parallelism still applies. Without `CONFIG_FILE`, a mapped `RHOSTS` scan starts
+one Garak process per resolved host; other scans start one process.
+
+`API_KEY` on `garak_scan` and `API_KEY_ENV` are Garak scan options. They are
+distinct from module `API_KEY`. `garak_scan API_KEY=<value>` passes the
+value only to that scan's Garak child process. It cannot be retained with
+`garak_set`, and import and listing commands reject it, although it remains
+visible in console history. Prefer exporting the provider variable before
+starting msfconsole and using
+`API_KEY_ENV=<variable>`; this tells Garak which inherited variable to read and
+can be saved with `garak_set`. If both options are supplied, the plugin exposes
+the `garak_scan API_KEY` value to the child under the name selected by
+`API_KEY_ENV`. `API_KEY_ENV`
+contains a variable name, not a credential; generators or `CONFIG_FILE` may
+already select their normal provider variable without this override. Every
+Garak process started by one command receives the same applicable scan
+credential, including every target in a no-configuration `RHOSTS` range.
+
+Credential options require a fully qualified `module.Class` `TARGET_TYPE` so
+the plugin can select that generator's `key_env_var`. Explicitly mapped `ollama`
+and `rest` aliases are exceptions. Other bare names returned by
+`garak_list_generators`, such as `openai`, must be replaced with a class such as
+`openai.OpenAIGenerator` or `openai.OpenAICompatible`.
 
 | Command | Purpose |
 | --- | --- |
@@ -80,13 +102,14 @@ garak_scan TARGET_TYPE=openai.OpenAICompatible TARGET_NAME=example PROBES=probes
 ```
 
 The auxiliary discovery scanners work independently of `load garak`.
-Their defaults are ports 11434 (Ollama) and 8080 (llama.cpp). When the discovery
-module remains active, those target options carry into `garak_scan`. `TARGETURI`
-is the discovery service base path;
+Their defaults are ports 11434 (Ollama), 8080 (llama.cpp), and 7860 (Langflow).
+When the discovery module remains active, those target options carry into
+`garak_scan`. `TARGETURI` is the discovery service base path;
 OpenAI-compatible scans typically use `/v1/`. llama.cpp discovery accepts
-`API_KEY`; scanning uses Garak credentials from its config or environment.
+module `API_KEY` for discovery requests only; scanning uses `garak_scan API_KEY`
+or the provider environment as described above.
 An unauthenticated OpenAI-compatible server still needs a placeholder API key
-in Garak's config or `OPENAICOMPATIBLE_API_KEY`.
+in Garak's config, `OPENAICOMPATIBLE_API_KEY`, or `garak_scan API_KEY`.
 
 Endpoint overrides support `ollama`, `ollama.OllamaGeneratorChat`,
 `ollama.OllamaGenerator`, `rest`, `rest.RestGenerator`, and
@@ -103,8 +126,9 @@ Langflow discovery is available through `auxiliary/scanner/garak/garak_langflow`
 It reads saved flow graphs and writes REST generator configurations for supported
 text flows. Generated configurations name `LANGFLOW_API_KEY` as the `key_env_var`
 and contain `$KEY`, never the value. Export that variable before starting
-msfconsole, or add `API_KEY` to an individual scan; generated commands do not
-print the secret. `API_KEY` cannot be retained with `garak_set`. See the
+msfconsole and use the generated `API_KEY_ENV=LANGFLOW_API_KEY`, or provide
+`API_KEY=<value>` on an individual `garak_scan` command; generated commands do not
+print the secret. `garak_scan API_KEY` cannot be retained with `garak_set`. See the
 [scanner documentation](../../documentation/modules/auxiliary/scanner/garak/garak_langflow.md)
 for discovery options and execution limitations.
 
@@ -148,6 +172,7 @@ See the scanner documentation for discovery setup and options:
 
 - [Ollama](../../documentation/modules/auxiliary/scanner/garak/garak_ollama.md)
 - [llama.cpp](../../documentation/modules/auxiliary/scanner/garak/garak_llama.md)
+- [Langflow](../../documentation/modules/auxiliary/scanner/garak/garak_langflow.md)
 
 For REST targets, `REST_TIMEOUT=300` on `garak_scan` overrides the per-request
 timeout, including when using an existing `CONFIG_FILE`. It must be positive and

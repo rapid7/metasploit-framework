@@ -55,8 +55,8 @@ class Msf::Plugin::Garak::Runner < Msf::Auxiliary
     ])
     register_advanced_options([
       Msf::OptInt.new('REST_TIMEOUT', [false, 'Override the garak REST generator request timeout in seconds']),
-      Msf::OptString.new('API_KEY', [false, 'API key passed only through the garak child environment']),
-      Msf::OptString.new('API_KEY_ENV', [false, 'Existing environment variable containing the selected generator API key'], regex: /\A[A-Za-z_][A-Za-z0-9_]*\z/),
+      Msf::OptString.new('API_KEY', [false, 'API key for this garak_scan command, copied only to the child environment; cannot be retained with garak_set']),
+      Msf::OptString.new('API_KEY_ENV', [false, 'Environment variable Garak reads for the selected generator API key'], regex: /\A[A-Za-z_][A-Za-z0-9_]*\z/),
       Msf::OptPath.new('CONFIG_FILE', [false, 'Local garak YAML or JSON configuration file']),
       Msf::OptAddress.new('DB_HOST', [false, 'Target address for database attribution (omit for workspace notes)']),
       Msf::OptPort.new('DB_PORT', [false, 'Target TCP service port for database attribution']),
