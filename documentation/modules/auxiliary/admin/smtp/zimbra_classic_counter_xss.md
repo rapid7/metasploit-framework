@@ -22,7 +22,7 @@ The [published CVE record](https://www.cve.org/CVERecord?id=CVE-2026-93647)
 identifies versions before 10.1.21 as affected. Zimbra 10.1.21 fixes the
 Classic rendering path. The module was exercised on ZCS 10.1.16 Network
 Edition on Ubuntu 22.04 x64; separate browser tests on 10.1.21 and 10.1.22
-confirmed that both actions failed to execute on the fixed client.
+confirmed that `PROBE` and `CUSTOM` did not execute on the fixed client.
 
 `check` only probes the SMTP service and returns `Unknown` because the banner cannot establish this client-side vulnerability.
 AutoCheck defaults to `false`. `PROBE` establishes execution when the recipient selects the delivered message.
@@ -261,8 +261,10 @@ The search is paginated; it is not a mailbox snapshot.
 These values are required by `SEND_MAIL`. `RECIPIENT` is one ordinary ASCII
 email address. The subject and body are XML-compatible text; the body is sent
 as `text/plain`. Zimbra sends the message from the signed-in account and may
-retain its usual Sent copy. An uncertain response requires inspecting Sent and
-the recipient's mailbox before another run.
+retain its usual Sent copy. If the result is uncertain, first establish that
+the original request has settled, then inspect the receipt, Sent, the recipient
+mailbox, or administrator mail logs before another run. A missing Sent copy
+does not prove that the message was not sent.
 
 ### GRANTEE
 
