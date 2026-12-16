@@ -28598,7 +28598,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-15 11:57:01 +0000",
+    "mod_time": "2026-12-16 01:50:15 +0000",
     "path": "/modules/auxiliary/gather/redis_extractor.rb",
     "is_install_path": true,
     "ref_name": "gather/redis_extractor",
@@ -197064,6 +197064,73 @@
       ],
       "SideEffects": [
         "unknown-side-effects"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": true
+  },
+  "exploit_windows/iis/iis_nemesiis": {
+    "name": "Microsoft IIS ASP.NET Dynamic Compilation Code Injection (NemesIIS)",
+    "fullname": "exploit/windows/iis/iis_nemesiis",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-12-08",
+    "type": "exploit",
+    "author": [
+      "Adam Kues (Searchlight Cyber)",
+      "VulnCheck",
+      "dinosn",
+      "Christiaan Beek"
+    ],
+    "description": "This module exploits CVE-2026-142748, a code injection vulnerability\n          (\"NemesIIS\", CWE-94, CVSS 9.8) in the ASP.NET dynamic compilation\n          pipeline of the .NET Framework, fixed in the 2026-12-08 cumulative\n          updates.\n\n          Classic ASP.NET compiles each .aspx page on first request and writes\n          the page's physical path into #ExternalSource(\"...\") pragmas in the\n          generated source without escaping it. When the application uses legacy\n          path handling -- the default unless it targets .NET Framework 4.6.2 or\n          later -- the request URI is mapped onto the physical path one-for-one,\n          and characters that are legal in Windows file names (the curly quotes\n          U+201C/U+201D, the fullwidth quotation mark U+FF02, and the line\n          separator U+2028) reach the generated source unescaped. VB.NET accepts\n          the curly quotes as string delimiters and U+2028 as a newline, so a\n          crafted URI breaks out of the pragma and injects VB code that compiles\n          and runs as the application pool identity.\n\n          The request chains three IIS/ASP.NET quirks:\n          * Legacy path handling turns \"/...\" segments into \"..\" traversals, so\n          the request reaches any .aspx on disk, and IsSuspiciousPhysicalPath's\n          259-character rule is evaded by padding the path.\n          * The cookieless-session filter in aspnet_filter keeps a stale\n          saved-query pointer when a query string follows a \"/..\" segment, so\n          part of the query (including backslash traversals and colons) ends up\n          in the path past validation.\n          * Pages without a language declaration compile as VB.NET, and every\n          stock Windows install carries such a page: the Web Administration\n          Tool's default.aspx under C:\\Windows\\WinSxS. Its shared constructor\n          (Shared Sub New) runs once, at compile time, before the request is\n          fully processed.\n\n          A single unauthenticated GET is enough; a stock IIS install with no\n          application files is exploitable, as are apps such as Exchange,\n          SharePoint, WSUS, and Citrix StoreFront whose web.config targets an\n          older framework. The module tries the known WinSxS directory names in\n          turn (override with WINSXS). Two consecutive 400 responses indicate\n          the December 2026 update is installed.\n\n          Notes:\n          * The payload is fetched from this module's HTTP server\n          (SRVHOST:SRVPORT) and executed by the application pool, so the\n          target must be able to reach it. Set URIHOST if SRVHOST is bound to\n          0.0.0.0 but the target needs a specific address.\n          * The chain injects VB only: sites that compile pages as C#\n          (<compilation defaultLanguage=\"c#\" />) are not exploitable through\n          it, and neither are sites with legacy path handling turned off\n          (<httpRuntime targetFramework=\"4.6.2+\" />).\n          * ASP.NET Core is not affected.",
+    "references": [
+      "CVE-2026-142748",
+      "CWE-CWE-94",
+      "URL-https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748",
+      "URL-https://www.slcyber.io/research/nemesiis-writeup",
+      "URL-https://www.vulncheck.com/blog/cve-2026-142748-nemesiis",
+      "URL-https://github.com/dinosn/CVE-2026-142748",
+      "URL-https://techcommunity.microsoft.com/blog/azurenetworksecurityblog/addressing-cve-2026-142748-upgrade-guidance-and-azure-waf-mitigations/4580359"
+    ],
+    "platform": "Windows",
+    "arch": "x86, x64, cmd",
+    "rport": 80,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Automatic",
+      "Windows Command"
+    ],
+    "mod_time": "2026-12-16 12:03:23 +0000",
+    "path": "/modules/exploits/windows/iis/iis_nemesiis.rb",
+    "is_install_path": true,
+    "ref_name": "windows/iis/iis_nemesiis",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "SideEffects": [
+        "artifacts-on-disk",
+        "ioc-in-logs"
       ]
     },
     "session_types": false,
