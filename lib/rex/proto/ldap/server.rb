@@ -294,12 +294,17 @@ module Rex
               [msgid.to_ber, appseq].to_ber_sequence
             end
           else
+            # LDAP attribute descriptions are case-insensitive (RFC 4512 section
+            # 2.5), so normalize the requested names before matching entry keys.
+            # Otherwise a client requesting e.g. objectClass or sAMAccountName in
+            # their conventional case gets those attributes silently dropped.
+            requested = attrflt == :all ? :all : attrflt.map(&:downcase)
             ldif.map do |bind_dn, entry|
               next unless filter.match(entry)
 
               attrs = []
               entry.each do |k, v|
-                if attrflt == :all || attrflt.include?(k.downcase)
+                if requested == :all || requested.include?(k.downcase)
                   attrvals = v.map(&:to_ber).to_ber_set
                   attrs << [k.to_ber, attrvals].to_ber_sequence
                 end
