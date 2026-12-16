@@ -71,7 +71,7 @@ class MetasploitModule < Msf::Auxiliary
         info['name'] = field_data
       # MAC
       when 0x01
-        info['macs'] << field_data.each_byte.map { |b| '%02x' % b }.join(':')
+        info['macs'] << field_data.each_byte.map { |b| '%02x' % b }.join(':') if field_data.length == 6
       # MAC and IP
       when 0x02
         info['macs'] << field_data.slice(0, 6).each_byte.map { |b| '%02x' % b }.join(':')
