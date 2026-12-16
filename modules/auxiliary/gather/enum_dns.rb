@@ -25,6 +25,7 @@ class MetasploitModule < Msf::Auxiliary
           ['CVE', '1999-0532'],
           ['OSVDB', '492']
         ],
+        'DisclosureDate' => '2000-02-04',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
           'Stability' => UNKNOWN_STABILITY,

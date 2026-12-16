@@ -34,6 +34,7 @@ class MetasploitModule < Msf::Auxiliary
           ['URL', 'https://blog.mozilla.org/security/2015/08/06/firefox-exploit-found-in-the-wild/'],
           ['CVE', '2015-4495']
         ],
+        'DisclosureDate' => '2015-08-06',
         'DefaultAction' => 'WebServer',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
