@@ -93,7 +93,13 @@ RSpec.describe 'ubiquiti_discover' do
       )
     end
 
-    it 'prefers the primary MAC over the other ones' do
+    it 'prefers the MAC that has the scanned address' do
+      scanned = [0x02, 10].pack('Cn') + "\x0e\x18\xd6\x0a\x0b\x0c\xc0\x00\x02\x01".b
+      primary = [0x2f, 10].pack('Cn') + "\x0a\x18\xd6\x0a\x0b\x0c\xc0\xa8\x01\x01".b
+      expect(reported_host(reply(mac_ip_field + scanned + primary))[:mac]).to eq('0e:18:d6:0a:0b:0c')
+    end
+
+    it 'uses the primary MAC when no MAC has the scanned address' do
       primary = [0x2f, 10].pack('Cn') + "\x0a\x18\xd6\x0a\x0b\x0c\xc0\xa8\x01\x01".b
       expect(reported_host(reply(mac_ip_field + primary))[:mac]).to eq('0a:18:d6:0a:0b:0c')
     end

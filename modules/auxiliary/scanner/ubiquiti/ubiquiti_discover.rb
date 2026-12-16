@@ -73,7 +73,7 @@ class MetasploitModule < Msf::Auxiliary
     end
 
     remaining = data.length - offset
-    info = { 'ips' => [], 'macs' => [] }
+    info = { 'ips' => [], 'macs' => [], 'macs_by_ip' => {} }
     while remaining >= 3
       type, length = data.slice(offset, 3).unpack("Cn")
       offset += 3
@@ -96,6 +96,9 @@ class MetasploitModule < Msf::Auxiliary
       end
     end
 
+    # only needed to pick the MAC of the scanned address
+    host_mac = info.delete('macs_by_ip')[shost]
+
     info['macs'] = info['macs'].sort.uniq
     info.delete('macs') if info['macs'].empty?
 
@@ -116,7 +119,7 @@ class MetasploitModule < Msf::Auxiliary
       info: info,
       name: 'ubiquiti_discovery'
     )
-    report_host(host_details(info).merge(host: shost))
+    report_host(host_details(info, host_mac).merge(host: shost))
   end
 
   # Store one field in info. Returns the value to show the user, or nil when the
@@ -188,7 +191,9 @@ class MetasploitModule < Msf::Auxiliary
     mac = add_mac(info, field_data[0, 6])
     ip = field_data[6, 4].each_byte.to_a.join('.')
     info['ips'] << ip unless ip == '0.0.0.0'
-    { 'mac' => mac, 'ip' => ip }.reject { |_, value| ['00:00:00:00:00:00', '0.0.0.0'].include?(value) }
+    address = { 'mac' => mac, 'ip' => ip }.reject { |_, value| ['00:00:00:00:00:00', '0.0.0.0'].include?(value) }
+    info['macs_by_ip'][ip] ||= mac if address.length == 2
+    address
   end
 
   # An interface is a MAC and IP followed by JSON with its type, name and state.
@@ -208,11 +213,11 @@ class MetasploitModule < Msf::Auxiliary
 
   # Map the discovery fields onto the host attributes. Missing fields are left
   # out so they don't overwrite what is already known about the host.
-  def host_details(info)
+  def host_details(info, host_mac)
     firmware = info['firmware']
     {
       name: info['name'],
-      mac: info['primary_mac'] || info['macs']&.first,
+      mac: host_mac || info['primary_mac'] || info['macs']&.first,
       # same value as Msf::Auxiliary::Ubiquiti
       os_name: 'Ubiquiti Unifi',
       # e.g. v1.10.7 from EdgeRouter.ER-e50.v1.10.7.5127989.181001.1227
