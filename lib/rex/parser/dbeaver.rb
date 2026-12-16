@@ -70,13 +70,16 @@ module Rex
           connections.each do |data_source_id, item|
             next if item['configuration'].nil?
 
+            # A connection may have no saved credentials of its own, e.g. only SSH tunnel credentials
+            connection_credentials = credentials.dig(data_source_id, '#connection') || {}
+
             result_hashmap[data_source_id] = Hash[
               'name' => item['name'] || '',
               'provider' => item['provider'] || '',
               'host' => item['configuration']['host'] || '',
               'port' => item['configuration']['port'] || '',
-              'user' => credentials.key?(data_source_id) ? credentials[data_source_id]['#connection']['user'] : '',
-              'password' => credentials.key?(data_source_id) ? credentials[data_source_id]['#connection']['password'] : '',
+              'user' => connection_credentials['user'] || '',
+              'password' => connection_credentials['password'] || '',
               'database' => item['configuration']['database'] || '',
               'url' => item['configuration']['url'] || '',
               'type' => item['configuration']['type'] || ''
