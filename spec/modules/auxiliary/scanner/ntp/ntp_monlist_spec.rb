@@ -27,4 +27,14 @@ RSpec.describe 'NTP monlist scanner' do
       ['2001:db8::10', 123, '2001:db8::1']
     ])
   end
+
+  it 'stops at a truncated entry' do
+    entries = [
+      monitor_entry(addr: 0xc000020a, daddr: 0xc0000201),
+      monitor_entry(v6_flag: 1, addr6: Rex::Socket.addr_aton('2001:db8::10'), daddr6: Rex::Socket.addr_aton('2001:db8::1'))[0, 68]
+    ]
+    data = [0x97, 0x00, 3, 42, 2, 72].pack('CCCCnn') + entries.join
+
+    expect(mod.extract_peer_tuples(data)).to eq([['192.0.2.10', 123, '192.0.2.1']])
+  end
 end

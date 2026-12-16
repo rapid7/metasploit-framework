@@ -102,7 +102,7 @@ class MetasploitModule < Msf::Auxiliary
           print_status("#{peer} Storing #{peers.length} NTP client hosts in the database...")
           peers.each do |r|
             maddr, mport, mserv = r
-            next if maddr == '127.0.0.1' # some NTP servers peer with themselves..., but we can't store loopback
+            next if ['127.0.0.1', '::1'].include?(maddr) # some NTP servers peer with themselves..., but we can't store loopback
 
             report_note(
               :host => maddr,
@@ -146,6 +146,8 @@ class MetasploitModule < Msf::Auxiliary
     idx = 0
     peer_tuples = []
     1.upto(pcnt) do
+      break if data.length < idx + plen
+
       # u_int32 firsttime; /* first time we received a packet */
       # u_int32 lasttime;  /* last packet from this host */
       # u_int32 restr;     /* restrict bits (was named lastdrop) */
