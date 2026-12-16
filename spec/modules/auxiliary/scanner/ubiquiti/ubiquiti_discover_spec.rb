@@ -81,52 +81,28 @@ RSpec.describe 'ubiquiti_discover' do
     end
 
     let(:name_field) { [0x0b, 6].pack('Cn') + 'router' }
-    let(:model_field) { [0x0c, 4].pack('Cn') + 'ER-X' }
     let(:firmware) { 'EdgeRouter.ER-e50.v1.10.7.5127989.181001.1227' }
     let(:firmware_field) { [0x03, firmware.length].pack('Cn') + firmware }
-
     let(:version_field) { [0x16, 7].pack('Cn') + '11.1.11' }
+    let(:scanned_field) { [0x02, 10].pack('Cn') + "\x0e\x18\xd6\x0a\x0b\x0c\xc0\x00\x02\x01".b }
 
     it 'reports the name, MAC, firmware version and app version' do
-      expect(reported_host(reply(mac_ip_field + name_field + firmware_field + version_field))).to include(
-        host: '192.0.2.1', name: 'router', mac: '04:18:d6:0a:0b:0c', os_name: 'Ubiquiti Unifi', os_sp: 'v1.10.7', info: 'App version: 11.1.11'
+      expect(reported_host(reply(scanned_field + name_field + firmware_field + version_field))).to eq(
+        host: '192.0.2.1', name: 'router', mac: '0e:18:d6:0a:0b:0c', os_name: 'Ubiquiti Unifi', os_sp: 'v1.10.7', info: 'App version: 11.1.11'
       )
     end
 
-    it 'prefers the MAC that has the scanned address' do
-      scanned = [0x02, 10].pack('Cn') + "\x0e\x18\xd6\x0a\x0b\x0c\xc0\x00\x02\x01".b
+    it 'reports the MAC of the scanned address' do
+      expect(reported_host(reply(mac_ip_field + scanned_field))[:mac]).to eq('0e:18:d6:0a:0b:0c')
+    end
+
+    it 'does not report a MAC that belongs to another address' do
       primary = [0x2f, 10].pack('Cn') + "\x0a\x18\xd6\x0a\x0b\x0c\xc0\xa8\x01\x01".b
-      expect(reported_host(reply(mac_ip_field + scanned + primary))[:mac]).to eq('0e:18:d6:0a:0b:0c')
+      expect(reported_host(reply(mac_ip_field + primary))).not_to include(:mac)
     end
 
-    it 'uses the primary MAC when no MAC has the scanned address' do
-      primary = [0x2f, 10].pack('Cn') + "\x0a\x18\xd6\x0a\x0b\x0c\xc0\xa8\x01\x01".b
-      expect(reported_host(reply(mac_ip_field + primary))[:mac]).to eq('0a:18:d6:0a:0b:0c')
-    end
-
-    it 'does not report an all zero MAC' do
-      zero_mac = [0x01, 6].pack('Cn') + "\x00".b * 6
-      expect(reported_host(reply(zero_mac + mac_ip_field))[:mac]).to eq('04:18:d6:0a:0b:0c')
-    end
-
-    it 'puts every field in the comments as JSON' do
-      expect(JSON.parse(reported_host(reply(name_field + model_field))[:comments])).to eq('name' => 'router', 'model_short' => 'ER-X')
-    end
-
-    it 'replaces invalid UTF-8 in an interface description' do
-      description = "{\"name\":\"e\xff\"}".b
-      field = [0x32, 10 + description.length].pack('Cn') + mac_ip_field[3..] + description
-      expect(JSON.parse(reported_host(reply(field))[:comments])['interfaces'].first['name']).to eq("e\uFFFD")
-    end
-
-    it 'ignores an interface description that is nested too deeply' do
-      description = '{"a":' * 99 + '1' + '}' * 99
-      field = [0x32, 10 + description.length].pack('Cn') + mac_ip_field[3..] + description
-      expect(JSON.parse(reported_host(reply(field))[:comments])).not_to include('interfaces')
-    end
-
-    it 'uses the whole firmware string when it has no version in it' do
-      expect(reported_host(reply([0x03, 6].pack('Cn') + 'custom'))[:os_sp]).to eq('custom')
+    it 'does not report a firmware string without a version in it' do
+      expect(reported_host(reply([0x03, 6].pack('Cn') + 'custom'))).not_to include(:os_sp)
     end
 
     it 'reads the version from a firmware string with a hotfix suffix' do
@@ -135,9 +111,7 @@ RSpec.describe 'ubiquiti_discover' do
     end
 
     it 'leaves out fields the device did not send' do
-      expect(reported_host(reply(name_field))).to eq(
-        host: '192.0.2.1', name: 'router', os_name: 'Ubiquiti Unifi', comments: '{"name":"router"}'
-      )
+      expect(reported_host(reply(name_field))).to eq(host: '192.0.2.1', name: 'router', os_name: 'Ubiquiti Unifi')
     end
 
     it 'replaces bytes that are not valid UTF-8' do
@@ -163,14 +137,16 @@ RSpec.describe 'ubiquiti_discover' do
       ].map { |type, hex| [type, hex.length / 2].pack('Cn') + [hex].pack('H*') }.join
     end
 
-    let(:info) do
+    def service_info(data)
       reported = nil
       allow(subject).to receive(:print_good)
       allow(subject).to receive(:report_host)
       allow(subject).to receive(:report_service) { |opts| reported = opts[:info] }
-      subject.scanner_process(reply(udm_fields + [0x0b, 15].pack('Cn') + 'UDM-Pro-Example'), '192.0.2.1', 10001)
+      subject.scanner_process(data, '192.0.2.1', 10001)
       reported
     end
+
+    let(:info) { service_info(reply(udm_fields + [0x0b, 15].pack('Cn') + 'UDM-Pro-Example')) }
 
     it 'reads the single value fields' do
       expect(info).to include(
@@ -197,6 +173,23 @@ RSpec.describe 'ubiquiti_discover' do
     it 'skips the description of an interface when it is not valid JSON' do
       broken = [0x32, 14].pack('Cn') + "\x04\x18\xd6\x0a\x0b\x0c\xc0\xa8\x01\x02{\"a\"".b
       expect(info_for(reply(broken))).to include('04:18:d6:0a:0b:0c').and(satisfy { |printed| !printed.include?('interfaces') })
+    end
+
+    it 'replaces invalid UTF-8 in an interface description' do
+      description = "{\"name\":\"e\xff\"}".b
+      field = [0x32, 10 + description.length].pack('Cn') + mac_ip_field[3..] + description
+      expect(service_info(reply(field))['interfaces'].first['name']).to eq("e\uFFFD")
+    end
+
+    it 'ignores an interface description that is nested too deeply' do
+      description = '{"a":' * 99 + '1' + '}' * 99
+      field = [0x32, 10 + description.length].pack('Cn') + mac_ip_field[3..] + description
+      expect(service_info(reply(field))).not_to include('interfaces')
+    end
+
+    it 'leaves all zero MACs out' do
+      zero_mac = [0x01, 6].pack('Cn') + "\x00".b * 6
+      expect(info_for(reply(zero_mac + mac_ip_field))).not_to include('00:00:00:00:00:00')
     end
 
     it 'escapes control characters in the verbose output' do

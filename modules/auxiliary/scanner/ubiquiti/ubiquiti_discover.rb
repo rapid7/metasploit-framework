@@ -98,7 +98,7 @@ class MetasploitModule < Msf::Auxiliary
       end
     end
 
-    # only needed to pick the MAC of the scanned address
+    # the device can have many MACs, only report the one for the scanned address
     host_mac = info.delete('macs_by_ip')[shost]
 
     info['macs'] = info['macs'].sort.uniq
@@ -132,7 +132,7 @@ class MetasploitModule < Msf::Auxiliary
     case type
     when 0x01
       add_mac(info, field_data) if field_data.length == 6
-    when 0x02
+    when 0x02, 0x2f
       add_mac_and_ip(info, field_data)&.values&.join(', ')
     when 0x03
       info['firmware'] = text
@@ -164,12 +164,6 @@ class MetasploitModule < Msf::Auxiliary
       info['default_config'] = field_data.unpack1('C') == 1 if field_data.length == 1
     when 0x20
       info['device_id'] = text
-    when 0x2f
-      address = add_mac_and_ip(info, field_data)
-      return unless address
-
-      info['primary_mac'] = address['mac'] if address['mac']
-      address.values.join(', ')
     when 0x30
       info['remote_hostname'] = text
     when 0x32
@@ -204,7 +198,7 @@ class MetasploitModule < Msf::Auxiliary
     return unless address
 
     # the description is flat, and JSON close to the default nesting limit of 100
-    # would parse here but fail in to_json when the host is reported
+    # would parse here but fail when a remote data service sends it on as JSON
     details = JSON.parse(field_data[10..].force_encoding('UTF-8').scrub, max_nesting: 10)
     return unless details.is_a?(Hash)
 
@@ -218,16 +212,14 @@ class MetasploitModule < Msf::Auxiliary
   # Map the discovery fields onto the host attributes. Missing fields are left
   # out so they don't overwrite what is already known about the host.
   def host_details(info, host_mac)
-    firmware = info['firmware']
     {
       name: info['name'],
-      mac: host_mac || info['primary_mac'] || info['macs']&.first,
+      mac: host_mac,
       # same value as Msf::Auxiliary::Ubiquiti
       os_name: 'Ubiquiti Unifi',
       # e.g. v1.10.7 from EdgeRouter.ER-e50.v1.10.7.5127989.181001.1227
-      os_sp: firmware && (firmware[/\.(v\d+\.\d+\.\d+)/, 1] || firmware),
-      info: info['version'] && "App version: #{info['version']}",
-      comments: info.to_json
+      os_sp: info['firmware'].to_s[/\.(v\d+\.\d+\.\d+)/, 1],
+      info: info['version'] && "App version: #{info['version']}"
     }.compact
   end
 end
