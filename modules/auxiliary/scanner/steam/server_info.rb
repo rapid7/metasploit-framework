@@ -43,9 +43,10 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def scanner_process(response, src_host, src_port)
-    # Servers patched since Dec 2020 answer a bare A2S_INFO with S2C_CHALLENGE ('A' + 4-byte challenge)
+    # Servers patched since Dec 2020 answer a bare A2S_INFO with S2C_CHALLENGE ('A' + 4-byte challenge).
+    # Answered in scanner_postscan, scanner_send can't be called while a receive is running
     if response.length == 9 && decode_message(response)&.first == 0x41
-      scanner_send(a2s_info + response[5, 4], src_host, src_port)
+      (@challenges ||= []) << [a2s_info + response[5, 4], src_host, src_port]
       return
     end
     info = a2s_info_decode(response)
@@ -61,6 +62,15 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def scanner_postscan(_batch)
+    challenges = @challenges || []
+    @challenges = nil
+    unless challenges.empty?
+      challenges.each { |probe, host, port| scanner_send(probe, host, port) }
+      stime = Time.now.to_f
+      scanner_recv(1.0) while Time.now.to_f < stime + datastore['ScannerRecvWindow']
+      @challenges = nil
+    end
+
     @results.each_pair do |host, info|
       report_host(host: host)
       report_service(
