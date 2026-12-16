@@ -61,4 +61,88 @@ RSpec.describe 'ubiquiti_discover' do
   it 'stops on a field header cut short' do
     expect { info_for(reply(mac_ip_field + "\x0c\x00".b)) }.not_to raise_error
   end
+
+  describe 'host reporting' do
+    def reported_host(data)
+      reported = nil
+      allow(subject).to receive(:print_good)
+      allow(subject).to receive(:report_service)
+      allow(subject).to receive(:report_host) { |opts| reported = opts }
+      subject.scanner_process(data, '192.0.2.1', 10001)
+      reported
+    end
+
+    let(:name_field) { [0x0b, 6].pack('Cn') + 'router' }
+    let(:model_field) { [0x0c, 4].pack('Cn') + 'ER-X' }
+    let(:firmware) { 'EdgeRouter.ER-e50.v1.10.7.5127989.181001.1227' }
+    let(:firmware_field) { [0x03, firmware.length].pack('Cn') + firmware }
+
+    it 'reports the name, MAC, model and firmware version' do
+      expect(reported_host(reply(mac_ip_field + name_field + model_field + firmware_field))).to eq(
+        host: '192.0.2.1', name: 'router', mac: '04:18:d6:0a:0b:0c', os_name: 'Ubiquiti', os_flavor: 'ER-X', os_sp: 'v1.10.7'
+      )
+    end
+
+    it 'reads the version from a firmware string with a hotfix suffix' do
+      hotfix = 'EdgeRouter.ER-e50.v1.9.7+hotfix.4.5024279.171006.0255'
+      expect(reported_host(reply([0x03, hotfix.length].pack('Cn') + hotfix))[:os_sp]).to eq('v1.9.7')
+    end
+
+    it 'leaves out fields the device did not send' do
+      expect(reported_host(reply(name_field))).to eq(host: '192.0.2.1', name: 'router', os_name: 'Ubiquiti')
+    end
+
+    it 'replaces bytes that are not valid UTF-8' do
+      expect(reported_host(reply([0x0b, 3].pack('Cn') + "ap\xff".b))[:name]).to eq("ap\uFFFD")
+    end
+  end
+
+  describe 'newer field types' do
+    # field type and value captured from a UDM Pro, sanitized (#22359)
+    let(:udm_fields) do
+      [
+        [0x2f, '001122334455cb00712a'],
+        [0x32, '00112233445dcb00712a7b2274797065223a2257414e222c226e616d65223a2265746838222c22706c7567676564223a747275657d'],
+        [0x32, '001122334456000000007b2274797065223a224c414e222c226e616d65223a2265746831222c22706c7567676564223a747275657d'],
+        [0x06, '55444d2d50726f2d4578616d706c65'],
+        [0x0a, '00196980'],
+        [0x17, '00'],
+        [0x16, '31312e312e3131'],
+        [0x15, '55444d50524f'],
+        [0x33, '34386631633261392d376233642d346538312d396130352d623664346532663839303132']
+      ].map { |type, hex| [type, hex.length / 2].pack('Cn') + [hex].pack('H*') }.join
+    end
+
+    let(:info) do
+      reported = nil
+      allow(subject).to receive(:print_good)
+      allow(subject).to receive(:report_host)
+      allow(subject).to receive(:report_service) { |opts| reported = opts[:info] }
+      subject.scanner_process(reply(udm_fields + [0x0b, 15].pack('Cn') + 'UDM-Pro-Example'), '192.0.2.1', 10001)
+      reported
+    end
+
+    it 'reads the model, version, uptime, configuration state and UUID' do
+      expect(info).to include(
+        'model_short' => 'UDMPRO', 'version' => '11.1.11', 'uptime' => 1665408,
+        'default_config' => false, 'uuid' => '48f1c2a9-7b3d-4e81-9a05-b6d4e2f89012'
+      )
+    end
+
+    it 'collects the interface MACs' do
+      expect(info['macs']).to eq(%w[00:11:22:33:44:55 00:11:22:33:44:56 00:11:22:33:44:5d])
+    end
+
+    it 'ignores the 0.0.0.0 address of interfaces without an IP' do
+      expect(info['ips']).to eq(['203.0.113.42'])
+    end
+
+    it 'keeps the interface descriptions' do
+      expect(info['interfaces']).to eq(['{"type":"WAN","name":"eth8","plugged":true}', '{"type":"LAN","name":"eth1","plugged":true}'])
+    end
+
+    it 'does not report the device name as a username' do
+      expect(info).not_to include('username')
+    end
+  end
 end
