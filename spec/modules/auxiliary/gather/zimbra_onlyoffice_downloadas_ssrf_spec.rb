@@ -139,7 +139,7 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
       allow(mod).to receive(:report_loot)
       allow(mod).to receive(:zimbra_authenticate).and_return(status: :success, token: 'private-mailbox-token')
       allow(mod).to receive(:zimbra_get_info).and_return(status: :success, name: 'owner@example.test', id: '11111111-1111-4111-8111-111111111111')
-      expect(mod).to receive(:zimbra_onlyoffice_create_document) do |_token, state:|
+      expect(mod).to receive(:zimbra_onlyoffice_create_document) do |_token, state:, **_options|
         record = JSON.parse(File.read(Dir.glob(File.join(directory, '*.json')).sole))
         expect(record['owner']['id']).to eq('11111111-1111-4111-8111-111111111111')
         expect(record['document']['sha256']).to eq(Digest::SHA256.hexdigest(state[:data]))
@@ -163,7 +163,7 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
       expect(JSON.parse(data).dig('document', 'id')).to eq('42')
       { path: '/tmp/document-identity.json', reporting: { status: :unavailable } }
     end
-    expect(mod).to receive(:zimbra_onlyoffice_create_document) do |_token, state:, &persist|
+    expect(mod).to receive(:zimbra_onlyoffice_create_document) do |_token, state:, **_options, &persist|
       state.merge!(attempted: true, acknowledged: true, id: '42')
       persist.call(state)
       raise Interrupt

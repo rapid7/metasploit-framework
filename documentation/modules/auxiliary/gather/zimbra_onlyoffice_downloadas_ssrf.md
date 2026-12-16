@@ -32,11 +32,18 @@ public document.
 
 Before uploading, authenticated mode saves a private document-recovery
 receipt with the original mailbox UUID, unique filename, and content hash.
-As soon as the item ID is established, it saves a second receipt containing
-that ID before contacting the editor or converter. If cleanup first discovers
-the ID after an uncertain upload, it saves the identity receipt before deleting
-the item. A failed receipt save leaves cleanup pending. Keep both receipts; their
-owner UUID, document name, and hash identify the same upload.
+It stages the DOCX in Zimbra's temporary-upload store, saves the upload ID,
+and creates a new Briefcase item with `SaveDocumentRequest`. If another item
+already has that name, creation fails without adding a revision to it. The
+module saves the returned item ID in another receipt before contacting the
+editor or converter. If cleanup first discovers the ID after an uncertain
+create, it saves that identity before deleting the item. Keep all receipts;
+their owner UUID, document name, and hash identify the same document. A failed
+receipt save prevents the next mutation or leaves cleanup pending.
+Successful creation consumes the staged upload. An abandoned staged upload
+expires in Zimbra; after outstanding requests settle, the original account can
+retrieve and remove a recorded `staged_upload` using
+`/service/content/proxy?aid=<upload-id>&expunge=true`.
 Automatic removal requires document version 1 and an exact native-content
 match. A conditional SOAP delete also rejects any edit made after that check.
 Revised or unverified documents remain pending for manual recovery.
@@ -153,9 +160,10 @@ setup and each credential-reporting transaction have a 30-second deadline.
 Module-issued remote API responses are limited to 4 MiB before JSON decoding.
 
 Use `db_status` to inspect the destination and `set WORKSPACE <name>` to select
-the reporting workspace explicitly. This is required for both local and remote
-credential storage. A remote data service must also use HTTPS with certificate
-verification enabled. The remote service's certificate pin, when
+the reporting workspace. An effective `WORKSPACE` value, including one inherited
+from `setg`, enables credential storage. Before authentication, the module prints
+the resolved data service and workspace ID that would retain the password.
+A remote data service must also use HTTPS with certificate verification enabled. The remote service's certificate pin, when
 configured, is honored as loaded when Framework connected. Reconnect the data
 service to adopt a replaced pin file. The module resolves that workspace on the selected
 service before authenticating. An insecure or unresolved destination, or a
@@ -166,9 +174,11 @@ URI in that workspace. The module checks its stable service and workspace IDs
 before sending a password. If it is absent or ambiguous, identification can
 populate ordinary service inventory first; confirm the destination and retry.
 
-Module-issued service and vulnerability reports have a 30-second deadline,
-including reports to a local database. Remote reports also require verified
-HTTPS. Framework's remote inventory API resolves workspace names again when
+Module-issued remote service and vulnerability reports require verified HTTPS
+and have a 30-second deadline. Local reports use the captured database and
+workspace, the connection pool's configured checkout timeout, and PostgreSQL
+statement and lock limits of 30 seconds. These are per-statement limits, not a
+total local-operation deadline. Framework's remote inventory API resolves workspace names again when
 it writes; it cannot enforce the client's captured workspace ID atomically.
 Avoid renaming or reassigning workspaces while reports are running. Authorized inventory edits, including
 moving a host to another workspace, can later change credential-origin and
