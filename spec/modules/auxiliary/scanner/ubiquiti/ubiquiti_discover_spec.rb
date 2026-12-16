@@ -21,6 +21,7 @@ RSpec.describe 'ubiquiti_discover' do
     printed = []
     allow(subject).to receive(:print_good) { |msg| printed << msg }
     allow(subject).to receive(:report_service)
+    allow(subject).to receive(:report_host)
     subject.scanner_process(data, '192.0.2.1', 10001)
     printed.join
   end
@@ -53,6 +54,13 @@ RSpec.describe 'ubiquiti_discover' do
 
   it 'ignores a MAC field that is not six bytes' do
     info = info_for(reply([0x01, 1].pack('Cn') + "\x04".b + [0x0b, 6].pack('Cn') + 'router'))
+
+    expect(info).to include('router')
+    expect(info).not_to include('macs')
+  end
+
+  it 'ignores a MAC and IP field that is too short' do
+    info = info_for(reply([0x02, 4].pack('Cn') + "\x04\x18\xd6\x0a".b + [0x0b, 6].pack('Cn') + 'router'))
 
     expect(info).to include('router')
     expect(info).not_to include('macs')
