@@ -92,7 +92,9 @@ class MetasploitModule < Msf::Auxiliary
       if value.nil?
         vprint_warning("#{shost}:#{sport} skipping unhandled #{length}-byte field type '#{type}': '#{field_data.unpack("H*")}'")
       else
-        vprint_status("#{shost}:#{sport} #{FIELD_LABELS[type]} (type #{type}): #{value}")
+        # the device controls this text, so escape anything that could affect the terminal
+        printable = value.to_s.gsub(/[[:cntrl:]]/) { |char| char.dump[1..-2] }
+        vprint_status("#{shost}:#{sport} #{FIELD_LABELS[type]} (type #{type}): #{printable}")
       end
     end
 
@@ -201,7 +203,9 @@ class MetasploitModule < Msf::Auxiliary
     address = add_mac_and_ip(info, field_data)
     return unless address
 
-    details = JSON.parse(field_data[10..].force_encoding('UTF-8').scrub)
+    # the description is flat, and JSON close to the default nesting limit of 100
+    # would parse here but fail in to_json when the host is reported
+    details = JSON.parse(field_data[10..].force_encoding('UTF-8').scrub, max_nesting: 10)
     return unless details.is_a?(Hash)
 
     interface = details.merge(address)

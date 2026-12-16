@@ -119,6 +119,12 @@ RSpec.describe 'ubiquiti_discover' do
       expect(JSON.parse(reported_host(reply(field))[:comments])['interfaces'].first['name']).to eq("e\uFFFD")
     end
 
+    it 'ignores an interface description that is nested too deeply' do
+      description = '{"a":' * 99 + '1' + '}' * 99
+      field = [0x32, 10 + description.length].pack('Cn') + mac_ip_field[3..] + description
+      expect(JSON.parse(reported_host(reply(field))[:comments])).not_to include('interfaces')
+    end
+
     it 'uses the whole firmware string when it has no version in it' do
       expect(reported_host(reply([0x03, 6].pack('Cn') + 'custom'))[:os_sp]).to eq('custom')
     end
@@ -191,6 +197,13 @@ RSpec.describe 'ubiquiti_discover' do
     it 'skips the description of an interface when it is not valid JSON' do
       broken = [0x32, 14].pack('Cn') + "\x04\x18\xd6\x0a\x0b\x0c\xc0\xa8\x01\x02{\"a\"".b
       expect(info_for(reply(broken))).to include('04:18:d6:0a:0b:0c').and(satisfy { |printed| !printed.include?('interfaces') })
+    end
+
+    it 'escapes control characters in the verbose output' do
+      messages = []
+      allow(subject).to receive(:vprint_status) { |msg| messages << msg }
+      info_for(reply([0x0b, 6].pack('Cn') + "ap\e[2J"))
+      expect(messages).to eq(['192.0.2.1:10001 Name (type 11): ap\e[2J'])
     end
 
     it 'prints each field when verbose' do
