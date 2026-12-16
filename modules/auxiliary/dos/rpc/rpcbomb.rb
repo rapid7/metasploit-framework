@@ -29,7 +29,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'BID', '98325' ],
           [ 'URL', 'http://openwall.com/lists/oss-security/2017/05/03/12' ]
         ],
-        'Disclosure Date' => 'May 03 2017',
+        'DisclosureDate' => '2017-05-03',
         'Notes' => {
           'Stability' => [CRASH_SERVICE_DOWN],
           'SideEffects' => [],
