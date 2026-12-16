@@ -52,7 +52,7 @@ class MetasploitModule < Msf::Auxiliary
     probe << '</soap:Header>'
 
     probe << '<soap:Body>'
-    probe << '<wsd:Probe/>' # WS-Discovery type (blank)
+    probe << '<wsd:Probe><wsd:Types>wsdp:Device</wsd:Types></wsd:Probe>' # wsdd ignores probes without this type
     probe << '</soap:Body>'
     probe << '</soap:Envelope>'
 
