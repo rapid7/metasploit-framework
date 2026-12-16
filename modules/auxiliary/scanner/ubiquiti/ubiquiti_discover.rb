@@ -7,6 +7,28 @@ class MetasploitModule < Msf::Auxiliary
   include Msf::Auxiliary::Report
   include Msf::Auxiliary::UDPScanner
 
+  FIELD_LABELS = {
+    0x01 => 'MAC',
+    0x02 => 'MAC and IP',
+    0x03 => 'Firmware',
+    0x06 => 'Username or device name',
+    0x0a => 'Uptime in seconds',
+    0x0b => 'Name',
+    0x0c => 'Short model',
+    0x0d => 'ESSID',
+    0x0e => 'Wireless mode',
+    0x0f => 'Management port',
+    0x14 => 'Long model',
+    0x15 => 'Short model',
+    0x16 => 'App version',
+    0x17 => 'Default configuration',
+    0x20 => 'Device ID',
+    0x2f => 'Primary MAC and IP',
+    0x30 => 'Remote access hostname',
+    0x32 => 'Interface',
+    0x33 => 'UUID'
+  }.freeze
+
   def initialize(info = {})
     super(
       update_info(
@@ -66,61 +88,11 @@ class MetasploitModule < Msf::Auxiliary
         next
       end
 
-      # name
-      case type
-      when 0x0b
-        info['name'] = field_data
-      # MAC
-      when 0x01
-        info['macs'] << field_data.each_byte.map { |b| '%02x' % b }.join(':') if field_data.length == 6
-      # MAC and IP
-      when 0x02
-        add_mac_and_ip(info, field_data)
-      # long model
-      when 0x14
-        info['model_long'] = field_data
-      # short model
-      when 0x0c
-        info['model_short'] = field_data
-      # firmware version
-      when 0x03
-        info['firmware'] = field_data
-      # essid in some situations
-      when 0x0d
-        info['essid'] = field_data
-      # username on older airOS devices, the device name on newer ones
-      when 0x06
-        info['username'] = field_data
-      # uptime in seconds
-      when 0x0a
-        info['uptime'] = field_data.unpack1('N') if length == 4
-      # short model, newer devices
-      when 0x15
-        info['model_short'] ||= field_data
-      # software version, not always the same as the firmware version
-      when 0x16
-        info['version'] = field_data
-      # whether the device still has its default configuration
-      when 0x17
-        info['default_config'] = field_data.unpack1('C') == 1 if length == 1
-      # controller device ID
-      when 0x20
-        info['device_id'] = field_data
-      # MAC and IP of the primary interface
-      when 0x2f
-        add_mac_and_ip(info, field_data)
-      # remote access hostname
-      when 0x30
-        info['remote_hostname'] = field_data
-      # MAC, IP and a JSON description of one interface
-      when 0x32
-        add_mac_and_ip(info, field_data)
-        (info['interfaces'] ||= []) << field_data[10..] if length > 10
-      # console UUID
-      when 0x33
-        info['uuid'] = field_data
-      else
+      value = parse_field(info, type, field_data)
+      if value.nil?
         vprint_warning("#{shost}:#{sport} skipping unhandled #{length}-byte field type '#{type}': '#{field_data.unpack("H*")}'")
+      else
+        vprint_status("#{shost}:#{sport} #{FIELD_LABELS[type]} (type #{type}): #{value}")
       end
     end
 
@@ -147,24 +119,106 @@ class MetasploitModule < Msf::Auxiliary
     report_host(host_details(info).merge(host: shost))
   end
 
+  # Store one field in info. Returns the value to show the user, or nil when the
+  # field is unknown or malformed.
+  def parse_field(info, type, field_data)
+    text = field_data.dup.force_encoding('UTF-8').scrub
+
+    case type
+    when 0x01
+      add_mac(info, field_data) if field_data.length == 6
+    when 0x02
+      add_mac_and_ip(info, field_data)&.values&.join(', ')
+    when 0x03
+      info['firmware'] = text
+    # username on older airOS devices, the device name on newer ones
+    when 0x06
+      info['username'] = text
+    when 0x0a
+      info['uptime'] = field_data.unpack1('N') if field_data.length == 4
+    when 0x0b
+      info['name'] = text
+    when 0x0c
+      info['model_short'] = text
+    # essid in some situations
+    when 0x0d
+      info['essid'] = text
+    when 0x0e
+      info['wireless_mode'] = field_data.unpack1('C') if field_data.length == 1
+    when 0x0f
+      info['management_port'] = field_data.unpack1('N') & 0xffff if field_data.length == 4
+    when 0x14
+      info['model_long'] = text
+    when 0x15
+      info['model_short'] ||= text
+      text
+    # not always the same as the firmware version
+    when 0x16
+      info['version'] = text
+    when 0x17
+      info['default_config'] = field_data.unpack1('C') == 1 if field_data.length == 1
+    when 0x20
+      info['device_id'] = text
+    when 0x2f
+      address = add_mac_and_ip(info, field_data)
+      return unless address
+
+      info['primary_mac'] = address['mac'] if address['mac']
+      address.values.join(', ')
+    when 0x30
+      info['remote_hostname'] = text
+    when 0x32
+      add_interface(info, field_data)
+    when 0x33
+      info['uuid'] = text
+    end
+  end
+
+  # All zero MACs are kept out of info, they don't identify the device.
+  def add_mac(info, mac_data)
+    mac = mac_data.each_byte.map { |b| '%02x' % b }.join(':')
+    info['macs'] << mac unless mac == '00:00:00:00:00:00'
+    mac
+  end
+
+  # Returns the addresses in the field, without the ones that are all zeros.
   def add_mac_and_ip(info, field_data)
     return if field_data.length < 10
 
-    info['macs'] << field_data[0, 6].each_byte.map { |b| '%02x' % b }.join(':')
+    mac = add_mac(info, field_data[0, 6])
     ip = field_data[6, 4].each_byte.to_a.join('.')
     info['ips'] << ip unless ip == '0.0.0.0'
+    { 'mac' => mac, 'ip' => ip }.reject { |_, value| ['00:00:00:00:00:00', '0.0.0.0'].include?(value) }
+  end
+
+  # An interface is a MAC and IP followed by JSON with its type, name and state.
+  def add_interface(info, field_data)
+    address = add_mac_and_ip(info, field_data)
+    return unless address
+
+    details = JSON.parse(field_data[10..].force_encoding('UTF-8').scrub)
+    return unless details.is_a?(Hash)
+
+    interface = details.merge(address)
+    (info['interfaces'] ||= []) << interface
+    interface
+  rescue JSON::ParserError
+    nil
   end
 
   # Map the discovery fields onto the host attributes. Missing fields are left
   # out so they don't overwrite what is already known about the host.
   def host_details(info)
+    firmware = info['firmware']
     {
       name: info['name'],
-      mac: info['macs']&.first,
-      os_name: 'Ubiquiti',
-      os_flavor: info['model_long'] || info['model_short'],
+      mac: info['primary_mac'] || info['macs']&.first,
+      # same value as Msf::Auxiliary::Ubiquiti
+      os_name: 'Ubiquiti Unifi',
       # e.g. v1.10.7 from EdgeRouter.ER-e50.v1.10.7.5127989.181001.1227
-      os_sp: info['firmware'].to_s[/\.(v\d+\.\d+\.\d+)/, 1]
-    }.compact.transform_values { |value| value.dup.force_encoding('UTF-8').scrub }
+      os_sp: firmware && (firmware[/\.(v\d+\.\d+\.\d+)/, 1] || firmware),
+      info: info['version'] && "App version: #{info['version']}",
+      comments: info.to_json
+    }.compact
   end
 end

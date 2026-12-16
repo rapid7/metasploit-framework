@@ -85,10 +85,36 @@ RSpec.describe 'ubiquiti_discover' do
     let(:firmware) { 'EdgeRouter.ER-e50.v1.10.7.5127989.181001.1227' }
     let(:firmware_field) { [0x03, firmware.length].pack('Cn') + firmware }
 
-    it 'reports the name, MAC, model and firmware version' do
-      expect(reported_host(reply(mac_ip_field + name_field + model_field + firmware_field))).to eq(
-        host: '192.0.2.1', name: 'router', mac: '04:18:d6:0a:0b:0c', os_name: 'Ubiquiti', os_flavor: 'ER-X', os_sp: 'v1.10.7'
+    let(:version_field) { [0x16, 7].pack('Cn') + '11.1.11' }
+
+    it 'reports the name, MAC, firmware version and app version' do
+      expect(reported_host(reply(mac_ip_field + name_field + firmware_field + version_field))).to include(
+        host: '192.0.2.1', name: 'router', mac: '04:18:d6:0a:0b:0c', os_name: 'Ubiquiti Unifi', os_sp: 'v1.10.7', info: 'App version: 11.1.11'
       )
+    end
+
+    it 'prefers the primary MAC over the other ones' do
+      primary = [0x2f, 10].pack('Cn') + "\x0a\x18\xd6\x0a\x0b\x0c\xc0\xa8\x01\x01".b
+      expect(reported_host(reply(mac_ip_field + primary))[:mac]).to eq('0a:18:d6:0a:0b:0c')
+    end
+
+    it 'does not report an all zero MAC' do
+      zero_mac = [0x01, 6].pack('Cn') + "\x00".b * 6
+      expect(reported_host(reply(zero_mac + mac_ip_field))[:mac]).to eq('04:18:d6:0a:0b:0c')
+    end
+
+    it 'puts every field in the comments as JSON' do
+      expect(JSON.parse(reported_host(reply(name_field + model_field))[:comments])).to eq('name' => 'router', 'model_short' => 'ER-X')
+    end
+
+    it 'replaces invalid UTF-8 in an interface description' do
+      description = "{\"name\":\"e\xff\"}".b
+      field = [0x32, 10 + description.length].pack('Cn') + mac_ip_field[3..] + description
+      expect(JSON.parse(reported_host(reply(field))[:comments])['interfaces'].first['name']).to eq("e\uFFFD")
+    end
+
+    it 'uses the whole firmware string when it has no version in it' do
+      expect(reported_host(reply([0x03, 6].pack('Cn') + 'custom'))[:os_sp]).to eq('custom')
     end
 
     it 'reads the version from a firmware string with a hotfix suffix' do
@@ -97,7 +123,9 @@ RSpec.describe 'ubiquiti_discover' do
     end
 
     it 'leaves out fields the device did not send' do
-      expect(reported_host(reply(name_field))).to eq(host: '192.0.2.1', name: 'router', os_name: 'Ubiquiti')
+      expect(reported_host(reply(name_field))).to eq(
+        host: '192.0.2.1', name: 'router', os_name: 'Ubiquiti Unifi', comments: '{"name":"router"}'
+      )
     end
 
     it 'replaces bytes that are not valid UTF-8' do
@@ -115,6 +143,8 @@ RSpec.describe 'ubiquiti_discover' do
         [0x06, '55444d2d50726f2d4578616d706c65'],
         [0x0a, '00196980'],
         [0x17, '00'],
+        [0x0e, '01'],
+        [0x0f, '00001ba8'],
         [0x16, '31312e312e3131'],
         [0x15, '55444d50524f'],
         [0x33, '34386631633261392d376233642d346538312d396130352d623664346532663839303132']
@@ -130,10 +160,10 @@ RSpec.describe 'ubiquiti_discover' do
       reported
     end
 
-    it 'reads the model, version, uptime, configuration state and UUID' do
+    it 'reads the single value fields' do
       expect(info).to include(
         'model_short' => 'UDMPRO', 'version' => '11.1.11', 'uptime' => 1665408,
-        'default_config' => false, 'uuid' => '48f1c2a9-7b3d-4e81-9a05-b6d4e2f89012'
+        'default_config' => false, 'wireless_mode' => 1, 'management_port' => 7080, 'uuid' => '48f1c2a9-7b3d-4e81-9a05-b6d4e2f89012'
       )
     end
 
@@ -146,7 +176,22 @@ RSpec.describe 'ubiquiti_discover' do
     end
 
     it 'keeps the interface descriptions' do
-      expect(info['interfaces']).to eq(['{"type":"WAN","name":"eth8","plugged":true}', '{"type":"LAN","name":"eth1","plugged":true}'])
+      expect(info['interfaces']).to eq([
+        { 'mac' => '00:11:22:33:44:5d', 'ip' => '203.0.113.42', 'type' => 'WAN', 'name' => 'eth8', 'plugged' => true },
+        { 'mac' => '00:11:22:33:44:56', 'type' => 'LAN', 'name' => 'eth1', 'plugged' => true }
+      ])
+    end
+
+    it 'skips the description of an interface when it is not valid JSON' do
+      broken = [0x32, 14].pack('Cn') + "\x04\x18\xd6\x0a\x0b\x0c\xc0\xa8\x01\x02{\"a\"".b
+      expect(info_for(reply(broken))).to include('04:18:d6:0a:0b:0c').and(satisfy { |printed| !printed.include?('interfaces') })
+    end
+
+    it 'prints each field when verbose' do
+      messages = []
+      allow(subject).to receive(:vprint_status) { |msg| messages << msg }
+      info_for(reply(udm_fields))
+      expect(messages).to include('192.0.2.1:10001 Uptime in seconds (type 10): 1665408', '192.0.2.1:10001 Management port (type 15): 7080')
     end
 
     it 'does not report the device name as a username' do
