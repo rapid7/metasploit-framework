@@ -159,7 +159,7 @@ class MetasploitModule < Msf::Auxiliary
     @session_account = username
     @session_created_at = Time.now.utc.iso8601
     report_soap_service(nil)
-    zimbra_store_valid_credential(reporting, user: username, private: password, proof: result[:http_code])
+    zimbra_store_valid_credential(reporting, user: username, private: password, proof: result[:http_code], peerinfo: result[:peerinfo])
     result
   end
 

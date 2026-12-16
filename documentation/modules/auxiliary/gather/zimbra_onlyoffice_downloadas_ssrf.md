@@ -36,9 +36,9 @@ It stages the DOCX in Zimbra's temporary-upload store, saves the upload ID,
 and creates a new Briefcase item with `SaveDocumentRequest`. If another item
 already has that name, creation fails without adding a revision to it. The
 module saves the returned item ID in another receipt before contacting the
-editor or converter. If cleanup first discovers the ID after an uncertain
-create, it saves that identity before deleting the item. Keep all receipts;
-their owner UUID, document name, and hash identify the same document. A failed
+editor or converter. Without a returned item ID, cleanup remains pending; a
+matching name and content hash cannot distinguish the upload from a later copy.
+Keep all receipts for the original mailbox and document. A failed
 receipt save prevents the next mutation or leaves cleanup pending.
 Successful creation consumes the staged upload. An abandoned staged upload
 expires in Zimbra; after outstanding requests settle, the original account can
@@ -49,8 +49,9 @@ match. A conditional SOAP delete also rejects any edit made after that check.
 Revised or unverified documents remain pending for manual recovery.
 For manual recovery, settle outstanding module requests, authenticate to the
 original mailbox, and verify its UUID against the receipt. Find the original
-item by its recorded ID; if none was returned, use the unique name only to
-select a candidate. Fetch `/service/home/~/?id=<item-id>&fmt=native` and verify
+item by its recorded ID. If none was returned, establish its identity from
+independent mailbox audit evidence or leave it untouched. A matching name and
+hash alone are insufficient. Fetch `/service/home/~/?id=<item-id>&fmt=native` and verify
 the content hash, `X-Zimbra-ItemId`, and `X-Zimbra-Version: 1`. Preserve the
 `X-Zimbra-Change` value from that same response. Delete the verified ID using
 `DocumentActionRequest` with `<change token="..." type="mod"/>` in the
@@ -150,7 +151,8 @@ through an authenticated channel. System trust remains enabled. An explicit
 and editor tokens in cleartext. Raw `HttpTrace` output is suppressed for
 these requests because it can expose passwords, cookies, and editor tokens.
 
-Successful mailbox authentication can store the supplied `USERNAME` and
+When the accepting SOAP peer address is available, successful mailbox
+authentication can store the supplied `USERNAME` and
 `PASSWORD` as a verified Zimbra SOAP credential. This also applies during
 `check`, before vulnerability confirmation. A later failure or mailbox logout
 does not delete a stored credential. A credential-reporting failure can mean
@@ -174,7 +176,9 @@ URI in that workspace. The module checks its stable service and workspace IDs
 before sending a password. If it is absent or ambiguous, identification can
 populate ordinary service inventory first; confirm the destination and retry.
 
-Module-issued remote service and vulnerability reports require verified HTTPS
+Module-issued service and vulnerability reports require an explicit
+`WORKSPACE`; an implicit console selection can be stale after a data-service
+change. Remote reports also require verified HTTPS
 and have a 30-second deadline. Local reports use the captured database and
 workspace, the connection pool's configured checkout timeout, and PostgreSQL
 statement and lock limits of 30 seconds. These are per-statement limits, not a
