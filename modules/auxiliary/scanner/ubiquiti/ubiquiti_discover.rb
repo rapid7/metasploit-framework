@@ -51,10 +51,12 @@ class MetasploitModule < Msf::Auxiliary
 
     remaining = data.length - offset
     info = { 'ips' => [], 'macs' => [] }
-    while remaining > 0
+    while remaining >= 3
       type, length = data.slice(offset, 3).unpack("Cn")
       offset += 3
       remaining -= 3
+      # a field claiming more data than the reply has left is truncated
+      break if length > remaining
 
       field_data = data.slice(offset, length)
       offset += length
