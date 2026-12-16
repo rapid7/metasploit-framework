@@ -45,6 +45,12 @@ RSpec.describe 'ubiquiti_discover' do
     expect(info).not_to include('macs')
   end
 
+  it 'reads a MAC only field with leading zero bytes' do
+    info = info_for(reply([0x01, 6].pack('Cn') + "\x00\x18\x0a\x01\x02\x03".b))
+
+    expect(info).to include('00:18:0a:01:02:03')
+  end
+
   it 'ignores a MAC field that is not six bytes' do
     info = info_for(reply([0x01, 1].pack('Cn') + "\x04".b + [0x0b, 6].pack('Cn') + 'router'))
 
