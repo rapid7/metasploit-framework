@@ -24,7 +24,12 @@ class MetasploitModule < Msf::Auxiliary
       ],
       'Author' => [ 'Anshul Pandey <anshul999[at]gmail.com>', 'aushack' ],
       'License' => MSF_LICENSE,
-      'DisclosureDate' => '2008-10-02'
+      'DisclosureDate' => '2008-10-02',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
+      }
     )
 
     register_options(
