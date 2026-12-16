@@ -105,6 +105,10 @@ RSpec.describe 'ubiquiti_discover' do
       expect(reported_host(reply([0x03, 6].pack('Cn') + 'custom'))).not_to include(:os_sp)
     end
 
+    it 'reads a firmware version without a v in front' do
+      expect(reported_host(reply([0x03, 6].pack('Cn') + '1.1.11'))[:os_sp]).to eq('1.1.11')
+    end
+
     it 'reads the version from a firmware string with a hotfix suffix' do
       hotfix = 'EdgeRouter.ER-e50.v1.9.7+hotfix.4.5024279.171006.0255'
       expect(reported_host(reply([0x03, hotfix.length].pack('Cn') + hotfix))[:os_sp]).to eq('v1.9.7')

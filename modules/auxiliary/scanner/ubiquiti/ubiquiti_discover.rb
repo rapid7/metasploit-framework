@@ -217,8 +217,8 @@ class MetasploitModule < Msf::Auxiliary
       mac: host_mac,
       # same value as Msf::Auxiliary::Ubiquiti
       os_name: 'Ubiquiti Unifi',
-      # e.g. v1.10.7 from EdgeRouter.ER-e50.v1.10.7.5127989.181001.1227
-      os_sp: info['firmware'].to_s[/\.(v\d+\.\d+\.\d+)/, 1],
+      # e.g. v1.10.7 from EdgeRouter.ER-e50.v1.10.7.5127989.181001.1227, or just 1.1.11
+      os_sp: info['firmware'].to_s[/(?<![a-z\d])v?\d+\.\d+\.\d+/i],
       info: info['version'] && "App version: #{info['version']}"
     }.compact
   end
