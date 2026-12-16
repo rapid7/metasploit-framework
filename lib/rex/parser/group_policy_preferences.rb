@@ -109,7 +109,7 @@ class GPP
       table << ["NEVER_EXPIRES?", result[:NEVER_EXPIRES]] unless result[:NEVER_EXPIRES].nil?
       table << ["DISABLED", result[:DISABLED]] unless result[:DISABLED].nil?
       table << ["PATH", result[:PATH]] unless result[:PATH].nil? || result[:PATH].empty?
-      table << ["DATASOURCE", result[:DSN]] unless result[:DSN].nil? || result[:DSN].empty?
+      table << ["DATASOURCE", result[:DATASOURCE]] unless result[:DATASOURCE].nil? || result[:DATASOURCE].empty?
       table << ["DRIVER", result[:DRIVER]] unless result[:DRIVER].nil? || result[:DRIVER].empty?
       table << ["TASK", result[:TASK]] unless result[:TASK].nil? || result[:TASK].empty?
       table << ["SERVICE", result[:SERVICE]] unless result[:SERVICE].nil? || result[:SERVICE].empty?
