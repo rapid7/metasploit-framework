@@ -27,6 +27,7 @@ class MetasploitModule < Msf::Auxiliary
           ['BID', '14551'],
           ['URL', 'https://web.archive.org/web/20120227144337/http://www.fpns.net/willy/msbksrc.lzh'],
         ],
+        'DisclosureDate' => '2005-08-12',
         'Actions' => [
           ['Download', { 'Description' => 'Download arbitrary file' }]
         ],

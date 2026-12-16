@@ -41,6 +41,7 @@ class MetasploitModule < Msf::Auxiliary
           'SideEffects' => [CONFIG_CHANGES, IOC_IN_LOGS]
         },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2020-08-11',
         'Actions' => [
           [ 'REMOVE', { 'Description' => 'Remove the machine account password' } ],
           [ 'RESTORE', { 'Description' => 'Restore the machine account password' } ]

@@ -30,6 +30,7 @@ class MetasploitModule < Msf::Auxiliary
           'Jason Kratzer <pyoor[at]flinkd.org>'
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2011-03-30',
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'SideEffects' => [IOC_IN_LOGS, CONFIG_CHANGES],
