@@ -692,3 +692,38 @@ RSpec.describe Rex::Proto::Kerberos::Pac::Krb5UpnDnsInfo do
     end
   end
 end
+
+# Flag values from MS-PAC 2.14 PAC_ATTRIBUTES_INFO:
+#   https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/1c7aeadb-8ca4-4050-ae98-0e9834bdd81d
+#   PAC_WAS_REQUESTED = 0x00000001, PAC_WAS_GIVEN_IMPLICITLY = 0x00000002
+RSpec.describe Rex::Proto::Kerberos::Pac::PacAttributesFlags do
+  def flags_for(value)
+    described_class.read([value].pack('N'))
+  end
+
+  it 'reads PAC_WAS_REQUESTED (0x1) as pac_was_requested' do
+    flags = flags_for(0x1)
+    expect(flags.pac_was_requested).to eq(1)
+    expect(flags.pac_was_given_implicitly).to eq(0)
+  end
+
+  it 'reads PAC_WAS_GIVEN_IMPLICITLY (0x2) as pac_was_given_implicitly' do
+    flags = flags_for(0x2)
+    expect(flags.pac_was_requested).to eq(0)
+    expect(flags.pac_was_given_implicitly).to eq(1)
+  end
+end
+
+RSpec.describe Rex::Proto::Kerberos::Pac::Krb5PacAttributes do
+  it 'defaults to the PAC_WAS_REQUESTED flag' do
+    attributes = described_class.new
+    expect(attributes.flags).to eq(0x1)
+    expect(Rex::Proto::Kerberos::Pac::PacAttributesFlags.read([attributes.flags].pack('N')).pac_was_requested).to eq(1)
+  end
+
+  it 'reads the flags from a PAC_ATTRIBUTES_INFO buffer' do
+    attributes = described_class.read("\x02\x00\x00\x00\x02\x00\x00\x00")
+    expect(attributes.flags_length).to eq(2)
+    expect(attributes.flags).to eq(Rex::Proto::Kerberos::Pac::PAC_WAS_GIVEN_IMPLICITLY)
+  end
+end
