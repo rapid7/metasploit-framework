@@ -75,7 +75,7 @@ class MetasploitModule < Msf::Auxiliary
     begin
       stuff = decode_stuff(response)
     rescue ::ArgumentError => e
-      vprint_error("#{src_host}:#{src_port} #{e.message}")
+      vprint_error("#{src_host}:#{src_port} #{e.message.dump}")
       return
     end
     return unless stuff
