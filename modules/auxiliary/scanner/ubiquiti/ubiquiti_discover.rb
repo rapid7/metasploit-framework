@@ -93,15 +93,11 @@ class MetasploitModule < Msf::Auxiliary
       end
     end
 
-    if !info['macs'].any?
-      info.delete('macs')
-    end
     info['macs'] = info['macs'].sort.uniq
+    info.delete('macs') if info['macs'].empty?
 
-    if !info['ips'].any?
-      info.delete('ips')
-    end
     info['ips'] = info['ips'].sort.uniq
+    info.delete('ips') if info['ips'].empty?
 
     if info.empty?
       return

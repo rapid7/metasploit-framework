@@ -38,6 +38,13 @@ RSpec.describe 'ubiquiti_discover' do
     expect(info).not_to include('model_short')
   end
 
+  it 'handles a reply without MAC or IP fields' do
+    info = info_for(reply([0x0b, 6].pack('Cn') + 'router'))
+
+    expect(info).to include('router')
+    expect(info).not_to include('macs')
+  end
+
   it 'stops on a field header cut short' do
     expect { info_for(reply(mac_ip_field + "\x0c\x00".b)) }.not_to raise_error
   end
