@@ -723,7 +723,7 @@ RSpec.describe Rex::Proto::X11::Xkeyboard do
 
   describe 'X11GetMapResponse' do
     context '#read' do
-      it do
+      it 'reads the keyboard map reply' do
         response = Rex::Proto::X11::Xkeyboard::X11GetMapResponse.read(get_keyboardmap_resp)
         expect(response.min_key_code).to eq(8)
         expect(response.max_key_code).to eq(255)
@@ -750,7 +750,7 @@ RSpec.describe Rex::Proto::X11::Xkeyboard do
       end
 
       # this was a crash case from https://github.com/rapid7/metasploit-framework/pull/18877#issuecomment-2445152666
-      it do
+      it 'reads the keyboard map reply that crashed parsing' do
         response = Rex::Proto::X11::Xkeyboard::X11GetMapResponse.read(get_keyboardmap_resp_2)
         expect(response.min_key_code).to eq(8)
         expect(response.max_key_code).to eq(255)
@@ -780,7 +780,7 @@ RSpec.describe Rex::Proto::X11::Xkeyboard do
 
   describe 'X11QueryKeyMapRequest' do
     context '#read' do
-      it do
+      it 'reads the key map reply' do
         response = Rex::Proto::X11::Xkeyboard::X11QueryKeyMapResponse.read(get_querykeymap_resp)
         expect(response.reply).to eq(1)
         expect(response.sequence_number).to eq(9487)
