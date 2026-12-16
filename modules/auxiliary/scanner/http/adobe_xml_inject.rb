@@ -23,7 +23,8 @@ class MetasploitModule < Msf::Auxiliary
         [ 'URL', 'https://www.adobe.com/support/security/bulletins/apsb10-05.html'],
       ],
       'Author' => [ 'CG' ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2010-02-11'
       )
 
     register_options(
