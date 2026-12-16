@@ -75,11 +75,26 @@ that address for `RHOSTS`.
 ### SQL
 
 The PostgreSQL query to execute. It must return at most one row and exactly one
-column. The default is `SELECT current_database()`. The result is converted to
-text; SQL `NULL` becomes an empty string. Use an aggregate, `LIMIT 1`, or an
-appropriate `WHERE` clause for queries that could return several rows. Blind
-extraction needs several HTTP requests per result byte, so larger results take
-longer. The returned text is displayed and saved as loot.
+column, and the value must remain stable throughout extraction. Each timing
+probe executes the query again; there is no shared database snapshot. A value
+that changes between probes can produce reconstructed bytes that no single
+query execution returned.
+
+The default is `SELECT current_database()`. The result is converted to UTF-8
+bytes; SQL `NULL` becomes an empty string. Use an aggregate, deterministic
+`ORDER BY` with `LIMIT 1`, or an appropriate `WHERE` clause for queries that
+could return several rows. Blind extraction needs several HTTP requests per
+result byte, so larger results take longer. The console shows an escaped,
+quoted representation, including escapes for Framework color markup, while the
+loot file contains the original bytes.
+
+### MaxRequests
+
+Advanced option limiting password-reset requests per timing check or extraction
+attempt. The default is `4096`. Successful AutoCheck probes count toward the
+following extraction's budget. Reaching the limit aborts the operation without
+saving a partial query result. Reduce the result size or increase this value
+when extracting larger values.
 
 ### SourceAddressHeader
 
@@ -124,9 +139,9 @@ VERBOSE => true
 [*] Running automatic check ("set AutoCheck false" to disable)
 [+] The target is vulnerable. Metabase 0.62.1 executed PostgreSQL conditional sleep probes
 [*] Extracting the SQL query result
-[*] {SQLi} Executing (SELECT COALESCE((SELECT current_database())::text, ''))
+[*] {SQLi} Executing (SELECT convert_to(COALESCE((SELECT current_database())::text, ''), 'UTF8'))
 [*] {SQLi} Time-based injection: expecting output of length 8
-[+] Query result: metabase
-[+] Query result saved to /tmp/msf-metabase-72898/loot/20261216142830_default_10.5.134.138_metabase.sqli.qu_514807.txt
+[+] Query result: "metabase"
+[+] Query result saved to /tmp/msf-metabase-72898/loot/20261216164106_default_10.5.134.138_metabase.sqli.qu_153334.txt
 [*] Auxiliary module execution completed
 ```
