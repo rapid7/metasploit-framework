@@ -115,7 +115,8 @@ selects plaintext HTTP and sends any mailbox password and authentication token
 in cleartext. Raw `HttpTrace` output is suppressed for these requests because it
 can expose those credentials.
 
-Successful mailbox authentication can store the supplied `USERNAME` and
+When the accepting SOAP peer address is available, successful mailbox
+authentication can store the supplied `USERNAME` and
 `PASSWORD` as a verified Zimbra SOAP credential. This also applies during
 `check`, before vulnerability confirmation. A later failure or mailbox logout
 does not delete a stored credential. A credential-reporting failure can mean the
@@ -141,7 +142,9 @@ workspace IDs before sending a password. If it is absent or ambiguous,
 identification can populate ordinary service inventory first; confirm the
 destination and retry.
 
-Module-issued remote service and vulnerability reports require verified HTTPS
+Module-issued service and vulnerability reports require an explicit
+`WORKSPACE`; an implicit console selection can be stale after a data-service
+change. Remote reports also require verified HTTPS
 and have a 30-second deadline. Local reports use the captured database and
 workspace, the connection pool's configured checkout timeout, and PostgreSQL
 statement and lock limits of 30 seconds. These are per-statement limits, not a

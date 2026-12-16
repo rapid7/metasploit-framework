@@ -49,7 +49,7 @@ RSpec.describe 'Zimbra DataSource SSRF' do
     it "closes the authenticated session when credential reporting is interrupted during #{operation}" do
       allow(mod).to receive(:zimbra_authenticate).and_return(status: :success, token: 'original-token', http_code: 200)
       interruption = Interrupt.new('operator cancelled reporting')
-      expect(mod).to receive(:zimbra_store_valid_credential).with(reporting, user: 'user@example.invalid', private: 'synthetic', proof: 200).and_raise(interruption)
+      expect(mod).to receive(:zimbra_store_valid_credential).with(reporting, user: 'user@example.invalid', private: 'synthetic', proof: 200, peerinfo: nil).and_raise(interruption)
       expect(mod).not_to receive(:zimbra_get_info)
       expect(mod).not_to receive(:zimbra_data_source_test)
       expect(mod).to receive(:zimbra_data_source_end_session).with('original-token').and_return(status: :success)
@@ -104,6 +104,28 @@ RSpec.describe 'Zimbra DataSource SSRF' do
 
       mod.run
     end
+  end
+
+  it 'uses the selected CalDAV path and port without recording anonymous success as a credential' do
+    mod.datastore.merge!('ACTION' => 'PATHPROBE', 'SSRF_PORT' => 8080, 'SSRF_PATH' => '/calendar/', 'CONN_TYPE' => 'ssl')
+    expect(mod).to receive(:zimbra_data_source_test).with('original-token', hash_including(type: 'caldav', port: 8080, principal: '/calendar/', connection: 'ssl')).once.and_return(status: :success, state: :responded, authenticated: false, error: '')
+    expect(mod).to receive(:zimbra_store_loot) do |_type, _mime, _host, data, *_rest|
+      expect(JSON.parse(data)).to include('protocol' => 'caldav', 'principal' => '/calendar/')
+      { path: '/tmp/results.json', reporting: { status: :unavailable } }
+    end
+    expect(mod).to receive(:report_vuln)
+    expect(mod).not_to receive(:zimbra_store_valid_credential).with(anything, hash_including(login: false))
+    expect(mod).to receive(:close_session).with('original-token')
+
+    mod.run
+  end
+
+  it 'rejects PATHPROBE STARTTLS before authentication' do
+    mod.datastore.merge!('ACTION' => 'PATHPROBE', 'CONN_TYPE' => 'tls')
+    expect(mod).not_to receive(:zimbra_authenticate)
+
+    expect(mod.check.code).to eq('unknown')
+    expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /not STARTTLS/)
   end
 
   it 'rejects oversized and reversed ranges before expanding them' do

@@ -167,7 +167,7 @@ class MetasploitModule < Msf::Auxiliary
     reporting = zimbra_credential_report_context
     result = zimbra_authenticate(username, password)
     if result[:status] == :success
-      zimbra_store_valid_credential(reporting, user: username, private: password, proof: result[:http_code])
+      zimbra_store_valid_credential(reporting, user: username, private: password, proof: result[:http_code], peerinfo: result[:peerinfo])
     end
     yield result
   ensure
