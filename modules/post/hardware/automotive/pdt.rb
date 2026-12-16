@@ -24,6 +24,7 @@ class MetasploitModule < Msf::Post
           (e.g. airbags, battery clamps, etc.) via the service routine. (ISO 26021)
         },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2017-10-20',
         'Author' => [
           'Johannes Braun',    # original research
           'Juergen Duerrwang', # original research

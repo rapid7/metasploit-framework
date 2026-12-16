@@ -48,6 +48,7 @@ class MetasploitModule < Msf::Auxiliary
           'Pushpender Rathore' # native RA/RDNSS + DNS coercion
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2026-01-13',
         'References' => [
           ['CVE', '2026-20929'],
           ['URL', 'https://www.rfc-editor.org/rfc/rfc8106'],
