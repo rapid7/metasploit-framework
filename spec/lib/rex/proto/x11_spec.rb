@@ -50,10 +50,10 @@ RSpec.describe Rex::Proto::X11 do
     "\x56\x45\x52\x4c\x41\x59\x5f\x56\x49\x53\x55\x41\x4c\x53\x00\x00"
   end
 
-  describe 'X11GetPropertyResponseHeader' do
+  describe 'X11GetPropertyResponse' do
     context '#read' do
-      it do
-        response = Rex::Proto::X11::X11GetPropertyResponseHeader.read(get_property_resp)
+      it 'reads the property type, sequence number and value length' do
+        response = Rex::Proto::X11::X11GetPropertyResponse.read(get_property_resp)
         expect(response.get_property_type).to eq(31) # \x1f\x00\x00\x00
         expect(response.sequence_number).to eq(4) # \x04\x00
         expect(response.value_length).to eq(121)
