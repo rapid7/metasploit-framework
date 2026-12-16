@@ -25,6 +25,7 @@ class MetasploitModule < Msf::Auxiliary
         'Gregor Kopf', # Original Discovery
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2010-10-06',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [IOC_IN_LOGS],
