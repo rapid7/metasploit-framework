@@ -2090,7 +2090,7 @@
     "fullname": "auxiliary/admin/http/cnpilot_r_cmd_exec",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-12-19",
     "type": "auxiliary",
     "author": [
       "Karn Ganeshen <KarnGaneshen@gmail.com>"
@@ -2119,7 +2119,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-15 18:43:12 +0000",
     "path": "/modules/auxiliary/admin/http/cnpilot_r_cmd_exec.rb",
     "is_install_path": true,
     "ref_name": "admin/http/cnpilot_r_cmd_exec",
@@ -2144,7 +2144,7 @@
     "fullname": "auxiliary/admin/http/cnpilot_r_fpt",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-12-19",
     "type": "auxiliary",
     "author": [
       "Karn Ganeshen <KarnGaneshen@gmail.com>"
@@ -2173,7 +2173,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-15 18:43:12 +0000",
     "path": "/modules/auxiliary/admin/http/cnpilot_r_fpt.rb",
     "is_install_path": true,
     "ref_name": "admin/http/cnpilot_r_fpt",
@@ -2198,7 +2198,7 @@
     "fullname": "auxiliary/admin/http/contentkeeper_fileaccess",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-04-03",
     "type": "auxiliary",
     "author": [
       "aushack <patrick@osisecurity.com.au>"
@@ -2228,7 +2228,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-15 18:43:12 +0000",
     "path": "/modules/auxiliary/admin/http/contentkeeper_fileaccess.rb",
     "is_install_path": true,
     "ref_name": "admin/http/contentkeeper_fileaccess",
@@ -3179,7 +3179,7 @@
     "fullname": "auxiliary/admin/http/iomega_storcenterpro_sessionid",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-07-01",
     "type": "auxiliary",
     "author": [
       "aushack <patrick@osisecurity.com.au>"
@@ -3208,7 +3208,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-15 18:43:12 +0000",
     "path": "/modules/auxiliary/admin/http/iomega_storcenterpro_sessionid.rb",
     "is_install_path": true,
     "ref_name": "admin/http/iomega_storcenterpro_sessionid",
@@ -3293,7 +3293,7 @@
     "fullname": "auxiliary/admin/http/jboss_bshdeployer",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-04-26",
     "type": "auxiliary",
     "author": [
       "us3r777 <us3r777@n0b0.so>"
@@ -3324,7 +3324,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-05-16 01:16:37 +0000",
+    "mod_time": "2026-12-15 18:43:12 +0000",
     "path": "/modules/auxiliary/admin/http/jboss_bshdeployer.rb",
     "is_install_path": true,
     "ref_name": "admin/http/jboss_bshdeployer",
@@ -3360,7 +3360,7 @@
     "fullname": "auxiliary/admin/http/jboss_deploymentfilerepository",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-04-26",
     "type": "auxiliary",
     "author": [
       "us3r777 <us3r777@n0b0.so>"
@@ -3391,7 +3391,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-05-16 01:16:37 +0000",
+    "mod_time": "2026-12-15 18:43:12 +0000",
     "path": "/modules/auxiliary/admin/http/jboss_deploymentfilerepository.rb",
     "is_install_path": true,
     "ref_name": "admin/http/jboss_deploymentfilerepository",
@@ -4234,7 +4234,7 @@
     "fullname": "auxiliary/admin/http/nacos_auth_bypass",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2021-04-27",
     "type": "auxiliary",
     "author": [
       "K3ysTr0K3R"
@@ -4265,7 +4265,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-09-02 14:07:48 +0000",
+    "mod_time": "2026-12-15 18:43:12 +0000",
     "path": "/modules/auxiliary/admin/http/nacos_auth_bypass.rb",
     "is_install_path": true,
     "ref_name": "admin/http/nacos_auth_bypass",
@@ -4774,7 +4774,7 @@
     "fullname": "auxiliary/admin/http/novell_file_reporter_filedelete",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2011-06-27",
     "type": "auxiliary",
     "author": [
       "Luigi Auriemma",
@@ -4805,7 +4805,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-05-16 01:16:37 +0000",
+    "mod_time": "2026-12-15 18:43:12 +0000",
     "path": "/modules/auxiliary/admin/http/novell_file_reporter_filedelete.rb",
     "is_install_path": true,
     "ref_name": "admin/http/novell_file_reporter_filedelete",
@@ -6000,7 +6000,7 @@
     "fullname": "auxiliary/admin/http/typo3_sa_2010_020",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-10-06",
     "type": "auxiliary",
     "author": [
       "Chris John Riley",
@@ -6031,7 +6031,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-15 18:43:12 +0000",
     "path": "/modules/auxiliary/admin/http/typo3_sa_2010_020.rb",
     "is_install_path": true,
     "ref_name": "admin/http/typo3_sa_2010_020",
@@ -6122,7 +6122,7 @@
     "fullname": "auxiliary/admin/http/ulterius_file_download",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-11-13",
     "type": "auxiliary",
     "author": [
       "Rick Osgood",
@@ -6152,7 +6152,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-05-16 01:16:37 +0000",
+    "mod_time": "2026-12-15 18:43:12 +0000",
     "path": "/modules/auxiliary/admin/http/ulterius_file_download.rb",
     "is_install_path": true,
     "ref_name": "admin/http/ulterius_file_download",
@@ -43005,7 +43005,7 @@
     "fullname": "auxiliary/scanner/http/nginx_source_disclosure",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-06-11",
     "type": "auxiliary",
     "author": [
       "Tiago Ferreira <tiago.ccna@gmail.com>"
@@ -43037,7 +43037,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-15 18:43:12 +0000",
     "path": "/modules/auxiliary/scanner/http/nginx_source_disclosure.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/nginx_source_disclosure",
