@@ -27,6 +27,7 @@ class MetasploitModule < Msf::Auxiliary
           ['CVE', '2008-4114'],
           ['BID', '31179'],
         ],
+        'DisclosureDate' => '2008-09-15',
         'Notes' => {
           'Stability' => [CRASH_SERVICE_DOWN],
           'SideEffects' => [],

@@ -41,6 +41,7 @@ class MetasploitModule < Msf::Auxiliary
         ],
         'Author' => [ 'Cupidon-3005', 'jduck' ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2011-02-14',
         'Notes' => {
           'Stability' => [CRASH_SERVICE_DOWN],
           'SideEffects' => [],
