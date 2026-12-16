@@ -124,6 +124,9 @@ password was stored but its login record was not. Check the captured data
 service and workspace named in the warning before retrying. Remote context setup
 and each credential-reporting transaction have a 30-second deadline.
 Module-issued remote API responses are limited to 4 MiB before JSON decoding.
+Authenticated proxies are not used for these reports because the selected
+origin's TLS settings do not authenticate the proxy connection. Cancellation
+during connection setup can wait for the 30-second deadline.
 
 Use `db_status` to inspect the destination and `set WORKSPACE <name>` to select
 the reporting workspace. An effective `WORKSPACE` value, including one inherited

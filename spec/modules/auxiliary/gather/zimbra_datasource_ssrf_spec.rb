@@ -91,9 +91,10 @@ RSpec.describe 'Zimbra DataSource SSRF' do
     it "saves completed results and accepted credentials before a #{error_class} vulnerability-reporting failure" do
       mod.datastore.merge!('PORTS' => '143', 'DsUsername' => 'remote-user', 'DsPassword' => 'remote-password')
       allow(mod).to receive(:zimbra_data_source_test).and_return(status: :success, state: :authenticated, authenticated: true, error: '')
-      expect(mod).to receive(:zimbra_store_loot).ordered do |_type, _mime, _host, data, *_rest|
+      expect(mod).to receive(:zimbra_store_loot).ordered do |_type, _mime, _host, data, *_rest, &acknowledge|
         expect(JSON.parse(data)['results'].first).to include('state' => 'authenticated', 'credential' => { 'username' => 'remote-user' })
         expect(data).not_to include('remote-password')
+        acknowledge.call('/tmp/results.json')
         { path: '/tmp/results.json', reporting: { status: :unavailable } }
       end
       expect(mod).to receive(:print_good).with('Datasource results saved to /tmp/results.json').ordered

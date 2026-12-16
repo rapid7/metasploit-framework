@@ -28,7 +28,7 @@ class MetasploitModule < Msf::Auxiliary
           datasource is created. Zimbra 10.1.16 and 10.1.20 through 10.1.22 are
           affected; the introduced release is unknown and no public fix is known.
         },
-        'Author' => ['Jonah Burgess'], # Vulnerability discovery and Metasploit module
+        'Author' => ['Jonah Burgess'], # Discovery, research, PoC and Metasploit module
         'License' => MSF_LICENSE,
         'References' => [
           ['CVE', '2026-93632'],
@@ -125,10 +125,10 @@ class MetasploitModule < Msf::Auxiliary
       # A remote loopback or split-DNS name is not a Framework workspace host.
       # Preserve the viewpoint in structured loot instead of inventing services.
       data = { via: { host: rhost, port: rport, ssl: ssl }, protocol: action.name == 'PATHPROBE' ? 'caldav' : datastore['DS_TYPE'], connection: datastore['CONN_TYPE'], principal: action.name == 'PATHPROBE' ? datastore['SSRF_PATH'] : nil, results: records }
-      saved = zimbra_store_loot('zimbra.datasource.ssrf', 'application/json', rhost, JSON.pretty_generate(data), 'zimbra-datasource-results.json', 'Zimbra datasource connection results', @soap_service)
-      path = saved.fetch(:path)
+      saved = zimbra_store_loot('zimbra.datasource.ssrf', 'application/json', rhost, JSON.pretty_generate(data), 'zimbra-datasource-results.json', 'Zimbra datasource connection results', @soap_service) do |path|
+        print_good("Datasource results saved to #{path}")
+      end
       zimbra_print_loot_warning(saved)
-      print_good("Datasource results saved to #{path}")
       record_datasource_credential(reporting, username, password) if records.any? { |record| record[:credential] }
       report_datasource_vulnerability if records.any? { |record| %i[authenticated responded http_response caldav_response].include?(record[:state]) }
       fail_for_result!(failure, 'Datasource test stopped after saving partial results') if failure
