@@ -14513,7 +14513,7 @@
     "fullname": "auxiliary/dos/dhcp/isc_dhcpd_clientid",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-05-17",
     "type": "auxiliary",
     "author": [
       "sid",
@@ -14531,7 +14531,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-15 08:43:24 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/dhcp/isc_dhcpd_clientid.rb",
     "is_install_path": true,
     "ref_name": "dos/dhcp/isc_dhcpd_clientid",
@@ -14679,7 +14679,7 @@
     "fullname": "auxiliary/dos/freebsd/nfsd/nfsd_mount",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2006-02-26",
     "type": "auxiliary",
     "author": [
       "MC <mc@metasploit.com>"
@@ -14696,7 +14696,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-15 08:43:24 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/freebsd/nfsd/nfsd_mount.rb",
     "is_install_path": true,
     "ref_name": "dos/freebsd/nfsd/nfsd_mount",
@@ -15698,7 +15698,7 @@
     "fullname": "auxiliary/dos/http/ms15_034_ulonglongadd",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-04-14",
     "type": "auxiliary",
     "author": [
       "Bill Finlayson",
@@ -15732,7 +15732,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-15 11:57:01 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/http/ms15_034_ulonglongadd.rb",
     "is_install_path": true,
     "ref_name": "dos/http/ms15_034_ulonglongadd",
@@ -16100,7 +16100,7 @@
     "fullname": "auxiliary/dos/http/tautulli_shutdown_exec",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2019-12-18",
     "type": "auxiliary",
     "author": [
       "Ismail Tasdelen"
@@ -16129,7 +16129,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-05-09 00:08:33 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/http/tautulli_shutdown_exec.rb",
     "is_install_path": true,
     "ref_name": "dos/http/tautulli_shutdown_exec",
@@ -16152,7 +16152,7 @@
     "fullname": "auxiliary/dos/http/ua_parser_js_redos",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2018-04-26",
     "type": "auxiliary",
     "author": [
       "Ryan Knell,  Sonatype Security Research",
@@ -16183,7 +16183,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-05-09 00:08:33 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/http/ua_parser_js_redos.rb",
     "is_install_path": true,
     "ref_name": "dos/http/ua_parser_js_redos",
@@ -16309,7 +16309,7 @@
     "fullname": "auxiliary/dos/http/wordpress_directory_traversal_dos",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2016-08-20",
     "type": "auxiliary",
     "author": [
       "Yorick Koster",
@@ -16340,7 +16340,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/http/wordpress_directory_traversal_dos.rb",
     "is_install_path": true,
     "ref_name": "dos/http/wordpress_directory_traversal_dos",
@@ -16476,7 +16476,7 @@
     "fullname": "auxiliary/dos/http/ws_dos",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-11-08",
     "type": "auxiliary",
     "author": [
       "Ryan Knell,  Sonatype Security Research",
@@ -16484,7 +16484,6 @@
     ],
     "description": "This module exploits a Denial of Service vulnerability in npm module \"ws\".\n        By sending a specially crafted value of the Sec-WebSocket-Extensions header on the initial WebSocket upgrade request, the ws component will crash.",
     "references": [
-      "CVE-2016-10542",
       "URL-https://nodesecurity.io/advisories/550",
       "CWE-400"
     ],
@@ -16494,7 +16493,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/http/ws_dos.rb",
     "is_install_path": true,
     "ref_name": "dos/http/ws_dos",
@@ -16731,7 +16730,7 @@
     "fullname": "auxiliary/dos/misc/memcached",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2011-03-15",
     "type": "auxiliary",
     "author": [
       "Gregory Man <man.gregory@gmail.com>"
@@ -16748,7 +16747,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/misc/memcached.rb",
     "is_install_path": true,
     "ref_name": "dos/misc/memcached",
@@ -16853,7 +16852,7 @@
     "fullname": "auxiliary/dos/rpc/rpcbomb",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-05-03",
     "type": "auxiliary",
     "author": [
       "guidovranken",
@@ -16871,7 +16870,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-30 14:15:16 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/rpc/rpcbomb.rb",
     "is_install_path": true,
     "ref_name": "dos/rpc/rpcbomb",
@@ -16894,7 +16893,7 @@
     "fullname": "auxiliary/dos/samba/lsa_addprivs_heap",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2007-05-14",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>"
@@ -16916,7 +16915,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2025-05-15 08:43:24 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/samba/lsa_addprivs_heap.rb",
     "is_install_path": true,
     "ref_name": "dos/samba/lsa_addprivs_heap",
@@ -16939,7 +16938,7 @@
     "fullname": "auxiliary/dos/samba/lsa_transnames_heap",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2007-05-14",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>"
@@ -16961,7 +16960,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2025-05-15 08:43:24 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/samba/lsa_transnames_heap.rb",
     "is_install_path": true,
     "ref_name": "dos/samba/lsa_transnames_heap",
@@ -16984,7 +16983,7 @@
     "fullname": "auxiliary/dos/samba/read_nttrans_ea_list",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-08-05",
     "type": "auxiliary",
     "author": [
       "Jeremy Allison",
@@ -17009,7 +17008,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2025-05-15 08:43:24 +0000",
+    "mod_time": "2026-12-16 00:41:31 +0000",
     "path": "/modules/auxiliary/dos/samba/read_nttrans_ea_list.rb",
     "is_install_path": true,
     "ref_name": "dos/samba/read_nttrans_ea_list",
@@ -78924,6 +78923,69 @@
       ],
       "Reliability": [
         "repeatable-session"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
+  "exploit_linux/http/f5_bigip_apm_oauth_rce_cve_2026_94127": {
+    "name": "F5 BIG-IP APM OAuth Authorization Server UserInfo Heap Overflow RCE",
+    "fullname": "exploit/linux/http/f5_bigip_apm_oauth_rce_cve_2026_94127",
+    "aliases": [],
+    "rank": 200,
+    "disclosure_date": "2026-09-22",
+    "type": "exploit",
+    "author": [
+      "Sina Kheirkhah ( <Sina Kheirkhah (@SinSinology) of watchTowr (@watchTowrcyber)>",
+      "Deral Heiland"
+    ],
+    "description": "This module exploits an unauthenticated heap overflow in the BIG-IP\n          APM OAuth UserInfo endpoint. An oversized Authorization value is\n          copied into a fixed allocation and overwrites an adjacent callback\n          object. The selected target supplies exact-build heap and non-PIE TMM\n          control-flow values, evaluates Tcl, installs a one-shot tmm.finish\n          command, and exits TMM so the payload runs as root.\n\n          The virtual server must use an APM access policy and an OAuth\n          Authorization Server profile with JWT and OpenID Connect enabled.\n          Only the exact builds represented by the module targets are supported.",
+    "references": [
+      "CVE-2026-94127",
+      "URL-https://my.f5.com/manage/s/article/K000162605",
+      "URL-https://github.com/watchtowrlabs/watchTowr-vs-f5-bigip-PreAuth-RCE-CVE-2026-94127"
+    ],
+    "platform": "Linux,Unix",
+    "arch": "cmd",
+    "rport": 443,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "F5 BIG-IP 21.1.0 build 0.0.38",
+      "F5 BIG-IP 17.5.0 build 0.0.15"
+    ],
+    "mod_time": "2026-12-16 14:44:15 +0000",
+    "path": "/modules/exploits/linux/http/f5_bigip_apm_oauth_rce_cve_2026_94127.rb",
+    "is_install_path": true,
+    "ref_name": "linux/http/f5_bigip_apm_oauth_rce_cve_2026_94127",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-service-restarts"
+      ],
+      "SideEffects": [
+        "artifacts-on-disk",
+        "config-changes",
+        "ioc-in-logs"
+      ],
+      "Reliability": [
+        "first-attempt-fail",
+        "event-dependent"
       ]
     },
     "session_types": false,
