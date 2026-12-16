@@ -127,6 +127,7 @@ RSpec.describe Msf::RPC::RPC_Session do
         buffer = instance_double(Rex::Ui::Text::Input::Buffer)
         input = test_command + "\n"
         allow(buffer).to receive(:put).with(input).and_return(input.length)
+        allow(buffer).to receive(:fd).and_return(instance_double(::IO))
         buffer
       end
 
@@ -154,6 +155,29 @@ RSpec.describe Msf::RPC::RPC_Session do
         it 'returns result: success and pushes command to user_input' do
           expect(response).to eq({ 'result' => 'success' })
         end
+      end
+    end
+
+    context 'when the input buffer was closed by a previous interaction' do
+      # Regression: after a channel interact ends, user_input.fd is nil. The UI
+      # must be re-initialized, or the next channel's interact_stream selects on a
+      # nil fd and raises `undefined method 'closed?' for nil`.
+      let(:closed_input) do
+        buffer = instance_double(Rex::Ui::Text::Input::Buffer)
+        allow(buffer).to receive(:fd).and_return(nil)
+        buffer
+      end
+
+      before do
+        allow(session).to receive(:user_output).and_return(user_output)
+        allow(session).to receive(:user_input).and_return(closed_input)
+        allow(session).to receive(:init_ui).and_invoke(init_ui_handler)
+        allow(session).to receive(:interacting).and_return(false)
+      end
+
+      it 're-initializes the UI and returns result: success' do
+        expect(response).to eq({ 'result' => 'success' })
+        expect(session).to have_received(:init_ui)
       end
     end
   end

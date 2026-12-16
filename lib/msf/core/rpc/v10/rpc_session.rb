@@ -342,7 +342,12 @@ class RPC_Session < RPC_Base
       end
     end
 
-    unless session.user_output.respond_to? :dump_buffer
+    # A previous channel interaction can leave the session's input buffer closed
+    # (user_input.fd == nil). Re-initialize the buffer UI in that case too, otherwise
+    # the next channel's interact_stream selects on a nil fd and the interact thread
+    # dies with `undefined method 'closed?' for nil`, wedging the session over RPC.
+    unless session.user_output.respond_to?(:dump_buffer) &&
+           session.user_input.respond_to?(:fd) && session.user_input.fd
       session.init_ui(Rex::Ui::Text::Input::Buffer.new, Rex::Ui::Text::Output::Buffer.new)
     end
 
