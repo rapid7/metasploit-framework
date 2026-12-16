@@ -17085,7 +17085,7 @@
     "fullname": "auxiliary/dos/scada/allen_bradley_pccc",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-05-18",
     "type": "auxiliary",
     "author": [
       "José Diogo Monteiro <jdlopes@student.dei.uc.pt>",
@@ -17104,7 +17104,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-16 22:50:58 +0000",
     "path": "/modules/auxiliary/dos/scada/allen_bradley_pccc.rb",
     "is_install_path": true,
     "ref_name": "dos/scada/allen_bradley_pccc",
@@ -17247,7 +17247,7 @@
     "fullname": "auxiliary/dos/scada/siemens_siprotec4",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-07-17",
     "type": "auxiliary",
     "author": [
       "M. Can Kurnaz"
@@ -17264,7 +17264,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-15 08:43:24 +0000",
+    "mod_time": "2026-12-16 22:50:58 +0000",
     "path": "/modules/auxiliary/dos/scada/siemens_siprotec4.rb",
     "is_install_path": true,
     "ref_name": "dos/scada/siemens_siprotec4",
@@ -17416,7 +17416,7 @@
     "fullname": "auxiliary/dos/solaris/lpd/cascade_delete",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2005-08-08",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>",
@@ -17434,7 +17434,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-15 08:43:24 +0000",
+    "mod_time": "2026-12-16 22:50:58 +0000",
     "path": "/modules/auxiliary/dos/solaris/lpd/cascade_delete.rb",
     "is_install_path": true,
     "ref_name": "dos/solaris/lpd/cascade_delete",
@@ -18673,7 +18673,7 @@
     "fullname": "auxiliary/dos/windows/smb/ms05_047_pnp",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2005-10-11",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>"
@@ -18697,7 +18697,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2025-05-13 23:28:13 +0000",
+    "mod_time": "2026-12-16 22:50:58 +0000",
     "path": "/modules/auxiliary/dos/windows/smb/ms05_047_pnp.rb",
     "is_install_path": true,
     "ref_name": "dos/windows/smb/ms05_047_pnp",
@@ -18773,7 +18773,7 @@
     "fullname": "auxiliary/dos/windows/smb/ms06_063_trans",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2006-07-28",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>"
@@ -18797,7 +18797,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2025-05-13 23:28:13 +0000",
+    "mod_time": "2026-12-16 22:50:58 +0000",
     "path": "/modules/auxiliary/dos/windows/smb/ms06_063_trans.rb",
     "is_install_path": true,
     "ref_name": "dos/windows/smb/ms06_063_trans",
@@ -18820,7 +18820,7 @@
     "fullname": "auxiliary/dos/windows/smb/ms09_001_write",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2008-09-15",
     "type": "auxiliary",
     "author": [
       "j.v.vallejo <j.v.vallejo@gmail.com>"
@@ -18844,7 +18844,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2025-05-13 23:28:13 +0000",
+    "mod_time": "2026-12-16 22:50:58 +0000",
     "path": "/modules/auxiliary/dos/windows/smb/ms09_001_write.rb",
     "is_install_path": true,
     "ref_name": "dos/windows/smb/ms09_001_write",
@@ -18867,7 +18867,7 @@
     "fullname": "auxiliary/dos/windows/smb/ms09_050_smb2_negotiate_pidhigh",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-09-07",
     "type": "auxiliary",
     "author": [
       "Laurent Gaffie <laurent.gaffie@gmail.com>",
@@ -18887,7 +18887,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-02 16:05:19 +0000",
+    "mod_time": "2026-12-16 22:50:58 +0000",
     "path": "/modules/auxiliary/dos/windows/smb/ms09_050_smb2_negotiate_pidhigh.rb",
     "is_install_path": true,
     "ref_name": "dos/windows/smb/ms09_050_smb2_negotiate_pidhigh",
@@ -18913,7 +18913,7 @@
     "fullname": "auxiliary/dos/windows/smb/ms09_050_smb2_session_logoff",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-09-07",
     "type": "auxiliary",
     "author": [
       "sf <stephen_fewer@harmonysecurity.com>"
@@ -18930,7 +18930,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-02 16:04:51 +0000",
+    "mod_time": "2026-12-16 22:50:58 +0000",
     "path": "/modules/auxiliary/dos/windows/smb/ms09_050_smb2_session_logoff.rb",
     "is_install_path": true,
     "ref_name": "dos/windows/smb/ms09_050_smb2_session_logoff",
@@ -18956,7 +18956,7 @@
     "fullname": "auxiliary/dos/windows/smb/ms10_006_negotiate_response_loop",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-11-11",
     "type": "auxiliary",
     "author": [
       "Laurent Gaffie <laurent.gaffie@gmail.com>",
@@ -18975,7 +18975,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-13 23:28:13 +0000",
+    "mod_time": "2026-12-16 23:03:01 +0000",
     "path": "/modules/auxiliary/dos/windows/smb/ms10_006_negotiate_response_loop.rb",
     "is_install_path": true,
     "ref_name": "dos/windows/smb/ms10_006_negotiate_response_loop",
@@ -18998,7 +18998,7 @@
     "fullname": "auxiliary/dos/windows/smb/ms10_054_queryfs_pool_overflow",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-08-10",
     "type": "auxiliary",
     "author": [
       "Laurent Gaffie <laurent.gaffie@gmail.com>",
@@ -19023,7 +19023,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2025-05-13 23:28:13 +0000",
+    "mod_time": "2026-12-16 22:50:58 +0000",
     "path": "/modules/auxiliary/dos/windows/smb/ms10_054_queryfs_pool_overflow.rb",
     "is_install_path": true,
     "ref_name": "dos/windows/smb/ms10_054_queryfs_pool_overflow",
@@ -19046,7 +19046,7 @@
     "fullname": "auxiliary/dos/windows/smb/ms11_019_electbowser",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2011-02-14",
     "type": "auxiliary",
     "author": [
       "Cupidon-3005",
@@ -19067,7 +19067,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-13 23:28:13 +0000",
+    "mod_time": "2026-12-16 22:50:58 +0000",
     "path": "/modules/auxiliary/dos/windows/smb/ms11_019_electbowser.rb",
     "is_install_path": true,
     "ref_name": "dos/windows/smb/ms11_019_electbowser",
