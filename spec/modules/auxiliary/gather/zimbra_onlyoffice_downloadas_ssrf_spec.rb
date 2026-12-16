@@ -220,6 +220,24 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF manual-recovery logout' do
     expect(mod.check.code).to eq('unknown')
   end
 
+  it 'saves an acknowledged item ID before preserving a later revision and logging out' do
+    state[:recovery_context] = { account: 'user@example.invalid', account_uuid: '33333333-3333-4333-8333-333333333333' }
+    expect(mod).to receive(:zimbra_store_loot).ordered do |_type, _mime, _host, data, *_rest|
+      expect(JSON.parse(data).dig('document', 'id')).to eq('42')
+      { path: '/tmp/document-identity.json', reporting: { status: :unavailable } }
+    end
+    expect(mod).to receive(:zimbra_onlyoffice_document_state).with('original-token', id: '42').ordered.and_return(status: :success, id: '42', version: 2)
+    expect(mod).not_to receive(:zimbra_soap_request)
+    expect(mod).to receive(:zimbra_onlyoffice_end_session).with('original-token').ordered.and_return(status: :success)
+
+    expect(mod.send(:cleanup_owned_state)).to be(false)
+    expect(mod.instance_variable_get(:@auth_token)).to be_nil
+    expect(mod.instance_variable_get(:@owned_document)).to equal(state)
+    expect(state[:receipt_id]).to eq('42')
+    expect(mod.instance_variable_get(:@document_receipt)).to eq('/tmp/document-identity.json')
+    expect(mod.check.code).to eq('unknown')
+  end
+
   it 'logs out while preserving a revised document and its recovery receipt' do
     expect(mod).to receive(:zimbra_onlyoffice_remove_document).with('original-token', state: state).and_return(status: :indeterminate, reason: 'The document has been revised')
     expect(mod).to receive(:zimbra_onlyoffice_end_session).with('original-token').and_return(status: :success)
