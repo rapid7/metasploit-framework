@@ -5,6 +5,8 @@
 # Current source: https://github.com/rapid7/metasploit-framework
 ##
 
+require 'net/ldap'
+require 'net/ldap/dn'
 require 'rex/proto/ldap/sasl_srp'
 
 class MetasploitModule < Msf::Auxiliary
