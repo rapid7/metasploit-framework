@@ -62301,7 +62301,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-16 20:07:04 +0000",
     "path": "/modules/auxiliary/scanner/ubiquiti/ubiquiti_discover.rb",
     "is_install_path": true,
     "ref_name": "scanner/ubiquiti/ubiquiti_discover",
