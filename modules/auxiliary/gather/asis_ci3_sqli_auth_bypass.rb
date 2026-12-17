@@ -23,7 +23,8 @@ class MetasploitModule < Msf::Auxiliary
           administrator session without valid credentials.
         },
         'Author' => [
-          'atoz-chevara' # vulnerability discovery and Metasploit module
+          'atoz-chevara', # vulnerability discovery and PoC (Packet Storm 181355)
+          'atoz-chevara'  # Metasploit module
         ],
         'License' => MSF_LICENSE,
         'References' => [
@@ -37,7 +38,7 @@ class MetasploitModule < Msf::Auxiliary
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'SideEffects' => [IOC_IN_LOGS],
-          'Reliability' => []
+          'Reliability' => [REPEATABLE_SESSION]
         }
       )
     )
