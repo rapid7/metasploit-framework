@@ -52611,7 +52611,7 @@
     "fullname": "auxiliary/scanner/misc/zenworks_preboot_fileaccess",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2012-02-23",
     "type": "auxiliary",
     "author": [
       "Luigi Auriemma",
@@ -52629,7 +52629,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-17 18:36:39 +0000",
     "path": "/modules/auxiliary/scanner/misc/zenworks_preboot_fileaccess.rb",
     "is_install_path": true,
     "ref_name": "scanner/misc/zenworks_preboot_fileaccess",
@@ -52637,15 +52637,13 @@
     "post_auth": false,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -53272,7 +53270,7 @@
     "fullname": "auxiliary/scanner/mssql/mssql_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "MC <mc@metasploit.com>"
@@ -53299,14 +53297,23 @@
       "sybase"
     ],
     "targets": null,
-    "mod_time": "2025-12-03 14:00:17 +0000",
+    "mod_time": "2026-12-17 18:56:43 +0000",
     "path": "/modules/auxiliary/scanner/mssql/mssql_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/mssql/mssql_login",
     "check": false,
     "post_auth": true,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -53548,7 +53555,7 @@
     "fullname": "auxiliary/scanner/mysql/mysql_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "Bernardo Damele A. G. <bernardo.damele@gmail.com>"
@@ -53563,7 +53570,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-11-02 15:07:26 +0000",
+    "mod_time": "2026-12-17 18:36:39 +0000",
     "path": "/modules/auxiliary/scanner/mysql/mysql_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/mysql/mysql_login",
@@ -53571,15 +53578,14 @@
     "post_auth": true,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -53960,7 +53966,7 @@
     "fullname": "auxiliary/scanner/nfs/nfsmount",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "tebo <tebo@attackresearch.com>"
@@ -53977,14 +53983,22 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2023-05-02 19:58:47 +0000",
+    "mod_time": "2026-12-17 18:56:43 +0000",
     "path": "/modules/auxiliary/scanner/nfs/nfsmount.rb",
     "is_install_path": true,
     "ref_name": "scanner/nfs/nfsmount",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -53994,7 +54008,7 @@
     "fullname": "auxiliary/scanner/nntp/nntp_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "bcoles <bcoles@gmail.com>"
@@ -54012,7 +54026,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-12-10 20:40:21 +0000",
+    "mod_time": "2026-12-17 18:36:39 +0000",
     "path": "/modules/auxiliary/scanner/nntp/nntp_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/nntp/nntp_login",
@@ -54020,15 +54034,14 @@
     "post_auth": true,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -54039,7 +54052,7 @@
     "fullname": "auxiliary/scanner/ntp/ntp_monlist",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-12-30",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>"
@@ -54057,14 +54070,22 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-17 18:56:43 +0000",
     "path": "/modules/auxiliary/scanner/ntp/ntp_monlist.rb",
     "is_install_path": true,
     "ref_name": "scanner/ntp/ntp_monlist",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -54074,7 +54095,7 @@
     "fullname": "auxiliary/scanner/ntp/ntp_nak_to_the_future",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-10-21",
     "type": "auxiliary",
     "author": [
       "Matthew Van Gundy of Cisco ASIG",
@@ -54093,7 +54114,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 18:36:39 +0000",
     "path": "/modules/auxiliary/scanner/ntp/ntp_nak_to_the_future.rb",
     "is_install_path": true,
     "ref_name": "scanner/ntp/ntp_nak_to_the_future",
@@ -54101,15 +54122,14 @@
     "post_auth": false,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "config-changes",
+        "ioc-in-logs"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -54188,7 +54208,7 @@
     "fullname": "auxiliary/scanner/ntp/ntp_readvar",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-05-05",
     "type": "auxiliary",
     "author": [
       "Ewerson Guimaraes(Crash) <crash@dclabs.com.br>",
@@ -54196,7 +54216,6 @@
     ],
     "description": "This module reads the system internal NTP variables. These variables contain\n          potentially sensitive information, such as the NTP software version, operating\n          system version, peers, and more.",
     "references": [
-      "CVE-2013-5211",
       "URL-https://www.rapid7.com/db/vulnerabilities/ntp-clock-variables-disclosure/"
     ],
     "platform": "",
@@ -54205,7 +54224,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-17 18:36:39 +0000",
     "path": "/modules/auxiliary/scanner/ntp/ntp_readvar.rb",
     "is_install_path": true,
     "ref_name": "scanner/ntp/ntp_readvar",
@@ -54213,15 +54232,13 @@
     "post_auth": false,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -54645,7 +54662,7 @@
     "fullname": "auxiliary/scanner/oracle/oracle_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "Patrik Karlsson <patrik@cqure.net>",
@@ -54663,7 +54680,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-17 18:56:43 +0000",
     "path": "/modules/auxiliary/scanner/oracle/oracle_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/oracle/oracle_login",
@@ -54671,15 +54688,15 @@
     "post_auth": true,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe",
+        "service-resource-loss"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -54990,7 +55007,7 @@
     "fullname": "auxiliary/scanner/pcanywhere/pcanywhere_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "theLightCosine <theLightCosine@metasploit.com>"
@@ -55005,14 +55022,23 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-17 18:56:43 +0000",
     "path": "/modules/auxiliary/scanner/pcanywhere/pcanywhere_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/pcanywhere/pcanywhere_login",
     "check": false,
     "post_auth": true,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -55147,14 +55173,13 @@
     "fullname": "auxiliary/scanner/portmap/portmap_amp",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-08-17",
     "type": "auxiliary",
     "author": [
       "xistence <xistence@0x90.nl>"
     ],
     "description": "This module can be used to discover Portmapper services which can be used in an\n        amplification DDoS attack against a third party.",
     "references": [
-      "CVE-2013-5211",
       "URL-https://www.cisa.gov/uscert/ncas/alerts/TA14-017A",
       "URL-http://blog.level3.com/security/a-new-ddos-reflection-attack-portmapper-an-early-warning-to-the-industry/"
     ],
@@ -55164,14 +55189,22 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-17 18:56:43 +0000",
     "path": "/modules/auxiliary/scanner/portmap/portmap_amp.rb",
     "is_install_path": true,
     "ref_name": "scanner/portmap/portmap_amp",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
