@@ -20785,7 +20785,7 @@
     "fullname": "auxiliary/gather/acronis_cyber_protect_machine_info_disclosure",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2022-11-08",
     "type": "auxiliary",
     "author": [
       "h00die-gr3y <h00die.gr3y@gmail.com>",
@@ -20817,7 +20817,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2024-11-26 16:10:14 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/acronis_cyber_protect_machine_info_disclosure.rb",
     "is_install_path": true,
     "ref_name": "gather/acronis_cyber_protect_machine_info_disclosure",
@@ -20845,7 +20845,7 @@
     "fullname": "auxiliary/gather/adobe_coldfusion_fileread_cve_2023_26360",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2023-03-14",
     "type": "auxiliary",
     "author": [
       "sf <stephen_fewer@harmonysecurity.com>"
@@ -20874,7 +20874,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2024-01-07 15:02:53 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/adobe_coldfusion_fileread_cve_2023_26360.rb",
     "is_install_path": true,
     "ref_name": "gather/adobe_coldfusion_fileread_cve_2023_26360",
@@ -21169,7 +21169,7 @@
     "fullname": "auxiliary/gather/android_htmlfileprovider",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-11-23",
     "type": "auxiliary",
     "author": [
       "Thomas Cannon",
@@ -21186,7 +21186,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/android_htmlfileprovider.rb",
     "is_install_path": true,
     "ref_name": "gather/android_htmlfileprovider",
@@ -21269,7 +21269,7 @@
     "fullname": "auxiliary/gather/android_stock_browser_uxss",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2014-09-01",
     "type": "auxiliary",
     "author": [
       "Rafay Baloch",
@@ -21287,7 +21287,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-03-11 21:31:08 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/android_stock_browser_uxss.rb",
     "is_install_path": true,
     "ref_name": "gather/android_stock_browser_uxss",
@@ -21319,7 +21319,7 @@
     "fullname": "auxiliary/gather/apache_rave_creds",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-03-13",
     "type": "auxiliary",
     "author": [
       "Andreas Guth",
@@ -21351,7 +21351,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/apache_rave_creds.rb",
     "is_install_path": true,
     "ref_name": "gather/apache_rave_creds",
@@ -21538,7 +21538,7 @@
     "fullname": "auxiliary/gather/argus_dvr_4_lfi_cve_2018_15745",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2018-08-29",
     "type": "auxiliary",
     "author": [
       "Maxwell Francis",
@@ -21569,7 +21569,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/argus_dvr_4_lfi_cve_2018_15745.rb",
     "is_install_path": true,
     "ref_name": "gather/argus_dvr_4_lfi_cve_2018_15745",
@@ -22143,7 +22143,7 @@
     "fullname": "auxiliary/gather/checkpoint_gateway_fileread_cve_2024_24919",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2024-05-28",
     "type": "auxiliary",
     "author": [
       "remmons-r7"
@@ -22175,7 +22175,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/checkpoint_gateway_fileread_cve_2024_24919.rb",
     "is_install_path": true,
     "ref_name": "gather/checkpoint_gateway_fileread_cve_2024_24919",
@@ -22831,7 +22831,7 @@
     "fullname": "auxiliary/gather/crushftp_authbypass_cve_2025_2825",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2025-03-21",
     "type": "auxiliary",
     "author": [
       "Outpost24",
@@ -22861,7 +22861,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-04-03 10:24:46 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/crushftp_authbypass_cve_2025_2825.rb",
     "is_install_path": true,
     "ref_name": "gather/crushftp_authbypass_cve_2025_2825",
@@ -22886,7 +22886,7 @@
     "fullname": "auxiliary/gather/crushftp_fileread_cve_2024_4040",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2024-04-18",
     "type": "auxiliary",
     "author": [
       "remmons-r7"
@@ -22915,7 +22915,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2024-05-03 12:01:48 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/crushftp_fileread_cve_2024_4040.rb",
     "is_install_path": true,
     "ref_name": "gather/crushftp_fileread_cve_2024_4040",
@@ -23483,7 +23483,7 @@
     "fullname": "auxiliary/gather/enum_dns",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2000-02-04",
     "type": "auxiliary",
     "author": [
       "Carlos Perez <carlos_perez@darkoperator.com>",
@@ -23504,7 +23504,7 @@
       "dns"
     ],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/enum_dns.rb",
     "is_install_path": true,
     "ref_name": "gather/enum_dns",
@@ -23765,7 +23765,7 @@
     "fullname": "auxiliary/gather/firefox_pdfjs_file_theft",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-08-06",
     "type": "auxiliary",
     "author": [
       "Unknown",
@@ -23784,7 +23784,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-03-11 21:31:08 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/firefox_pdfjs_file_theft.rb",
     "is_install_path": true,
     "ref_name": "gather/firefox_pdfjs_file_theft",
@@ -26425,7 +26425,7 @@
     "fullname": "auxiliary/gather/manageengine_adaudit_plus_xnode_enum",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2020-05-05",
     "type": "auxiliary",
     "author": [
       "Sahil Dhar",
@@ -26442,7 +26442,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2022-08-24 16:15:11 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/manageengine_adaudit_plus_xnode_enum.rb",
     "is_install_path": true,
     "ref_name": "gather/manageengine_adaudit_plus_xnode_enum",
@@ -26459,7 +26459,7 @@
     "fullname": "auxiliary/gather/manageengine_datasecurity_plus_xnode_enum",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2020-05-05",
     "type": "auxiliary",
     "author": [
       "Sahil Dhar",
@@ -26476,7 +26476,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2022-08-24 16:15:11 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/manageengine_datasecurity_plus_xnode_enum.rb",
     "is_install_path": true,
     "ref_name": "gather/manageengine_datasecurity_plus_xnode_enum",
@@ -27033,7 +27033,7 @@
     "fullname": "auxiliary/gather/netgear_password_disclosure",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-01-17",
     "type": "auxiliary",
     "author": [
       "Simon Kenin",
@@ -27067,7 +27067,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-15 11:57:01 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/netgear_password_disclosure.rb",
     "is_install_path": true,
     "ref_name": "gather/netgear_password_disclosure",
@@ -27709,7 +27709,7 @@
     "fullname": "auxiliary/gather/peplink_bauth_sqli",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-06-05",
     "type": "auxiliary",
     "author": [
       "X41 D-Sec GmbH <info@x41-dsec.de>",
@@ -27740,7 +27740,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-15 11:57:01 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/peplink_bauth_sqli.rb",
     "is_install_path": true,
     "ref_name": "gather/peplink_bauth_sqli",
@@ -28361,7 +28361,7 @@
     "fullname": "auxiliary/gather/rails_doubletap_file_read",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2019-03-13",
     "type": "auxiliary",
     "author": [
       "Carter Brainerd <0xCB@protonmail.com>",
@@ -28395,7 +28395,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-15 11:57:01 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/rails_doubletap_file_read.rb",
     "is_install_path": true,
     "ref_name": "gather/rails_doubletap_file_read",
@@ -29233,7 +29233,7 @@
     "fullname": "auxiliary/gather/solarwinds_servu_fileread_cve_2024_28995",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2024-06-05",
     "type": "auxiliary",
     "author": [
       "sfewer-r7",
@@ -29265,7 +29265,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-06-02 10:32:30 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/solarwinds_servu_fileread_cve_2024_28995.rb",
     "is_install_path": true,
     "ref_name": "gather/solarwinds_servu_fileread_cve_2024_28995",
@@ -29695,7 +29695,7 @@
     "fullname": "auxiliary/gather/twonky_authbypass_logleak",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2025-11-19",
     "type": "auxiliary",
     "author": [
       "remmons-r7"
@@ -29725,7 +29725,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-11-27 14:33:57 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/twonky_authbypass_logleak.rb",
     "is_install_path": true,
     "ref_name": "gather/twonky_authbypass_logleak",
@@ -30753,7 +30753,7 @@
     "fullname": "auxiliary/gather/xymon_info",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2016-02-08",
     "type": "auxiliary",
     "author": [
       "Markus Krell",
@@ -30774,7 +30774,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/xymon_info.rb",
     "is_install_path": true,
     "ref_name": "gather/xymon_info",
@@ -30848,7 +30848,7 @@
     "fullname": "auxiliary/gather/zimbra_ews_mailbox_access",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2026-10-08",
     "type": "auxiliary",
     "author": [
       "Crypto-Cat"
@@ -30877,7 +30877,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-11-11 14:12:29 +0000",
+    "mod_time": "2026-12-17 00:54:15 +0000",
     "path": "/modules/auxiliary/gather/zimbra_ews_mailbox_access.rb",
     "is_install_path": true,
     "ref_name": "gather/zimbra_ews_mailbox_access",
