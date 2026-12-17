@@ -40,7 +40,7 @@ class MetasploitModule < Msf::Auxiliary
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'Reliability' => [],
-          'SideEffects' => []
+          'SideEffects' => [IOC_IN_LOGS]
         }
       )
     )
@@ -52,11 +52,19 @@ class MetasploitModule < Msf::Auxiliary
     end
 
     checkcode = check_plugin_version_from_readme('contest-gallery', '28.1.5')
-    return checkcode unless checkcode == Exploit::CheckCode::Appears
+    version = checkcode.details[:version]
 
-    Exploit::CheckCode::Appears(
-      "Contest Gallery #{checkcode.details[:version]} is in the vulnerable range (before 28.1.5)"
-    )
+    if checkcode == Exploit::CheckCode::Appears
+      Exploit::CheckCode::Appears(
+        "Contest Gallery #{version} is in the vulnerable range (before 28.1.5)"
+      )
+    elsif checkcode == Exploit::CheckCode::Safe
+      Exploit::CheckCode::Safe(
+        "Contest Gallery #{version} is not vulnerable (fixed in 28.1.5)"
+      )
+    else
+      checkcode
+    end
   rescue Rex::ConnectionError => e
     Exploit::CheckCode::Unknown(e.message)
   end
@@ -77,6 +85,8 @@ class MetasploitModule < Msf::Auxiliary
         refs: references
       )
     when Exploit::CheckCode::Detected
+      print_status(checkcode.message)
+    when Exploit::CheckCode::Safe
       print_status(checkcode.message)
     else
       vprint_status(checkcode.message)
