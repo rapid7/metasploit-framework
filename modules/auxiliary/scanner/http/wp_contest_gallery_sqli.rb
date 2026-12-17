@@ -27,7 +27,8 @@ class MetasploitModule < Msf::Auxiliary
         },
         'Author' => [
           '4ravind-b', # vulnerability analysis and issue report
-          'Wordfence' # vulnerability discovery
+          'Wordfence', # vulnerability discovery
+          'arnavarya001' # module implementation
         ],
         'License' => MSF_LICENSE,
         'References' => [
