@@ -1,7 +1,7 @@
 require 'spec_helper'
 require 'csv'
 
-RSpec.describe 'Zimbra loginAs delegation' do
+RSpec.shared_context 'Zimbra loginAs module' do
   include_context 'Msf::Simple::Framework#modules loading'
 
   subject(:mod) do
@@ -15,6 +15,10 @@ RSpec.describe 'Zimbra loginAs delegation' do
       'VICTIM' => 'owner@example.test', 'VICTIM_PASSWORD' => 'owner-password'
     )
   end
+end
+
+RSpec.describe 'Zimbra loginAs delegation' do
+  include_context 'Zimbra loginAs module'
 
   it 'quotes CSV structure and marks formula-like message fields as text' do
     fields = ['=1+1', '+123@example.test', '-1', '@SUM(A1)', " \t=1", "\uFEFF=1", "\uFF1D1", "text,\"quoted\"\n=1", 'ordinary subject']
@@ -74,6 +78,26 @@ RSpec.describe 'Zimbra loginAs delegation' do
 
     expect(mod.check_simple).to eq(Msf::Exploit::CheckCode::Unknown)
     expect(mod.instance_variable_get(:@created_grant)).to equal(pending)
+  end
+
+  %w[GRANT REVOKE].each do |operation|
+    %w[AUTO ACCOUNT LEGACY_MAIL].each do |api|
+      it "identifies #{operation} with #{api} as fixed on 10.1.23" do
+        mod.datastore.merge!('ACTION' => operation, 'GRANT_API' => api)
+        allow(mod).to receive(:prepare_owner_context).and_return(status: :success, version: Rex::Version.new('10.1.23'))
+        allow(mod).to receive(:permission_state).and_return(status: :success, allow: operation == 'REVOKE', deny: false)
+        expect(mod).not_to receive(:mutate_permission)
+
+        result = mod.check
+        expect(result).to eq(Msf::Exploit::CheckCode::Safe)
+        expect(result.message).to include('both module-supported handlers are fixed', 'administrator recovery')
+      end
+    end
+  end
+
+  it 'keeps the legacy grant boundary at 10.1.22' do
+    versions = %w[10.1.22 10.1.23 10.1.24].map { |version| mod.send(:grant_path_state, Rex::Version.new(version), 'LEGACY_MAIL') }
+    expect(versions).to eq(%i[affected fixed fixed])
   end
 
   it 'distinguishes a missing grant from a fixed revocation handler' do
@@ -229,7 +253,7 @@ RSpec.describe 'Zimbra loginAs delegation' do
         stored = JSON.parse(data)
         expect(stored.fetch('owner').fetch('id')).to eq(context[:victim_uuid])
         expect(stored.fetch('grantee').fetch('id')).to eq(context[:grantee_uuid])
-        expect(stored.fetch('recovery')).to include('EXPECTED_OWNER_UUID to owner.id', 'EXPECTED_GRANTEE_UUID to grantee.id')
+        expect(stored.fetch('recovery')).to include('EXPECTED_OWNER_UUID to owner.id', 'EXPECTED_GRANTEE_UUID to grantee.id', 'On Zimbra 10.1.23 or later', 'administrator remove the grant identified by the recorded owner and grantee UUIDs')
         '/tmp/revoke-recovery.json'
       end
       expect(mod).to receive(:mutate_permission).with(context, 'LEGACY_MAIL', grant: false) do
@@ -338,6 +362,102 @@ RSpec.describe 'Zimbra loginAs delegation' do
         mod.datastore.merge!('AutoCheck' => true, 'ForceExploit' => true)
         expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /valid owner account UUID/)
       end
+    end
+  end
+end
+
+RSpec.describe 'Zimbra loginAs delegation unrecognized mutation acknowledgements' do
+  include_context 'Zimbra loginAs module'
+
+  let(:context) do
+    {
+      status: :success, token: 'owner-token', version: Rex::Version.new('10.1.16'),
+      victim: 'owner@example.test', victim_uuid: '11111111-1111-4111-8111-111111111111',
+      grantee: 'grantee@example.test', grantee_uuid: '22222222-2222-4222-8222-222222222222'
+    }
+  end
+  let(:absent) { { status: :success, allow: false, deny: false } }
+  let(:present) { { status: :success, allow: true, deny: false } }
+
+  before do
+    mod.datastore.merge!('PASSWORD' => nil, 'REVOKE_AFTER' => true)
+    allow(mod).to receive(:prepare_owner_context).and_return(context)
+  end
+
+  def permission_response(name, namespace, ace_namespace: 'urn:unexpected')
+    body = <<~XML
+      <soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body>
+        <#{name} xmlns="#{namespace}"><ace xmlns="#{ace_namespace}" right="loginAs" gt="usr" zid="#{context[:grantee_uuid]}"/></#{name}>
+      </soap:Body></soap:Envelope>
+    XML
+    Rex::Proto::Http::Response.new(200).tap { |response| response.body = body }
+  end
+
+  %w[GRANT REVOKE].each do |operation|
+    it "refuses #{operation} when its preflight ACL response is unrecognized" do
+      mod.datastore.merge!('ACTION' => operation, 'GRANT_API' => 'LEGACY_MAIL')
+      expect(mod).to receive(:send_request_cgi).once.and_return(permission_response('GetPermissionResponse', 'urn:zimbraMail'))
+      expect(mod).not_to receive(:store_permission_recovery)
+      expect(mod).not_to receive(:mutate_permission)
+
+      expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /GetPermissionResponse returned unexpected response content/)
+    end
+  end
+
+  it 'retains cleanup ownership when its ACL response is unrecognized' do
+    pending = { acknowledged: true, receipt: '/tmp/grant.json', context: context, api: 'LEGACY_MAIL', target: mod.send(:cleanup_target) }
+    mod.instance_variable_set(:@created_grant, pending)
+    mod.instance_variable_set(:@grant_cleanup_authorized, true)
+    mod.datastore['ACTION'] = 'GRANT'
+    expect(mod).to receive(:send_request_cgi).once.and_return(permission_response('GetPermissionResponse', 'urn:zimbraMail'))
+    expect(mod).not_to receive(:store_permission_recovery)
+    expect(mod).not_to receive(:mutate_permission)
+
+    mod.cleanup
+    expect(mod.instance_variable_get(:@created_grant)).to equal(pending)
+  end
+
+  { 'ACCOUNT' => ['urn:zimbraAccount', 'Rights'], 'LEGACY_MAIL' => ['urn:zimbraMail', 'Permission'] }.each do |api, (namespace, suffix)|
+    %w[GRANT REVOKE].each do |operation|
+      it "retains #{operation} recovery state for a foreign-namespace #{api} ACE" do
+        grant = operation == 'GRANT'
+        mod.datastore.merge!('ACTION' => operation, 'GRANT_API' => api)
+        expect(mod).to receive(:permission_state).with(context).once.and_return(grant ? absent : present)
+        expect(mod).to receive(:store_permission_recovery).with(context, api, grant: grant, preflight: grant ? absent : present).and_return('/tmp/recovery.json')
+        response = permission_response("#{grant ? 'Grant' : 'Revoke'}#{suffix}Response", namespace)
+        expect(mod).to receive(:send_request_cgi).once.and_return(response)
+        expect(mod).not_to receive(:report_confirmation)
+
+        expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /unexpected response content/)
+        if grant
+          pending = mod.instance_variable_get(:@created_grant)
+          expect(pending).to include(acknowledged: false, receipt: '/tmp/recovery.json', context: context)
+          mod.datastore['ACTION'] = 'REVOKE'
+        else
+          expect(mod.instance_variable_get(:@pending_revoke)).to eq('/tmp/recovery.json')
+        end
+        expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /indeterminate/)
+        mod.cleanup
+        expect(mod.instance_variable_get(grant ? :@created_grant : :@pending_revoke)).not_to be_nil
+      end
+    end
+
+    it "retains the acknowledged grant and pending revoke when #{api} cleanup returns a foreign-namespace ACE" do
+      mod.datastore.merge!('ACTION' => 'GRANT', 'GRANT_API' => api)
+      expect(mod).to receive(:permission_state).with(context).exactly(3).times.and_return(absent, present, present)
+      allow(mod).to receive(:report_confirmation)
+      expect(mod).to receive(:store_permission_recovery).with(context, api, grant: true, preflight: absent).and_return('/tmp/grant.json')
+      expect(mod).to receive(:store_permission_recovery).with(context, api, grant: false, preflight: present).and_return('/tmp/revoke.json')
+      granted = permission_response("Grant#{suffix}Response", namespace, ace_namespace: namespace)
+      revoked = permission_response("Revoke#{suffix}Response", namespace)
+      expect(mod).to receive(:send_request_cgi).twice.and_return(granted, revoked)
+
+      expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /cleanup could not be verified/)
+      expect(mod.instance_variable_get(:@created_grant)).to include(acknowledged: true, receipt: '/tmp/grant.json')
+      expect(mod.instance_variable_get(:@pending_revoke)).to eq('/tmp/revoke.json')
+      expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /revocation is indeterminate/)
+      mod.cleanup
+      expect(mod.instance_variable_get(:@pending_revoke)).to eq('/tmp/revoke.json')
     end
   end
 end

@@ -13,7 +13,9 @@ Before Zimbra 10.1.20, account-namespace `GrantRightsRequest` accepts
 but the separately registered mail-namespace `GrantPermissionRequest` still
 accepts it and reaches the same ACL writer. This second flaw is
 [CVE-2026-137843](https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-137843.md),
-affected from 10.1.0 through 10.1.22 with no confirmed fix. The module was
+affected from 10.1.0 through 10.1.22 and fixed in 10.1.23. That release removes
+the legacy grant and revoke handlers; an existing grant may still need
+administrator removal. The module was
 tested on 10.1.16, 10.1.21, and
 [10.1.22](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22#Security_Fixes). On 10.1.22, the
 account handler denied the grant, while the legacy grant, mailbox access, and
@@ -154,9 +156,10 @@ The receipt also survives termination of the Metasploit process.
 12. Confirm an administrative `zimbraACE` query has returned to its baseline.
 
 The legacy route can also be tested explicitly with `set GRANT_API
-LEGACY_MAIL`. The final fixed-branch control should select the account route
-with `GRANT_API ACCOUNT`; AutoCheck prevents the mutation when it identifies
-10.1.20 or later unless `ForceExploit` is selected.
+LEGACY_MAIL`. On 10.1.20 through 10.1.22, select `GRANT_API ACCOUNT` for the
+fixed-handler control. On 10.1.23, both supported handlers are fixed and
+AutoCheck returns `Safe`. Recover any pre-existing grant through an
+administrator using the owner and grantee UUIDs in the saved receipt.
 
 ## Options
 
@@ -189,11 +192,13 @@ Metasploit workspace when credential storage is available.
 Selects the matched grant and revoke handlers:
 
 * `AUTO` uses `GrantRightsRequest` before 10.1.20 and
-  `GrantPermissionRequest` on 10.1.20 and later.
+  `GrantPermissionRequest` on 10.1.20 and later. AutoCheck identifies that
+  legacy handler as fixed from 10.1.23.
 * `ACCOUNT` uses `GrantRightsRequest` and `RevokeRightsRequest`. The grant is
   known to be affected from 10.1.16 through 10.1.19 and fixed in 10.1.20.
 * `LEGACY_MAIL` uses `GrantPermissionRequest` and `RevokePermissionRequest`.
-  This is CVE-2026-137843, affected from 10.1.0 through 10.1.22.
+  This is CVE-2026-137843, affected from 10.1.0 through 10.1.22. Both legacy
+  handlers were removed in 10.1.23.
 
 ### EXPECTED_OWNER_UUID
 
@@ -244,8 +249,9 @@ without changing state. For `LIST` and `READ`, it safely attempts a one-item
 search through the existing delegation and returns `Detected` when access works.
 That result does not establish how the existing grant was created. For
 `REVOKE`, it checks any configured expected UUIDs, confirms the exact allow entry exists, and blocks the fixed
-`ACCOUNT` handler on 10.1.20 or later; `AUTO` selects the legacy revocation
-handler on those releases.
+`ACCOUNT` handler on 10.1.20 or later. The legacy revocation handler remains
+available on 10.1.20 through 10.1.22 and is removed in 10.1.23. On that release
+or later, use administrator recovery for existing grants.
 
 AutoCheck and confirmed grant reports identify the selected CVE. With an active
 database, the Framework console may additionally record a generic module finding

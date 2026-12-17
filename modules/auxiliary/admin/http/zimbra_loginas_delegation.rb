@@ -33,8 +33,8 @@ class MetasploitModule < Msf::Auxiliary
           CVE-2026-50054 affects the account-namespace GrantRightsRequest handler
           and was fixed in 10.1.20. CVE-2026-137843 affects the separate
           mail-namespace GrantPermissionRequest handler, which still accepts the
-          right. That handler is affected from 10.1.0 through 10.1.22, and no fix
-          is confirmed. The module was tested on 10.1.16, 10.1.21, and 10.1.22.
+          right. That handler is affected from 10.1.0 through 10.1.22 and was
+          removed in 10.1.23. The module was tested on 10.1.16, 10.1.21, and 10.1.22.
 
           GRANT models temporary owner-session control and refuses allow or
           deny entries visible at preflight. Coordinate exclusive ACL access
@@ -113,8 +113,8 @@ class MetasploitModule < Msf::Auxiliary
 
       if action.name == 'REVOKE'
         api = selected_api(context[:version])
-        if api == 'ACCOUNT' && grant_path_state(context[:version], api) == :fixed
-          return Msf::Exploit::CheckCode::Safe("#{revoke_request_name(api)} rejects loginAs on #{context[:version]}; select LEGACY_MAIL to remove the grant")
+        if grant_path_state(context[:version], api) == :fixed
+          return Msf::Exploit::CheckCode::Safe(fixed_path_reason(context[:version], api, grant: false))
         end
         unless permission[:allow]
           return Msf::Exploit::CheckCode::Detected('Zimbra SOAP was identified, but the selected loginAs grant is absent; revocation has not been attempted')
@@ -133,7 +133,7 @@ class MetasploitModule < Msf::Auxiliary
         )
       when :fixed
         Msf::Exploit::CheckCode::Safe(
-          "#{grant_request_name(api)} rejects loginAs on #{context[:version]}; select LEGACY_MAIL to assess the incomplete fix"
+          fixed_path_reason(context[:version], api, grant: true)
         )
       else
         Msf::Exploit::CheckCode::Detected(
@@ -543,6 +543,7 @@ class MetasploitModule < Msf::Auxiliary
       recovery: 'Obtain server-side evidence that the original request finished; an ACL read or elapsed time is insufficient. ' \
                 'Then inspect the owner ACL. If removal is intended, use a fresh module instance with ACTION REVOKE, ' \
                 'set EXPECTED_OWNER_UUID to owner.id and EXPECTED_GRANTEE_UUID to grantee.id from this receipt, and configure these accounts. ' \
+                'On Zimbra 10.1.23 or later, both supported mutation handlers are fixed; have an administrator remove the grant identified by the recorded owner and grantee UUIDs instead. ' \
                 'If request completion cannot be established, retain this receipt and treat the outcome as unresolved.'
     }
     path = store_loot(
@@ -574,11 +575,21 @@ class MetasploitModule < Msf::Auxiliary
     if api == 'ACCOUNT'
       return :affected if version.between?(Rex::Version.new('10.1.16'), Rex::Version.new('10.1.19'))
       return :fixed if version >= Rex::Version.new('10.1.20')
-    elsif version.between?(Rex::Version.new('10.1.0'), Rex::Version.new('10.1.22'))
-      return :affected
+    else
+      return :affected if version.between?(Rex::Version.new('10.1.0'), Rex::Version.new('10.1.22'))
+      return :fixed if version >= Rex::Version.new('10.1.23')
     end
 
     :unknown
+  end
+
+  def fixed_path_reason(version, api, grant:)
+    request = grant ? grant_request_name(api) : revoke_request_name(api)
+    if api == 'ACCOUNT' && grant_path_state(version, 'LEGACY_MAIL') == :affected
+      return "#{request} rejects loginAs on #{version}; select LEGACY_MAIL to #{grant ? 'assess the incomplete fix' : 'remove the grant'}"
+    end
+
+    "#{request} cannot change loginAs on #{version}; both module-supported handlers are fixed. Existing grants require administrator recovery"
   end
 
   def grant_request_name(api)
