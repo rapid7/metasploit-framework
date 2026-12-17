@@ -27,6 +27,7 @@ class MetasploitModule < Msf::Post
           username.
         },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2020-10-27',
         'References' => [
           [ 'CVE', '2020-8956'],
           [ 'URL', 'https://qkaiser.github.io/reversing/2020/10/27/pule-secure-credentials'],
