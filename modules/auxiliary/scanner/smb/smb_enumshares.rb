@@ -114,13 +114,21 @@ class MetasploitModule < Msf::Auxiliary
 
   # Connects to a share. Servers using share-level security (Windows 9x/ME) check the share password at
   # Tree Connect rather than at Session Setup, so on ERRbadpw the connection is retried with SMBPass.
+  # The retry is skipped on an existing session, since SMBPass is not tied to that session's peer.
   def connect_share(ip, share_name)
     simple.client.tree_connect("\\\\#{ip}\\#{share_name}")
   rescue RubySMB::Error::UnexpectedStatusCode => e
-    raise unless e.status_code.value == SMB_DOS_ERRBADPW && legacy_smb1? && datastore['SMBPass'].present?
+    raise unless e.status_code.value == SMB_DOS_ERRBADPW && legacy_smb1? && !session && datastore['SMBPass'].present?
 
-    vprint_status("Share #{share_name} requires a share-level password, retrying with SMBPass")
+    vprint_status("Share #{display_path(share_name)} requires a share-level password, retrying with SMBPass")
     simple.client.tree_connect("\\\\#{ip}\\#{share_name}", password: datastore['SMBPass'])
+  end
+
+  # RAP returns share names as raw OEM bytes. Keep them in :path_name for Tree Connect and
+  # decode :name to UTF-8 for matching against the Share option, display and reporting.
+  def normalize_rap_share(share)
+    path_name = share[:name].dup.force_encoding(LEGACY_CODEPAGE)
+    share.merge(name: path_name.encode('UTF-8'), path_name: path_name)
   end
 
   # Legacy servers (e.g. Windows 9x/ME) only speak SMB1 without NT SMB support.
@@ -289,7 +297,7 @@ class MetasploitModule < Msf::Auxiliary
       end
 
       begin
-        tree = connect_share(ip, share_name)
+        tree = connect_share(ip, share[:path_name] || share_name)
       rescue RubySMB::Error::UnexpectedStatusCode, RubySMB::Error::InvalidPacket => e
         if datastore['Share'].nil?
           vprint_error("Error when trying to connect to share #{share_name} - #{smb_error_reason(e)}")
@@ -396,6 +404,8 @@ class MetasploitModule < Msf::Auxiliary
       print_status("Using existing session #{session.sid}")
       session.verify_connectivity
       self.simple = session.simple_client
+      # Report against the session's actual endpoint rather than RPORT
+      @rport = session.port
       enum_shares(session.address)
     else
       [
@@ -459,10 +469,14 @@ class MetasploitModule < Msf::Auxiliary
         begin
           all_shares = tree.net_share_enum
         ensure
-          simple.client.tree_connects.delete(tree)
+          # Only stop tracking the tree once it is released, so the client can still clean it up otherwise
           begin
             status = tree.disconnect!
-            vprint_error("RAP IPC$ disconnect failed - #{status.name}") unless status == ::WindowsError::NTStatus::STATUS_SUCCESS
+            if status == ::WindowsError::NTStatus::STATUS_SUCCESS
+              simple.client.tree_connects.delete(tree)
+            else
+              vprint_error("RAP IPC$ disconnect failed - #{status.name}")
+            end
           rescue RubySMB::Error::RubySMBError => e
             vprint_error("RAP IPC$ disconnect failed - #{e}")
           end
@@ -471,6 +485,7 @@ class MetasploitModule < Msf::Auxiliary
         print_error("RAP share enumeration also failed - #{smb_error_reason(e)}")
         return []
       end
+      all_shares = all_shares.map { |share| normalize_rap_share(share) }
     end
 
     # Return all shares if `Shares` option has not been set
