@@ -24,7 +24,8 @@ class MetasploitModule < Msf::Auxiliary
         ['OSVDB', '91119'],
         ['URL', 'https://support.microfocus.com/kb/doc.php?id=7011895']
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2013-03-11',
     )
 
     register_options([
