@@ -35,7 +35,10 @@ class MetasploitModule < Msf::Auxiliary
         info,
         'Name' => 'Ubiquiti Discovery Scanner',
         'Description' => 'Detects Ubiquiti devices using a UDP discovery service',
-        'Author' => 'Jon Hart <jon_hart[at]rapid7.com>',
+        'Author' => [
+          'Jon Hart <jon_hart[at]rapid7.com>', # original module
+          'kx7m2qd', # improvements to modern ubiquiti devices
+        ],
         'License' => MSF_LICENSE,
         'References' => [
           ['URL', 'https://www.cisa.gov/uscert/ncas/alerts/TA14-017A'],
@@ -204,7 +207,6 @@ class MetasploitModule < Msf::Auxiliary
 
     interface = details.merge(address)
     (info['interfaces'] ||= []) << interface
-    interface
   rescue JSON::ParserError
     nil
   end
