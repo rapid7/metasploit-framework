@@ -16,6 +16,17 @@ RSpec.describe 'Zimbra OnlyOffice DownloadAs SSRF' do
     allow(mod).to receive(:zimbra_store_valid_credential)
   end
 
+  { '10.1.15' => 'detected', '10.1.16' => 'appears', '10.1.23' => 'appears', '10.1.24' => 'detected' }.each do |version, expected|
+    it "returns #{expected} for authenticated editor version #{version}" do
+      allow(mod).to receive(:zimbra_authenticate).and_return(status: :success, token: 'check-token')
+      allow(mod).to receive(:zimbra_get_info).and_return(status: :success, version: Rex::Version.new(version))
+      allow(mod).to receive(:zimbra_onlyoffice_probe_editor).and_return(status: :success)
+      expect(mod).to receive(:zimbra_onlyoffice_end_session).with('check-token').and_return(status: :success)
+
+      expect(mod.check.code).to eq(expected)
+    end
+  end
+
   it 'rejects unusable loot storage before contacting Zimbra, even with ForceExploit' do
     allow(mod).to receive(:zimbra_loot_directory_error).and_return('Framework loot directory is not usable')
     expect(mod).not_to receive(:zimbra_authenticate)

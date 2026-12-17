@@ -25,7 +25,7 @@ class MetasploitModule < Msf::Auxiliary
           loot. The destination must return HTTP 200 content supported by the
           selected converter input format. The request uses GET and cannot set
           an authorization header or request body. Zimbra 10.1.16 through
-          10.1.22 are affected; the exact introduced release is unknown and no
+          10.1.23 are affected; the exact introduced release is unknown and no
           public fix is known. Conversion jobs persist until normal expiry.
         },
         'Author' => ['Jonah Burgess'], # Vulnerability discovery and Metasploit module
@@ -79,7 +79,7 @@ class MetasploitModule < Msf::Auxiliary
       return Exploit::CheckCode::Unknown(display(route[:reason])) unless route[:status] == :success
 
       report_onlyoffice_service(info[:version])
-      if info[:version]&.between?(Rex::Version.new('10.1.16'), Rex::Version.new('10.1.22'))
+      if info[:version]&.between?(Rex::Version.new('10.1.16'), Rex::Version.new('10.1.23'))
         return Exploit::CheckCode::Appears("The authenticated editor route is registered on affected #{info[:version]}")
       end
 

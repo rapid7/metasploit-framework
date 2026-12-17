@@ -6,7 +6,7 @@ not bind the DownloadAs `savefromorigin` operation to its source URL. The
 converter issues an HTTP(S) GET from its own network context and exposes the
 converted result through `/printfile`.
 
-The [advisory][advisory] confirms ZCS 10.1.16 through 10.1.22. The first
+The [advisory][advisory] confirms ZCS 10.1.16 through 10.1.23. The first
 affected release is unknown, and no public fix is available. OnlyOffice /
 Document Editing and the public `/zdocument` proxy must be enabled. The
 ordinary-account mode creates one temporary owned Briefcase document. The
@@ -15,7 +15,7 @@ locator or its exact owner's mailbox address.
 
 Obtain Network Edition from the [vendor download page][download], install it
 on a supported host, activate a V10.1 license, and follow the
-[10.1.22 patch instructions][release]. Enable Document Editing, create an
+[10.1.23 patch instructions][release]. Enable Document Editing, create an
 ordinary mailbox, and verify that it can upload and open a DOCX in Briefcase.
 For guest testing, create a dedicated Briefcase folder, grant public read-only
 access, and upload a DOCX. Remove that folder after testing. The existing
@@ -78,7 +78,7 @@ through supported account or administrator controls; otherwise it remains valid
 until expiry.
 
 [download]: https://www.zimbra.com/product/download/zimbra-collaboration-network-edition/
-[release]: https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22
+[release]: https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23
 [advisory]: https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93644.md
 
 The Framework loot directory must already exist. Before starting Framework
@@ -197,13 +197,17 @@ total local-operation deadline. Framework's remote inventory API resolves worksp
 it writes; it cannot enforce the client's captured workspace ID atomically.
 Avoid renaming or reassigning workspaces while reports are running. Authorized inventory edits, including
 moving a host to another workspace, can later change credential-origin and
-login associations without moving the stored credential. The console may make
-its own vulnerability report after a successful `check`; that separate write
-uses Framework's current destination and transport settings. It can send target
-metadata and the data-service API token over an insecure connection. Before a
-console `check`, disconnect the remote data service or keep the selected service
-on verified HTTPS. That console-owned request also falls outside the module's
-30-second deadline and 4 MiB response limit. The module cannot intercept it.
+login associations without moving the stored credential.
+
+Framework separately records module-run events containing datastore options.
+These can include `PASSWORD` before the module's credential-reporting checks.
+Framework can also report console-check results and completed or failed runs.
+Those requests use its live data service, workspace, and transport settings;
+they do not use the module's 30-second deadline or 4 MiB response limit.
+Disconnect the remote data service before starting if it must not receive the
+module's configured secrets. Otherwise, authorize that service and workspace
+to retain them, and require verified HTTPS. The module's guarded reporting
+path does not secure these separate Framework requests.
 The receiving data service controls its own
 retention and log access; a failed database insert can include the password in
 that service's error output. Enabled local Framework SQL debug logging can
