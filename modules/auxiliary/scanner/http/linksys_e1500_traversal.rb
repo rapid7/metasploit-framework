@@ -24,7 +24,7 @@ class MetasploitModule < Msf::Auxiliary
       ],
       'Author' => [ 'Michael Messner <devnull[at]s3cur1ty.de>' ],
       'License' => MSF_LICENSE,
-      'DisclosureDate' => '2013-02-11',
+      'DisclosureDate' => '2013-02-05',
     )
 
     register_options(
