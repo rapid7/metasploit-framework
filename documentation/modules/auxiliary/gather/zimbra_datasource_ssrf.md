@@ -2,14 +2,14 @@
 
 CVE-2026-93632 permits an ordinary Zimbra mailbox user to make the mailbox
 server test an attacker-selected external datasource host and port. The
-[published advisory][advisory] confirms ZCS 10.1.16 and 10.1.20 through 10.1.22;
+[published advisory][advisory] confirms ZCS 10.1.16 and 10.1.20 through 10.1.23;
 the first affected release is unknown and no public fix is available. The
 account must have account options enabled (`zimbraFeatureOptionsEnabled`). No
 stored datasource, administrator access, or victim interaction is needed.
 
 Obtain Zimbra Network Edition from the [vendor download page][download], install
 it on a supported host, activate a V10.1 license, and apply the
-[10.1.22 patch instructions][release]. Create an ordinary mailbox and record its
+[10.1.23 patch instructions][release]. Create an ordinary mailbox and record its
 login credentials. The module was also tested against the existing licensed ZCS
 `10.1.16.GA.4655.UBUNTU22_64 NETWORK` appliance. An older package snapshot is
 needed only when reproducing that exact historical build.
@@ -33,7 +33,7 @@ create a misleading login record for the remote destination. A successful CalDAV
 discovery does not prove that Basic credentials were checked.
 
 [download]: https://www.zimbra.com/product/download/zimbra-collaboration-network-edition/
-[release]: https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22
+[release]: https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23
 [advisory]: https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93632.md
 
 The Framework loot directory must already exist. Before starting Framework
@@ -156,13 +156,17 @@ workspace names again when it writes; it cannot enforce the client's captured
 workspace ID atomically. Avoid renaming or reassigning workspaces while reports
 are running. Authorized inventory edits, including moving a host to another
 workspace, can later change credential-origin and login associations without
-moving the stored credential. The console may make its own vulnerability report
-after a successful `check`; that separate write uses Framework's current
-destination and transport settings. It can send target metadata and the
-data-service API token over an insecure connection. Before a console `check`,
-disconnect the remote data service or keep the selected service on verified
-HTTPS. That console-owned request also falls outside the module's 30-second
-deadline and 4 MiB response limit. The module cannot intercept it. The receiving
+moving the stored credential.
+
+Framework separately records module-run events containing datastore options.
+These can include `PASSWORD` before the module's credential-reporting checks.
+Framework can also report console-check results and completed or failed runs.
+Those requests use its live data service, workspace, and transport settings;
+they do not use the module's 30-second deadline or 4 MiB response limit.
+Disconnect the remote data service before starting if it must not receive the
+module's configured secrets. Otherwise, authorize that service and workspace
+to retain them, and require verified HTTPS. The module's guarded reporting
+path does not secure these separate Framework requests. The receiving
 data service controls its own retention and log access; a failed database insert
 can include the password in that service's error output. Enabled local Framework
 SQL debug logging can also include credential values. Use a destination and

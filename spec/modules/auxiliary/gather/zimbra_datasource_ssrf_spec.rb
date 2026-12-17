@@ -18,6 +18,16 @@ RSpec.describe 'Zimbra DataSource SSRF' do
     allow(mod).to receive(:print_warning)
   end
 
+  { '10.1.16' => 'appears', '10.1.19' => 'detected', '10.1.20' => 'appears', '10.1.23' => 'appears', '10.1.24' => 'detected' }.each do |version, expected|
+    it "returns #{expected} for Zimbra #{version} without probing a destination" do
+      allow(mod).to receive(:zimbra_get_info).and_return(status: :success, version: Rex::Version.new(version))
+      expect(mod).not_to receive(:zimbra_data_source_test)
+      expect(mod).to receive(:close_session).with('original-token')
+
+      expect(mod.check.code).to eq(expected)
+    end
+  end
+
   it 'rejects unusable loot storage before contacting Zimbra, even with ForceExploit' do
     allow(mod).to receive(:zimbra_loot_directory_error).and_return('Framework loot directory is not usable')
     expect(mod).not_to receive(:zimbra_authenticate)

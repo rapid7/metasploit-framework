@@ -25,7 +25,7 @@ class MetasploitModule < Msf::Auxiliary
           TCP ports through IMAP or POP3, or requests a fallback HTTP path using
           CalDAV. It preserves the returned protocol evidence without treating
           timeouts or arbitrary error messages as open ports. No persistent
-          datasource is created. Zimbra 10.1.16 and 10.1.20 through 10.1.22 are
+          datasource is created. Zimbra 10.1.16 and 10.1.20 through 10.1.23 are
           affected; the introduced release is unknown and no public fix is known.
         },
         'Author' => ['Jonah Burgess'], # Discovery, research, PoC and Metasploit module
@@ -76,7 +76,7 @@ class MetasploitModule < Msf::Auxiliary
 
       report_zimbra_service(info[:version])
       version = info[:version]
-      if version && (version == Rex::Version.new('10.1.16') || version.between?(Rex::Version.new('10.1.20'), Rex::Version.new('10.1.22')))
+      if version && (version == Rex::Version.new('10.1.16') || version.between?(Rex::Version.new('10.1.20'), Rex::Version.new('10.1.23')))
         return Exploit::CheckCode::Appears("Zimbra #{version} is in the confirmed affected releases")
       end
 
