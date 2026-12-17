@@ -19,7 +19,7 @@ class MetasploitModule < Msf::Auxiliary
         },
         'Author' => [ 'Nicolas Gregoire' ],
         'License' => MSF_LICENSE,
-        'DisclosureDate' => '2011-07-20',
+        'DisclosureDate' => '2011-05-09',
         'References' => [
           [ 'CVE', '2011-1774' ]
         ],

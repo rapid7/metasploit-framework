@@ -17,7 +17,7 @@ class MetasploitModule < Msf::Auxiliary
           code into an existing PDF document if possible.
         },
         'License' => MSF_LICENSE,
-        'DisclosureDate' => '2018-07-09',
+        'DisclosureDate' => '2018-04-26',
         'Author' => [
           'Assaf Baharav', # Code provided as POC by CheckPoint
           'Yaron Fruchtmann', # Code provided as POC by CheckPoint

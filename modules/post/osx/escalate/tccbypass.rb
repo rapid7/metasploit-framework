@@ -22,7 +22,7 @@ class MetasploitModule < Msf::Post
           entitlements by inserting them into this new database.
         },
         'License' => MSF_LICENSE,
-        'DisclosureDate' => '2020-07-27',
+        'DisclosureDate' => '2020-07-15',
         'Author' => [
           'mattshockl', # discovery
           'timwr', # metasploit module
