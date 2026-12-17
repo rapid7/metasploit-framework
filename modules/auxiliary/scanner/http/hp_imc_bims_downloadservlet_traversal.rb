@@ -21,7 +21,7 @@ class MetasploitModule < Msf::Auxiliary
           over Windows 2003 SP2.
         },
         'License' => MSF_LICENSE,
-        'DisclosureDate' => '2013-10-13',
+        'DisclosureDate' => '2013-10-08',
         'Author' => [
           'rgod <rgod[at]autistici.org>', # Vulnerability Discovery
           'juan vazquez' # Metasploit module

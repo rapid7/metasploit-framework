@@ -26,7 +26,7 @@ class MetasploitModule < Msf::Auxiliary
           'Karn Ganeshen <KarnGaneshen[at]gmail.com>'
         ],
         'License' => MSF_LICENSE,
-        'DisclosureDate' => '2015-11-28',
+        'DisclosureDate' => '2015-11-19',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
           'Stability' => UNKNOWN_STABILITY,
