@@ -122,6 +122,9 @@ All configuration settings can be overridden by environment variables:
 | `MSF_MCP_TRANSPORT` | MCP transport type (`stdio` or `http`) |
 | `MSF_MCP_HOST` | MCP server host (for HTTP transport) |
 | `MSF_MCP_PORT` | MCP server port (for HTTP transport) |
+| `MSF_MCP_SSL` | Serve the HTTP transport over HTTPS (`true`/`1`/`yes` to enable) |
+| `MSF_MCP_SSL_CERT` | Path to the TLS certificate in PEM format (required when `MSF_MCP_SSL` is true) |
+| `MSF_MCP_SSL_KEY` | Path to the TLS private key in PEM format (required when `MSF_MCP_SSL` is true; must match the certificate) |
 | `MSF_MCP_AUTH_TOKEN` | MCP server Bearer token for authentication (for HTTP transport) |
 | `MSF_MCP_DANGEROUS_ACTIONS` | Enable dangerous tools (`true`/`1`/`yes`/`on` to enable, anything else to disable) |
 
@@ -228,6 +231,42 @@ mcp:
 ```
 
 The same can be achieved through the environment variable, e.g. `MSF_MCP_AUTH_TOKEN="" ./msfmcpd --mcp-transport http`.
+
+### Enabling HTTPS
+
+By default the HTTP transport is served in clear text, for every host. If the MCP client connects from another host,
+enable TLS so the Bearer token and the MCP traffic are encrypted, and provide a certificate and private key:
+
+```yaml
+mcp:
+  transport: http
+  # ... other config keys
+  ssl: true
+  ssl_cert: /path/to/server.crt
+  ssl_key: /path/to/server.key
+```
+
+The same can be done with the `MSF_MCP_SSL`, `MSF_MCP_SSL_CERT` and `MSF_MCP_SSL_KEY` environment variables or, in the
+console plugin, with `SSL=true SSLCert=<path> SSLKey=<path>`.
+
+When `ssl` is `true`, both `ssl_cert` and `ssl_key` are required. Both must be readable PEM files (`~` is expanded) and
+the private key must match the certificate; otherwise the server refuses to start with a descriptive error. The console
+plugin also completes a test TLS handshake once the port is open, and fails the start if the handshake does not succeed.
+When `ssl` is `false`, configured certificate paths are not checked: they are ignored with a warning, so they can stay
+in place while TLS is turned off.
+
+Metasploit does not generate certificates. For local testing, you can create a self-signed pair with OpenSSL:
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+  -keyout server.key -out server.crt -subj "/CN=localhost" \
+  -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+chmod 600 server.key
+```
+
+A self-signed certificate is not trusted by clients by default, so the MCP client must be configured to trust it. If the
+MCP server is reachable from another host, or in any production-like setting, use a certificate from a trusted CA -- for
+example, one issued by [Let's Encrypt](https://letsencrypt.org/). The MCP client must use an `https://` URL.
 
 ## MCP Tools
 
