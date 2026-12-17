@@ -707,6 +707,15 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Db do
         expect(reported_sessions.first[:session]).to eq(session)
         expect(reported_sessions.first[:workspace]).to eq(framework.db.workspace)
       end
+
+      it "leaves live sessions with an unresolved host unchanged" do
+        db_record = instance_double(Mdm::Session, host: nil)
+        session = instance_double(Msf::Session, sid: 3, db_record: db_record, alive?: true)
+        allow(framework).to receive(:sessions).and_return({ 3 => session })
+        expect(framework.db).not_to receive(:report_session)
+
+        db.cmd_workspace("-D")
+      end
     end
 
     describe "-h" do

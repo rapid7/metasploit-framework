@@ -119,7 +119,10 @@ class SessionManager < Hash
               # as recently seen.  This notifies other framework instances that this
               # session is being maintained.
               if s.db_record
-                s.db_record = framework.db.update_session(id: s.db_record.id, last_seen: Time.now.utc)
+                db_record_id = s.db_record.id
+                updated_record = framework.db.update_session(id: db_record_id, last_seen: Time.now.utc)
+                # Do not overwrite a record that workspace recovery has replaced in the meantime
+                s.db_record = updated_record if s.db_record&.id == db_record_id
               end
             end
           end
