@@ -62287,13 +62287,15 @@
     "disclosure_date": null,
     "type": "auxiliary",
     "author": [
-      "Jon Hart <jon_hart@rapid7.com>"
+      "Jon Hart <jon_hart@rapid7.com>",
+      "kx7m2qd"
     ],
     "description": "Detects Ubiquiti devices using a UDP discovery service",
     "references": [
       "URL-https://www.cisa.gov/uscert/ncas/alerts/TA14-017A",
       "URL-https://community.ubnt.com/t5/airMAX-General-Discussion/airOS-airMAX-and-management-access/td-p/2654023",
-      "URL-https://www.rapid7.com/blog/post/2019/02/01/ubiquiti-discovery-service-exposures/"
+      "URL-https://www.rapid7.com/blog/post/2019/02/01/ubiquiti-discovery-service-exposures/",
+      "URL-https://github.com/nmap/nmap/blob/master/scripts/ubiquiti-discovery.nse"
     ],
     "platform": "",
     "arch": "",
@@ -62301,7 +62303,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-12-16 20:07:04 +0000",
+    "mod_time": "2026-12-17 18:20:43 +0000",
     "path": "/modules/auxiliary/scanner/ubiquiti/ubiquiti_discover.rb",
     "is_install_path": true,
     "ref_name": "scanner/ubiquiti/ubiquiti_discover",
