@@ -21,6 +21,7 @@ class MetasploitModule < Msf::Auxiliary
       ],
       'Author' => [ 'Nenad Stojanovski <nenad.stojanovski[at]gmail.com>' ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2011-10-05',
       'DefaultOptions' => {
         'SSL' => true
       }
