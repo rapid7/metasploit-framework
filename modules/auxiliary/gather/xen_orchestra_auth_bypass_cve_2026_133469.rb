@@ -51,7 +51,7 @@ class MetasploitModule < Msf::Auxiliary
           'Filip Magic (@mad31k)', # Vulnerability discovery
           'Christoffer Olsen', # Vulnerability discovery
           'ALPHA-BET', # Public proof of concept
-          'bwatter-r7' # Metasploit module
+          'bwatters-r7' # Metasploit module
         ],
         'License' => MSF_LICENSE,
         'References' => [
