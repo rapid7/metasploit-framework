@@ -62,7 +62,7 @@
     "fullname": "auxiliary/admin/android/google_play_store_uxss_xframe_rce",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2014-09-01",
     "type": "auxiliary",
     "author": [
       "Rafay Baloch",
@@ -81,7 +81,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-03-11 21:31:08 +0000",
+    "mod_time": "2026-12-17 00:10:25 +0000",
     "path": "/modules/auxiliary/admin/android/google_play_store_uxss_xframe_rce.rb",
     "is_install_path": true,
     "ref_name": "admin/android/google_play_store_uxss_xframe_rce",
@@ -376,7 +376,7 @@
     "fullname": "auxiliary/admin/backupexec/dump",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2005-08-12",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>",
@@ -395,7 +395,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-21 08:32:40 +0000",
+    "mod_time": "2026-12-17 00:10:25 +0000",
     "path": "/modules/auxiliary/admin/backupexec/dump.rb",
     "is_install_path": true,
     "ref_name": "admin/backupexec/dump",
@@ -425,7 +425,7 @@
     "fullname": "auxiliary/admin/backupexec/registry",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2005-06-23",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>"
@@ -442,7 +442,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-21 08:32:40 +0000",
+    "mod_time": "2026-12-17 00:10:25 +0000",
     "path": "/modules/auxiliary/admin/backupexec/registry.rb",
     "is_install_path": true,
     "ref_name": "admin/backupexec/registry",
@@ -697,7 +697,7 @@
     "fullname": "auxiliary/admin/dcerpc/cve_2020_1472_zerologon",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2020-08-11",
     "type": "auxiliary",
     "author": [
       "Tom Tervoort",
@@ -725,7 +725,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2026-04-15 11:57:01 +0000",
+    "mod_time": "2026-12-17 01:35:40 +0000",
     "path": "/modules/auxiliary/admin/dcerpc/cve_2020_1472_zerologon.rb",
     "is_install_path": true,
     "ref_name": "admin/dcerpc/cve_2020_1472_zerologon",
@@ -763,7 +763,7 @@
     "fullname": "auxiliary/admin/dcerpc/cve_2022_26923_certifried",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2022-05-10",
     "type": "auxiliary",
     "author": [
       "Oliver Lyak",
@@ -789,7 +789,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2026-04-07 13:27:23 +0000",
+    "mod_time": "2026-12-17 00:10:25 +0000",
     "path": "/modules/auxiliary/admin/dcerpc/cve_2022_26923_certifried.rb",
     "is_install_path": true,
     "ref_name": "admin/dcerpc/cve_2022_26923_certifried",
@@ -1086,7 +1086,7 @@
     "fullname": "auxiliary/admin/edirectory/edirectory_dhost_cookie",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-11-13",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>"
@@ -1102,7 +1102,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-21 08:32:40 +0000",
+    "mod_time": "2026-12-17 00:10:25 +0000",
     "path": "/modules/auxiliary/admin/edirectory/edirectory_dhost_cookie.rb",
     "is_install_path": true,
     "ref_name": "admin/edirectory/edirectory_dhost_cookie",
@@ -1125,7 +1125,7 @@
     "fullname": "auxiliary/admin/edirectory/edirectory_edirutil",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2008-03-25",
     "type": "auxiliary",
     "author": [
       "Nicob",
@@ -1157,7 +1157,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-05-21 08:32:40 +0000",
+    "mod_time": "2026-12-17 00:10:25 +0000",
     "path": "/modules/auxiliary/admin/edirectory/edirectory_edirutil.rb",
     "is_install_path": true,
     "ref_name": "admin/edirectory/edirectory_edirutil",
@@ -9144,7 +9144,7 @@
       "auxiliary/admin/cisco/cisco_asa_extrabacon"
     ],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2016-08-17",
     "type": "auxiliary",
     "author": [
       "Sean Dillon <sean.dillon@risksense.com>",
@@ -9168,7 +9168,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-15 11:57:01 +0000",
+    "mod_time": "2026-12-17 00:10:25 +0000",
     "path": "/modules/auxiliary/admin/networking/cisco_asa_extrabacon.rb",
     "is_install_path": true,
     "ref_name": "admin/networking/cisco_asa_extrabacon",
@@ -9452,7 +9452,7 @@
       "auxiliary/admin/cisco/cisco_secure_acs_bypass"
     ],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2011-03-30",
     "type": "auxiliary",
     "author": [
       "Jason Kratzer <pyoor@flinkd.org>"
@@ -9482,7 +9482,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 01:24:58 +0000",
     "path": "/modules/auxiliary/admin/networking/cisco_secure_acs_bypass.rb",
     "is_install_path": true,
     "ref_name": "admin/networking/cisco_secure_acs_bypass",
@@ -9930,7 +9930,7 @@
     "fullname": "auxiliary/admin/officescan/tmlisten_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2008-10-02",
     "type": "auxiliary",
     "author": [
       "Anshul Pandey <anshul999@gmail.com>",
@@ -9962,14 +9962,22 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-05-21 08:32:40 +0000",
+    "mod_time": "2026-12-17 01:24:58 +0000",
     "path": "/modules/auxiliary/admin/officescan/tmlisten_traversal.rb",
     "is_install_path": true,
     "ref_name": "admin/officescan/tmlisten_traversal",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -11642,7 +11650,7 @@
     "fullname": "auxiliary/admin/serverprotect/file",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2007-12-17",
     "type": "auxiliary",
     "author": [
       "toto"
@@ -11659,7 +11667,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-21 08:32:40 +0000",
+    "mod_time": "2026-12-17 00:10:25 +0000",
     "path": "/modules/auxiliary/admin/serverprotect/file.rb",
     "is_install_path": true,
     "ref_name": "admin/serverprotect/file",
@@ -12067,7 +12075,7 @@
     "fullname": "auxiliary/admin/smb/samba_symlink_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-02-04",
     "type": "auxiliary",
     "author": [
       "kcope",
@@ -12092,7 +12100,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2026-04-27 15:15:54 +0000",
+    "mod_time": "2026-12-17 00:10:25 +0000",
     "path": "/modules/auxiliary/admin/smb/samba_symlink_traversal.rb",
     "is_install_path": true,
     "ref_name": "admin/smb/samba_symlink_traversal",
@@ -12167,7 +12175,7 @@
     "fullname": "auxiliary/admin/smb/webexec_command",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2018-10-24",
     "type": "auxiliary",
     "author": [
       "Ron Bowes <ron@skullsecurity.net>"
@@ -12190,7 +12198,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2025-09-22 19:52:39 +0000",
+    "mod_time": "2026-12-17 00:10:25 +0000",
     "path": "/modules/auxiliary/admin/smb/webexec_command.rb",
     "is_install_path": true,
     "ref_name": "admin/smb/webexec_command",
