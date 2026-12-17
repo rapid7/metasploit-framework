@@ -132,6 +132,8 @@ class MetasploitModule < Msf::Auxiliary
     return 'CONVERSION_TIMEOUT must be between 1 and 600' unless datastore['CONVERSION_TIMEOUT'].to_i.between?(1, 600)
 
     if datastore['MODE'] == 'AUTHENTICATED'
+      return zimbra_mailbox_transport_error if zimbra_mailbox_transport_error
+
       return 'USERNAME and PASSWORD are required in AUTHENTICATED mode' if datastore['USERNAME'].blank? || datastore['PASSWORD'].blank?
       return 'PUBLIC_DOC and PUBLIC_OWNER apply only in GUEST mode' if datastore['PUBLIC_DOC'].present? || datastore['PUBLIC_OWNER'].present?
     else
