@@ -177,8 +177,9 @@ class Db
         ws_ids_to_delete << ws.id if ws
       end
       if ws_ids_to_delete.count > 0
+        session_workspaces = live_session_workspaces
         deleted = framework.db.delete_workspaces(ids: ws_ids_to_delete)
-        process_deleted_workspaces(deleted, starting_ws)
+        process_deleted_workspaces(deleted, starting_ws, session_workspaces)
       else
         print_status("No workspaces matching the given name(s) were found.")
       end
@@ -188,8 +189,9 @@ class Db
       framework.db.workspaces.each do |ws|
         ws_ids_to_delete << ws.id
       end
+      session_workspaces = live_session_workspaces
       deleted = framework.db.delete_workspaces(ids: ws_ids_to_delete)
-      process_deleted_workspaces(deleted, starting_ws)
+      process_deleted_workspaces(deleted, starting_ws, session_workspaces)
     elsif state == :renaming
       if names.length != 2
         print_error("Wrong number of arguments to rename")
@@ -275,27 +277,41 @@ class Db
     end
   end
 
-  def process_deleted_workspaces(deleted_workspaces, starting_ws)
+  def process_deleted_workspaces(deleted_workspaces, starting_ws, session_workspaces)
     deleted_workspaces.each do |ws|
       print_status "Deleted workspace: #{ws.name}"
       if ws.name == Msf::DBManager::Workspace::DEFAULT_WORKSPACE_NAME
         framework.db.workspace = framework.db.default_workspace
         print_status 'Recreated the default workspace'
-        reregister_sessions_in_workspace(ws)
       elsif ws == starting_ws
         framework.db.workspace = framework.db.default_workspace
         print_status "Switched to workspace: #{framework.db.workspace.name}"
       end
     end
+
+    reregister_sessions_in_deleted_workspaces(deleted_workspaces, session_workspaces)
   end
 
-  def reregister_sessions_in_workspace(deleted_workspace)
-    framework.sessions.each_value do |session|
+  # Capture each live session's workspace before workspace deletion removes its database record.
+  def live_session_workspaces
+    framework.sessions.each_value.each_with_object({}) do |session, workspaces|
       db_record = session.db_record
-      next unless db_record.nil? || db_record.workspace_id == deleted_workspace.id
+      workspaces[session] = db_record&.host&.workspace_id
+    rescue ActiveRecord::ActiveRecordError => e
+      elog("Failed to look up workspace for session #{session.sid}", error: e)
+      workspaces[session] = nil
+    end
+  end
+
+  def reregister_sessions_in_deleted_workspaces(deleted_workspaces, session_workspaces)
+    deleted_workspace_ids = deleted_workspaces.map(&:id)
+
+    framework.sessions.each_value do |session|
+      workspace_id = session_workspaces[session]
+      next unless workspace_id.nil? || deleted_workspace_ids.include?(workspace_id)
 
       session.db_record = nil
-      framework.db.report_session(session: session, workspace: framework.db.default_workspace)
+      framework.db.report_session(session: session, workspace: framework.db.workspace)
     rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e
       elog("Failed to re-register session #{session.sid} after workspace deletion", error: e)
     end

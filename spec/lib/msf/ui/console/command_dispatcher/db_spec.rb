@@ -675,12 +675,35 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Db do
         allow(session).to receive(:db_record=)
         allow(framework.sessions).to receive(:each_value).and_yield(session)
 
-        expect(framework.db).to receive(:report_session).with(
-          session: session,
-          workspace: framework.db.default_workspace
-        )
+        reported_workspaces = []
+        allow(framework.db).to receive(:report_session) do |opts|
+          expect(opts[:session]).to eq(session)
+          reported_workspaces << opts[:workspace]
+        end
 
         db.cmd_workspace("-D")
+
+        expect(reported_workspaces).to eq([framework.db.default_workspace])
+      end
+
+      it "re-registers live sessions from other deleted workspaces" do
+        db.cmd_workspace("-a", "foo")
+        workspace = framework.db.find_workspace("foo")
+        db_record = instance_double(Mdm::Session, host: instance_double(Mdm::Host, workspace_id: workspace.id))
+        session = instance_double(Msf::Session, sid: 2, db_record: db_record)
+        allow(session).to receive(:db_record=)
+        allow(framework.sessions).to receive(:each_value).and_yield(session)
+
+        reported_sessions = []
+        allow(framework.db).to receive(:report_session) do |opts|
+          reported_sessions << opts
+        end
+
+        db.cmd_workspace("-D")
+
+        expect(reported_sessions.size).to eq(1)
+        expect(reported_sessions.first[:session]).to eq(session)
+        expect(reported_sessions.first[:workspace]).to eq(framework.db.workspace)
       end
     end
 
