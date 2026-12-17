@@ -79,6 +79,24 @@ RSpec.describe Rex::Proto::MsDtyp::MsDtypAccessMask do
       end
     end
 
+    # values from winnt.h, see: https://learn.microsoft.com/en-us/windows/win32/secauthz/ace-strings
+    {
+      'FR' => 0x00120089, # FILE_GENERIC_READ
+      'FW' => 0x00120116, # FILE_GENERIC_WRITE
+      'FX' => 0x001200a0, # FILE_GENERIC_EXECUTE
+      'KR' => 0x00020019, # KEY_READ
+      'KW' => 0x00020006, # KEY_WRITE
+      'KX' => 0x00020019  # KEY_EXECUTE
+    }.each do |right, value|
+      context "when the text is #{right}" do
+        let(:sddl_text) { right }
+
+        it "sets the access mask to 0x#{value.to_s(16).rjust(8, '0')}" do
+          expect(instance.to_binary_s.unpack1('L<')).to eq value
+        end
+      end
+    end
+
     context 'when the text is 0x00001234' do
       let(:sddl_text) { '0x00001234' }
 
@@ -93,6 +111,29 @@ RSpec.describe Rex::Proto::MsDtyp::MsDtypAccessMask do
       subject(:instance) { described_class.new(protocol: 0x1234) }
       it 'dumps the value in hex' do
         expect(instance.to_sddl_text).to eq "0x00001234"
+      end
+    end
+
+    {
+      0x00120089 => 'FR',
+      0x00120116 => 'FW',
+      0x001200a0 => 'FX',
+      # directory service rights that share low bits with the file rights
+      0x00000089 => 'CCSWLO',
+      0x00000116 => 'DCLCRPCR',
+      0x000000a0 => 'WPLO',
+      0x000200a0 => 'WPLORC'
+    }.each do |value, sddl_text|
+      context "when the access mask is 0x#{value.to_s(16).rjust(8, '0')}" do
+        subject(:instance) { described_class.read([value].pack('L<')) }
+
+        it "dumps the value as #{sddl_text}" do
+          expect(instance.to_sddl_text).to eq sddl_text
+        end
+
+        it 'round trips through .from_sddl_text' do
+          expect(described_class.from_sddl_text(instance.to_sddl_text).to_binary_s.unpack1('L<')).to eq value
+        end
       end
     end
   end
