@@ -1,0 +1,113 @@
+## Vulnerable Application
+
+CVE-2026-93640 affects Zimbra servers with the optional `zimbra-dnscache` role. Its sudo policy lets
+the Unix `zimbra` account run `zmunbound` as root with a caller-selected configuration. The wrapper
+passes its arguments to Unbound unchanged. An `include` directive can therefore open a root-readable
+file; rejected tokens appear in the configuration parser's error output.
+
+This post module requires an existing Linux shell or Meterpreter session as `zimbra`. The
+private-configuration route is affected on ZCS 10.1.16 and 10.1.21 through 10.1.22; runtime testing
+confirmed 10.1.16 and 10.1.22. ZCS 10.1.23 blocks all arguments to `zmunbound`, so this module stops
+before creating its configuration. The [advisory][advisory] documents an incomplete fix: root
+Unbound still reads the replaceable default configuration at `/opt/zimbra/conf/unbound.conf`. This
+module does not modify that installed configuration. A mailbox password, administrator token, and
+Network Edition license feature are unnecessary.
+
+The configuration ends with an invalid keyword so Unbound exits during parsing. The installed DNS
+cache remains running. The module saves the raw diagnostics and a reconstruction, then removes its
+own temporary configuration. This is a token disclosure primitive: whitespace, comments, recognized
+Unbound words, and empty fields may be lost. Inspect the diagnostics before using reconstructed
+credentials or keys. The module does not implement the separate logfile-append primitive.
+
+Use an existing affected Zimbra installation with its original dnscache package and sudo policy.
+Confirm the prerequisite without starting another DNS server:
+
+```shell
+sudo -n -u root -l /opt/zimbra/libexec/zmunbound -c /opt/zimbra/data/tmp/example.conf
+```
+
+## Verification Steps
+
+1. Obtain a shell or Meterpreter session as the Unix `zimbra` account.
+2. Ensure Framework's loot directory already exists and is protected from other users. For the
+   default configuration, use `mkdir -p ~/.msf4/loot` and `chmod 700 ~/.msf4 ~/.msf4/loot`. The
+   private writer requires creation and synchronization access; on POSIX, the directory and its
+   ancestors must also be readable and searchable.
+3. Run `use post/linux/gather/zimbra_unbound_file_access`.
+4. Run `set SESSION <zimbra-session-id>`.
+5. Run `set FILEPATH /etc/shadow` and `run`.
+6. Inspect the two printed loot paths. Confirm that the diagnostics refer to `/etc/shadow` and that
+   the reconstruction contains account/hash fields. The module deliberately does not print their
+   contents.
+7. Confirm the original dnscache process is still running and the temporary configuration directory
+   is gone.
+8. Repeat with a nonexistent filename; it should fail without producing a vulnerability record or
+   leaving a configuration behind.
+
+## Options
+
+### FILEPATH
+
+One absolute file to include. The default is `/etc/shadow`. Control characters, quotes, backslashes,
+and glob metacharacters are rejected because Unbound interprets its include operand as a
+configuration value and can expand wildcards. Parser output is limited to 1 MiB before the session
+receives it. A result exceeding that limit is rejected. The parser has a ten-second deadline.
+
+### ZIMBRA_BASE
+
+The installation directory. The default is `/opt/zimbra`.
+
+### SUDO_PATH
+
+The path to `sudo`. The default is `/usr/bin/sudo`.
+
+### WRITABLE_DIR
+
+A directory writable by `zimbra` for the private configuration. The default is
+`/opt/zimbra/data/tmp`. These three path options accept letters, digits, slashes, dots, underscores,
+and hyphens.
+
+## Scenarios
+
+### ZCS 10.1.16 Network Edition on Ubuntu 22.04 x64
+
+The following console run used a `zimbra` command shell and the default `/etc/shadow` target. Local
+loot paths are shortened. The database was disabled, so inventory reporting warned while the two
+private files remained available. The current helper skips module-owned inventory unless an
+effective `WORKSPACE` is explicitly configured.
+
+```text
+msf > use post/linux/gather/zimbra_unbound_file_access
+msf > set SESSION 1
+SESSION => 1
+msf > set FILEPATH /etc/shadow
+FILEPATH => /etc/shadow
+msf > run
+[*] Reading "/etc/shadow" through the privileged configuration parser
+[+] Parser diagnostics saved to <loot-directory>/zimbra_7f970cc91114aa3f62ae62089fecdeb5.txt
+[+] Recovered tokens from 51 source lines; reconstruction saved to <loot-directory>/zimbra_18c87b1cc4fe5a0a38b0dd8d8d2ee79a
+[!] Zimbra vulnerability inventory failed (RuntimeError)
+[*] Post module execution completed
+```
+
+The command-shell and Meterpreter tests each recovered all 51 account/hash fields in the real shadow
+file. A separate run reconstructed `/etc/ssh/ssh_host_ed25519_key` byte for byte. Missing-file and
+already-readable-file controls produced no privilege-disclosure record. The original dnscache
+process and configuration were unchanged, and every temporary target configuration was removed.
+
+## Side Effects
+
+The module creates and removes a private target-side configuration directory and invokes Unbound
+through sudo. The invocation can appear in system logs. Recovered data is written to private local
+Framework loot files. The module's loot reporter does not send file contents to a remote data
+service. Use `set WORKSPACE <name>` (or `setg`) to enable module-owned inventory. A connected local
+database may then record the loot paths and metadata; without that selection, the private files are
+still saved. Vulnerability reports also require an explicit workspace, and a remote destination must
+use verified HTTPS. Authenticated proxies are not used for those reports because origin TLS does not
+authenticate the proxy connection. Ordinary shell sessions also send raw command output through
+Framework's session-event reporting and any configured session log; those records have their own
+destination and retention. Prefer Meterpreter when that command-shell recording is undesirable. A
+vulnerability is recorded only when the selected file was unreadable by the original session and the
+privileged parser returned its tokens.
+
+[advisory]: https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93640.md
