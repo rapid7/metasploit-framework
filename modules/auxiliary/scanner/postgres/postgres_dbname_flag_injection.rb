@@ -20,16 +20,17 @@ class MetasploitModule < Msf::Auxiliary
           can lead to denial of service, privilege escalation, or even arbitrary
           code execution.
         },
-        'Author' => [ 'hdm' ],
+        'Author' => [ 'hdm' ], # Metasploit module
         'License' => MSF_LICENSE,
         'References' => [
           [ 'CVE', '2013-1899' ],
           [ 'URL', 'https://www.postgresql.org/support/security/faq/2013-04-04/' ]
         ],
+        'DisclosureDate' => '2013-04-04',
         'Notes' => {
-          'Reliability' => UNKNOWN_RELIABILITY,
-          'Stability' => UNKNOWN_STABILITY,
-          'SideEffects' => UNKNOWN_SIDE_EFFECTS
+          'Stability' => [CRASH_SAFE],
+          'SideEffects' => [IOC_IN_LOGS],
+          'Reliability' => []
         }
       )
     )

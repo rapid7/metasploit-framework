@@ -24,7 +24,7 @@ class MetasploitModule < Msf::Auxiliary
         tested successfully on a Win2k8 R2 Domain Controller.
       },
       'Author' => [
-        'Joshua D. Abraham <jabra[at]praetorian.com>',
+        'Joshua D. Abraham <jabra[at]praetorian.com>', # Metasploit module
       ],
       'References' => [
         ['CVE', '2014-1812'],
@@ -35,6 +35,12 @@ class MetasploitModule < Msf::Auxiliary
         ['URL', 'https://labs.portcullis.co.uk/blog/are-you-considering-using-microsoft-group-policy-preferences-think-again/']
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2014-05-13',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
+      }
     )
     register_options([
       OptString.new('SMBSHARE', [true, 'The name of the share on the server', 'SYSVOL']),

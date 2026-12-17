@@ -19,8 +19,9 @@ class MetasploitModule < Msf::Auxiliary
         ['CVE', '2014-4863'],
         ['URL', 'https://www.rapid7.com/blog/post/2014/08/21/more-snmp-information-leaks-cve-2014-4862-and-cve-2014-4863/']
       ],
-      'Author' => ['Deral "Percent_X" Heiland'],
+      'Author' => ['Deral "Percent_X" Heiland'], # Metasploit module
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2014-08-21',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [],

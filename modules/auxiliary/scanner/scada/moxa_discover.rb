@@ -30,17 +30,18 @@ class MetasploitModule < Msf::Auxiliary
           derived from original work by K. Reid Wightman. Tested and validated
           on a Moxa NPort 6250 with firmware versions 1.13 and 1.15.
         },
-        'Author' => 'Patrick DeSantis <p[at]t-r10t.com>',
+        'Author' => 'Patrick DeSantis <p[at]t-r10t.com>', # Metasploit module
         'License' => MSF_LICENSE,
         'References' => [
           [ 'CVE', '2016-9361'],
           [ 'URL', 'https://www.digitalbond.com/blog/2016/10/25/serial-killers/'],
           [ 'URL', 'http://www.moxa.com/support/faq/faq_detail.aspx?id=646' ],
         ],
+        'DisclosureDate' => '2016-10-25',
         'Notes' => {
-          'Reliability' => UNKNOWN_RELIABILITY,
-          'Stability' => UNKNOWN_STABILITY,
-          'SideEffects' => UNKNOWN_SIDE_EFFECTS
+          'Stability' => [CRASH_SAFE],
+          'SideEffects' => [IOC_IN_LOGS],
+          'Reliability' => []
         }
       )
     )
