@@ -25,7 +25,8 @@ class MetasploitModule < Msf::Auxiliary
         ['URL', 'https://www.fortiguard.com/psirt/FG-IR-20-045'],
         ['URL', 'https://www.redguard.ch/blog/2020/07/02/fortimail-unauthenticated-login-bypass/']
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2020-04-27',
     )
 
     register_options([
