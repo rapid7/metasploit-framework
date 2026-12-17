@@ -22,6 +22,7 @@ class MetasploitModule < Msf::Auxiliary
         [ 'CVE', '2013-6117' ],
         [ 'URL', 'https://depthsecurity.com/blog/dahua-dvr-authentication-bypass-cve-2013-6117' ]
       ],
+      'DisclosureDate' => '2013-11-13',
       'License' => MSF_LICENSE,
       'DefaultAction' => 'VERSION',
       'Actions' => [

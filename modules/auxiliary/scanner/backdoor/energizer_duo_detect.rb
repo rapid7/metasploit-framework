@@ -19,6 +19,7 @@ class MetasploitModule < Msf::Auxiliary
         ['OSVDB', '62782'],
         ['US-CERT-VU', '154421']
       ],
+      'DisclosureDate' => '2010-03-05',
       'License' => MSF_LICENSE,
       'Notes' => {
         'Stability' => [CRASH_SAFE],
