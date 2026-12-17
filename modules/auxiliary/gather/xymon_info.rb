@@ -26,6 +26,7 @@ class MetasploitModule < Msf::Auxiliary
         'bcoles'        # Metasploit
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2016-02-08',
       'References' => [
         ['CVE', '2016-2055'],
         ['PACKETSTORM', '135758'],

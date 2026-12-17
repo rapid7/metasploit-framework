@@ -24,6 +24,7 @@ class MetasploitModule < Msf::Auxiliary
           'Maxwell Francis', # msf module
           'John Page' # (aka hyp3rlinx) PoC
         ],
+        'DisclosureDate' => '2018-08-29',
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'SideEffects' => [],

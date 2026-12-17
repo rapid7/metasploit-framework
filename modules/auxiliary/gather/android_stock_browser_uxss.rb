@@ -42,6 +42,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'OSVDB', '110664' ],
           [ 'CVE', '2014-6041' ]
         ],
+        'DisclosureDate' => '2014-09-01',
         'DefaultAction' => 'WebServer',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
