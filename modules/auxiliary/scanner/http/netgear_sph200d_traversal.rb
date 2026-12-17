@@ -22,7 +22,8 @@ class MetasploitModule < Msf::Auxiliary
         [ 'URL', 'http://www.s3cur1ty.de/m1adv2013-002' ]
       ],
       'Author' => [ 'Michael Messner <devnull[at]s3cur1ty.de>' ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2013-01-31',
     )
     register_options(
       [
