@@ -34,8 +34,8 @@ RSpec.describe 'post/linux/gather/zimbra_unbound_file_access' do
       marker = contents.lines.last.split(':').first
       { status: :failed, code: 1, output: "/etc/shadow:1: error: unknown keyword 'root'\n#{path}:8: error: unknown keyword '#{marker}'" }
     end
-    allow(mod).to receive(:zimbra_store_loot) do |type, _content_type, _host, _data, _filename, _info|
-      saved << type
+    allow(mod).to receive(:zimbra_store_loot) do |type, content_type, _host, data, filename, _info|
+      saved << { type: type, content_type: content_type, data: data, filename: filename }
       { path: "/private/#{saved.length}", reporting: { status: :local_only } }
     end
     allow(mod).to receive(:report_vuln)
@@ -71,6 +71,12 @@ RSpec.describe 'post/linux/gather/zimbra_unbound_file_access' do
   it 'saves both results before reporting a privileged disclosure and removes only its configuration' do
     expect(mod).to receive(:report_vuln) { expect(saved.length).to eq(2) }
     mod.run
+    config_path, config = files.first
+    marker = config.lines.last.split(':').first
+    expect(saved).to eq([
+      { type: 'zimbra.unbound.diagnostics', content_type: 'text/plain', data: "/etc/shadow:1: error: unknown keyword 'root'\n#{config_path}:8: error: unknown keyword '#{marker}'", filename: 'unbound-diagnostics.txt' },
+      { type: 'zimbra.unbound.reconstructed', content_type: 'application/octet-stream', data: "root\n", filename: 'shadow' }
+    ])
     expect(removed_paths.map(&:first)).to eq(['/bin/rm', '/bin/rmdir'])
     expect(removed_paths.first.last).to eq(['-f', '--', files.keys.first])
     expect(removed_paths.last.last).to eq(['--', File.dirname(files.keys.first)])

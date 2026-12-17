@@ -102,8 +102,13 @@ through sudo. The invocation can appear in system logs. Recovered data is writte
 Framework loot files. The module's loot reporter does not send file contents to a remote data
 service. Use `set WORKSPACE <name>` (or `setg`) to enable module-owned inventory. A connected local
 database may then record the loot paths and metadata; without that selection, the private files are
-still saved. Vulnerability reports also require an explicit workspace, and a remote destination must
-use verified HTTPS. Authenticated proxies are not used for those reports because origin TLS does not
+still saved. Local reporting uses PostgreSQL statement and lock limits; a stalled database connection
+can outlast those limits. Vulnerability reports also require an explicit workspace, and a remote
+destination must use verified HTTPS. Framework resolves remote inventory workspaces by name; do not
+rename or reassign that workspace during a report. A failed remote report can leave a vulnerability
+without its separate audit entry. Inspect the selected workspace before repeating collection.
+Registered loot can also be moved through Framework; a failed move may require reconciling its
+filesystem path with the local inventory. Authenticated proxies are not used for those reports because origin TLS does not
 authenticate the proxy connection. Ordinary shell sessions also send raw command output through
 Framework's session-event reporting and any configured session log; those records have their own
 destination and retention. Prefer Meterpreter when that command-shell recording is undesirable. A
