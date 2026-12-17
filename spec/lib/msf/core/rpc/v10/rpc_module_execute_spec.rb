@@ -139,10 +139,33 @@ RSpec.describe Msf::RPC::RPC_Module, '#rpc_execute returns uuid/job_id for all m
         .to raise_error(Msf::RPC::Exception, /must be a scalar/)
     end
 
-    it 'rejects an Array value' do
+    it 'accepts an Array value for an OptArray option' do
+      mod = double('Module', uuid: 'u', job_id: 1, run_uuid: 'r', type: 'auxiliary',
+                             options: { 'AutoLoadExtensions' => Msf::OptArray.new('AutoLoadExtensions') })
+      allow(modules).to receive(:create).with('auxiliary/scanner/portscan/tcp').and_return(mod)
+      allow(Msf::Simple::Auxiliary).to receive(:run_simple)
+
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', { 'AutoLoadExtensions' => ['stdapi'] }) }
+        .not_to raise_error
+    end
+
+    it 'rejects an Array value for a non-OptArray option' do
+      mod = double('Module', options: { 'RHOSTS' => Msf::OptString.new('RHOSTS') })
+      allow(modules).to receive(:create).with('auxiliary/scanner/portscan/tcp').and_return(mod)
       opts = { 'RHOSTS' => ['a', 'b'] }
       expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', opts) }
-        .to raise_error(Msf::RPC::Exception, /must be a scalar/)
+        .to raise_error(Msf::RPC::Exception, /arrays require an OptArray/)
+    end
+
+    it 'rejects nested objects and oversized values inside an OptArray' do
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', { 'AutoLoadExtensions' => [{ 'nested' => 'value' }] }) }
+        .to raise_error(Msf::RPC::Exception, /array elements must be scalars/)
+      too_long = 'x' * (Msf::RPC::RPC_Module::RPC_MODULE_OPTIONS_VALUE_MAX_BYTES + 1)
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', { 'AutoLoadExtensions' => [too_long] }) }
+        .to raise_error(Msf::RPC::Exception, /array value exceeds/)
+      too_many = Array.new(Msf::RPC::RPC_Module::RPC_MODULE_OPTIONS_ARRAY_MAX_ITEMS + 1, 'x')
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', { 'AutoLoadExtensions' => too_many }) }
+        .to raise_error(Msf::RPC::Exception, /array has too many items/)
     end
 
     it 'rejects a non-String/Symbol key' do
