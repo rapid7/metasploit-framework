@@ -88,6 +88,12 @@ result byte, so larger results take longer. The console shows an escaped,
 quoted representation, including escapes for Framework color markup, while the
 loot file contains the original bytes.
 
+Framework writes a local loot file and also registers the recovered value with
+the active data service and workspace, when configured. If a remote data
+service is active, it receives the full result. The path printed by the module
+identifies the local copy; it does not mean the result is stored only on that
+machine. Select the intended data service and workspace before collection.
+
 ### MaxRequests
 
 Advanced option limiting password-reset requests per timing check or extraction
