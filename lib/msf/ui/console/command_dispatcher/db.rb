@@ -299,19 +299,29 @@ class Db
   # lookups below cannot raise "can't add a new key into hash during iteration".
   def live_session_workspaces
     framework.sessions.each.each_with_object({}) do |(_sid, session), workspaces|
-      db_record = session.db_record
-      workspaces[session] = db_record&.host&.workspace_id
-    rescue ActiveRecord::ActiveRecordError => e
-      elog("Failed to look up workspace for session #{session.sid}", error: e)
-      workspaces[session] = WORKSPACE_LOOKUP_FAILED
+      next unless session
+
+      workspaces[session] = session_workspace_id(session)
     end
+  end
+
+  def session_workspace_id(session)
+    session.db_record&.host&.workspace_id
+  rescue ActiveRecord::ActiveRecordError => e
+    elog("Failed to look up workspace for session #{session.sid}", error: e)
+    WORKSPACE_LOOKUP_FAILED
   end
 
   def reregister_sessions_in_deleted_workspaces(deleted_workspaces, session_workspaces)
     deleted_workspace_ids = deleted_workspaces.map(&:id)
     workspace = framework.db.workspace
 
-    session_workspaces.each do |session, workspace_id|
+    framework.sessions.each do |sid, session|
+      next unless session
+      next unless framework.sessions[sid] == session
+      next unless session.alive?
+
+      workspace_id = session_workspaces.fetch(session) { session_workspace_id(session) }
       next unless workspace_id.nil? ||
                   workspace_id == WORKSPACE_LOOKUP_FAILED ||
                   deleted_workspace_ids.include?(workspace_id)
