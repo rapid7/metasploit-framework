@@ -1,3 +1,4 @@
+require 'rex/exceptions'
 require 'rex/proto/global_protect'
 require 'nokogiri'
 
@@ -105,6 +106,11 @@ RSpec.describe Rex::Proto::GlobalProtect do
     it 'decodes URL-escaped connection fields' do
       document.xpath('/jnlp/application-desc/argument')[7].content = '%28empty_domain%29'
       expect(described_class.parse_login_response(document, username: 'labuser')[:domain]).to eq('(empty_domain)')
+    end
+
+    it 'rejects invalid percent-encoding in connection fields' do
+      document.xpath('/jnlp/application-desc/argument')[7].content = '%ZZ'
+      expect(described_class.parse_login_response(document, username: 'labuser')).to be_nil
     end
 
     it 'rejects missing response documents' do

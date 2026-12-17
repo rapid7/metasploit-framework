@@ -21,19 +21,19 @@ module Rex
       # @param timestamp [Integer] Cookie creation time, in Unix seconds
       # @param client_ip [String] Source address recorded in the cookie
       # @return [String] Base64-encoded ciphertext
-      # @raise [ArgumentError] For unsupported keys or unrepresentable fields
+      # @raise [::ArgumentError] For unsupported keys or unrepresentable fields
       def self.forge_auth_cookie(public_key:, username:, domain: '', client_os: 'Windows', host_id: '', timestamp: Time.now.to_i, client_ip: '0.0.0.0')
-        raise ArgumentError, 'The cookie certificate must contain an RSA public key' unless public_key.is_a?(OpenSSL::PKey::RSA)
-        raise ArgumentError, 'The username must not be empty' if username.to_s.empty?
-        raise ArgumentError, 'The cookie timestamp must be a non-negative integer' unless timestamp.is_a?(Integer) && timestamp >= 0
+        raise ::ArgumentError, 'The cookie certificate must contain an RSA public key' unless public_key.is_a?(OpenSSL::PKey::RSA)
+        raise ::ArgumentError, 'The username must not be empty' if username.to_s.empty?
+        raise ::ArgumentError, 'The cookie timestamp must be a non-negative integer' unless timestamp.is_a?(Integer) && timestamp >= 0
 
         fields = [username, domain, client_os, host_id, timestamp, client_ip].map(&:to_s)
-        raise ArgumentError, 'Cookie fields cannot contain semicolons or NUL bytes' if fields.any? { |field| field.include?(';') || field.include?("\x00") }
+        raise ::ArgumentError, 'Cookie fields cannot contain semicolons or NUL bytes' if fields.any? { |field| field.include?(';') || field.include?("\x00") }
 
         plaintext = fields.join(';')
         # RFC 8017 section 7.2.1 requires at least eleven bytes of padding.
         maximum = ((public_key.n.num_bits + 7) / 8) - 11
-        raise ArgumentError, "Cookie plaintext is #{plaintext.bytesize} bytes; this RSA key permits #{maximum}" if plaintext.bytesize > maximum
+        raise ::ArgumentError, "Cookie plaintext is #{plaintext.bytesize} bytes; this RSA key permits #{maximum}" if plaintext.bytesize > maximum
 
         Rex::Text.encode_base64(public_key.public_encrypt(plaintext, OpenSSL::PKey::RSA::PKCS1_PADDING))
       end
@@ -48,7 +48,7 @@ module Rex
       # @param computer [String] Client computer name, retained for subsequent tunnel requests
       # @return [Hash{String => String}] Form parameters
       def self.login_parameters(server:, username:, cookie:, context:, client_os: 'Windows', host_id: '', computer: '')
-        raise ArgumentError, 'Login context must be gateway or portal' unless %w[gateway portal].include?(context)
+        raise ::ArgumentError, 'Login context must be gateway or portal' unless %w[gateway portal].include?(context)
 
         {
           'prot' => 'https',
@@ -85,7 +85,7 @@ module Rex
         return if arguments[3] == '(null)' || arguments[6] == '(null)'
 
         { authcookie: arguments[1], portal: arguments[3], user: arguments[4], domain: arguments[7] }
-      rescue ArgumentError
+      rescue ::ArgumentError
         # Invalid percent-encoding is not a valid set of connection credentials.
         nil
       end
@@ -113,7 +113,7 @@ module Rex
           gateways: document.xpath('/policy/gateways/external/list/entry/@name | /policy/gateways/internal/list/entry/@name').map(&:text),
           policy: document.to_xml
         }
-      rescue ArgumentError
+      rescue ::ArgumentError
         nil
       end
     end
