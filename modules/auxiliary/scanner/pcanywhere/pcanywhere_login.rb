@@ -21,6 +21,11 @@ class MetasploitModule < Msf::Auxiliary
         [ 'CVE', '1999-0502'] # Weak password
       ],
       'DisclosureDate' => '1999-01-01',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],
+        'Reliability' => []
+      },
       'License' => MSF_LICENSE
     )
 

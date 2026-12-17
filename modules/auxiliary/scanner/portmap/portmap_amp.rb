@@ -22,6 +22,11 @@ class MetasploitModule < Msf::Auxiliary
         ['URL', 'http://blog.level3.com/security/a-new-ddos-reflection-attack-portmapper-an-early-warning-to-the-industry/']
       ],
       'DisclosureDate' => '2015-08-17',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
+      }
     )
 
     register_options([
