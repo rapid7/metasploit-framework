@@ -7,7 +7,6 @@ class MetasploitModule < Msf::Auxiliary
   include Msf::Exploit::Remote::HTTP::Wordpress
   include Msf::Auxiliary::Scanner
   include Msf::Auxiliary::Report
-  prepend Msf::Exploit::Remote::AutoCheck
 
   def initialize(info = {})
     super(
@@ -47,7 +46,7 @@ class MetasploitModule < Msf::Auxiliary
     )
   end
 
-  def check
+  def check_host(_ip)
     unless wordpress_and_online?
       return Exploit::CheckCode::Unknown('WordPress was not detected')
     end
@@ -63,22 +62,24 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def run_host(ip)
-    checkcode = check
+    checkcode = check_host(ip)
 
-    unless [Exploit::CheckCode::Appears, Exploit::CheckCode::Vulnerable, Exploit::CheckCode::Detected].include?(checkcode)
+    case checkcode
+    when Exploit::CheckCode::Appears, Exploit::CheckCode::Vulnerable
+      print_good(checkcode.message)
+
+      report_vuln(
+        host: ip,
+        port: rport,
+        proto: 'tcp',
+        name: name,
+        info: checkcode.message,
+        refs: references
+      )
+    when Exploit::CheckCode::Detected
+      print_status(checkcode.message)
+    else
       vprint_status(checkcode.message)
-      return
     end
-
-    print_good(checkcode.message)
-
-    report_vuln(
-      host: ip,
-      port: rport,
-      proto: 'tcp',
-      name: name,
-      info: checkcode.message,
-      refs: references
-    )
   end
 end
