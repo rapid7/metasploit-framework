@@ -21,6 +21,7 @@ class MetasploitModule < Msf::Auxiliary
           ['URL', 'https://justi.cz/security/2017/11/14/couchdb-rce-npm.html'],
           ['URL', 'https://wiki.apache.org/couchdb/HTTP_database_API']
         ],
+        'DisclosureDate' => '2017-11-14',
         'Author' => [
           'Max Justicz', # Vulnerability discovery
           'Roberto Soares Espreto <robertoespreto[at]gmail.com>', # Metasploit module
