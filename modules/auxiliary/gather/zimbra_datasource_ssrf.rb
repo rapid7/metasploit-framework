@@ -140,6 +140,8 @@ class MetasploitModule < Msf::Auxiliary
   private
 
   def option_error
+    return zimbra_mailbox_transport_error if zimbra_mailbox_transport_error
+
     error = zimbra_data_source_host_error(datastore['SSRF_HOST'])
     return error if error
     return 'ProbeTimeout must be between 1 and 300 seconds' unless datastore['ProbeTimeout'].to_i.between?(1, 300)

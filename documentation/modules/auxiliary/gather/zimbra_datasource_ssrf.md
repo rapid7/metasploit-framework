@@ -83,6 +83,10 @@ APIs described below.
 
 ## Verification Steps
 
+Before entering credentials, inspect `db_status` and disconnect any data service
+that is not authorized to retain raw console commands and module-run options.
+See `WebCAFile` below for the transport and reporting requirements.
+
 For HTTPS, configure `VHOST` and, if needed, `WebCAFile` as described below.
 
 1. Start a Zimbra target with the account and destination described above.
@@ -110,9 +114,9 @@ HTTPS verifies the certificate chain, TLS server purpose, and hostname before
 sending SOAP requests. Set `VHOST` to the certificate hostname when `RHOSTS` is
 an IP address; `SSLServerNameIndication` can select a different TLS name. For a
 private CA, set `WebCAFile` to a trusted PEM CA file obtained through an
-authenticated channel. System trust remains enabled. An explicit `SSL false`
-selects plaintext HTTP and sends any mailbox password and authentication token
-in cleartext. Raw `HttpTrace` output is suppressed for these requests because it
+authenticated channel. System trust remains enabled. Mailbox authentication
+and SOAP requests require `SSL true`; plaintext HTTP is rejected before a
+password or authentication token is sent. Raw `HttpTrace` output is suppressed for these requests because it
 can expose those credentials.
 
 When the accepting SOAP peer address is available, successful mailbox
@@ -125,8 +129,7 @@ service and workspace named in the warning before retrying. Remote context setup
 and each credential-reporting transaction have a 30-second deadline.
 Module-issued remote API responses are limited to 4 MiB before JSON decoding.
 Authenticated proxies are not used for these reports because the selected
-origin's TLS settings do not authenticate the proxy connection. Cancellation
-during connection setup can wait for the 30-second deadline.
+origin's TLS settings do not authenticate the proxy connection.
 
 Use `db_status` to inspect the destination and `set WORKSPACE <name>` to select
 the reporting workspace. An effective `WORKSPACE` value, including one inherited
@@ -151,20 +154,23 @@ change. Remote reports also require verified HTTPS
 and have a 30-second deadline. Local reports use the captured database and
 workspace, the connection pool's configured checkout timeout, and PostgreSQL
 statement and lock limits of 30 seconds. These are per-statement limits, not a
-total local-operation deadline. Framework's remote inventory API resolves
+total local-operation deadline; a stalled PostgreSQL connection can outlast them.
+Framework's remote inventory API resolves
 workspace names again when it writes; it cannot enforce the client's captured
 workspace ID atomically. Avoid renaming or reassigning workspaces while reports
 are running. Authorized inventory edits, including moving a host to another
 workspace, can later change credential-origin and login associations without
 moving the stored credential.
 
-Framework separately records module-run events containing datastore options.
+Framework forwards raw console commands as UI events before dispatch and also
+records module-run events containing datastore options.
 These can include `PASSWORD` before the module's credential-reporting checks.
 Framework can also report console-check results and completed or failed runs.
 Those requests use its live data service, workspace, and transport settings;
 they do not use the module's 30-second deadline or 4 MiB response limit.
-Disconnect the remote data service before starting if it must not receive the
-module's configured secrets. Otherwise, authorize that service and workspace
+Before entering `PASSWORD` or any other secret, disconnect the remote data
+service if it must not receive that value. Disconnecting only before `check`
+or `run` is too late for a secret already entered as a console command. Otherwise, authorize that service and workspace
 to retain them, and require verified HTTPS. The module's guarded reporting
 path does not secure these separate Framework requests. The receiving
 data service controls its own retention and log access; a failed database insert
