@@ -673,7 +673,8 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Db do
       it "re-registers live sessions removed with the default workspace" do
         session = instance_double(Msf::Session, sid: 1, db_record: nil)
         allow(session).to receive(:db_record=)
-        allow(framework.sessions).to receive(:each_value).and_yield(session)
+        allow(session).to receive(:workspace=)
+        allow(framework).to receive(:sessions).and_return({ 1 => session })
 
         reported_workspaces = []
         allow(framework.db).to receive(:report_session) do |opts|
@@ -692,7 +693,8 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Db do
         db_record = instance_double(Mdm::Session, host: instance_double(Mdm::Host, workspace_id: workspace.id))
         session = instance_double(Msf::Session, sid: 2, db_record: db_record)
         allow(session).to receive(:db_record=)
-        allow(framework.sessions).to receive(:each_value).and_yield(session)
+        allow(session).to receive(:workspace=)
+        allow(framework).to receive(:sessions).and_return({ 2 => session })
 
         reported_sessions = []
         allow(framework.db).to receive(:report_session) do |opts|

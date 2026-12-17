@@ -292,26 +292,33 @@ class Db
     reregister_sessions_in_deleted_workspaces(deleted_workspaces, session_workspaces)
   end
 
+  WORKSPACE_LOOKUP_FAILED = Object.new.freeze
+
   # Capture each live session's workspace before workspace deletion removes its database record.
+  # SessionManager#each enumerates a snapshot, so registering a session during the database
+  # lookups below cannot raise "can't add a new key into hash during iteration".
   def live_session_workspaces
-    framework.sessions.each_value.each_with_object({}) do |session, workspaces|
+    framework.sessions.each.each_with_object({}) do |(_sid, session), workspaces|
       db_record = session.db_record
       workspaces[session] = db_record&.host&.workspace_id
     rescue ActiveRecord::ActiveRecordError => e
       elog("Failed to look up workspace for session #{session.sid}", error: e)
-      workspaces[session] = nil
+      workspaces[session] = WORKSPACE_LOOKUP_FAILED
     end
   end
 
   def reregister_sessions_in_deleted_workspaces(deleted_workspaces, session_workspaces)
     deleted_workspace_ids = deleted_workspaces.map(&:id)
+    workspace = framework.db.workspace
 
-    framework.sessions.each_value do |session|
-      workspace_id = session_workspaces[session]
-      next unless workspace_id.nil? || deleted_workspace_ids.include?(workspace_id)
+    session_workspaces.each do |session, workspace_id|
+      next unless workspace_id.nil? ||
+                  workspace_id == WORKSPACE_LOOKUP_FAILED ||
+                  deleted_workspace_ids.include?(workspace_id)
 
       session.db_record = nil
-      framework.db.report_session(session: session, workspace: framework.db.workspace)
+      session.workspace = workspace.name
+      framework.db.report_session(session: session, workspace: workspace)
     rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e
       elog("Failed to re-register session #{session.sid} after workspace deletion", error: e)
     end
