@@ -215,8 +215,10 @@ class MetasploitModule < Msf::Auxiliary
     {
       name: info['name'],
       mac: host_mac,
-      # same value as Msf::Auxiliary::Ubiquiti
-      os_name: 'Ubiquiti Unifi',
+      # Edge firmware starts with the product name. A v in the version is not enough to
+      # tell them apart, UniFi has it too, e.g. UCK.mtk7623.v0.12.0.29a26c9.181001.1444
+      # 'Ubiquiti Unifi' is the same value as Msf::Auxiliary::Ubiquiti
+      os_name: info['firmware'].to_s.start_with?('Edge') ? 'Ubiquiti Edge' : 'Ubiquiti Unifi',
       # e.g. v1.10.7 from EdgeRouter.ER-e50.v1.10.7.5127989.181001.1227, or just 1.1.11
       os_sp: info['firmware'].to_s[/(?<![a-z\d])v?\d+\.\d+\.\d+/i],
       info: info['version'] && "App version: #{info['version']}"

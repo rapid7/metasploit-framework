@@ -88,7 +88,7 @@ RSpec.describe 'ubiquiti_discover' do
 
     it 'reports the name, MAC, firmware version and app version' do
       expect(reported_host(reply(scanned_field + name_field + firmware_field + version_field))).to eq(
-        host: '192.0.2.1', name: 'router', mac: '0e:18:d6:0a:0b:0c', os_name: 'Ubiquiti Unifi', os_sp: 'v1.10.7', info: 'App version: 11.1.11'
+        host: '192.0.2.1', name: 'router', mac: '0e:18:d6:0a:0b:0c', os_name: 'Ubiquiti Edge', os_sp: 'v1.10.7', info: 'App version: 11.1.11'
       )
     end
 
@@ -107,6 +107,15 @@ RSpec.describe 'ubiquiti_discover' do
 
     it 'reads a firmware version without a v in front' do
       expect(reported_host(reply([0x03, 6].pack('Cn') + '1.1.11'))[:os_sp]).to eq('1.1.11')
+    end
+
+    it 'reports Unifi for a firmware version without a product name' do
+      expect(reported_host(reply([0x03, 6].pack('Cn') + '1.1.11'))[:os_name]).to eq('Ubiquiti Unifi')
+    end
+
+    it 'reports Unifi for a Cloud Key, which also has a v in its firmware version' do
+      cloud_key = 'UCK.mtk7623.v0.12.0.29a26c9.181001.1444'
+      expect(reported_host(reply([0x03, cloud_key.length].pack('Cn') + cloud_key))[:os_name]).to eq('Ubiquiti Unifi')
     end
 
     it 'reads the version from a firmware string with a hotfix suffix' do
