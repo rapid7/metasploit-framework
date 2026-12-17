@@ -175,8 +175,9 @@ module DispatcherShell
         cmd_found = false
         shell.dispatcher_stack.each do |dispatcher|
           next unless dispatcher.respond_to?(:commands)
-          next if (dispatcher.commands.nil?)
-          next if (dispatcher.commands.length == 0)
+          # Only the owner of a command can supply its help. An unrelated
+          # dispatcher may have an executable command named "<cmd>_help".
+          next unless dispatcher.commands&.key?(cmd) || dispatcher.deprecated_commands.include?(cmd)
 
           if dispatcher.respond_to?("cmd_#{cmd}", true)
             cmd_found = true

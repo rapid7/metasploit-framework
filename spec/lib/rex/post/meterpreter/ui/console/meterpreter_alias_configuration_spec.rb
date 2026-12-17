@@ -53,6 +53,86 @@ RSpec.describe Rex::Post::Meterpreter::Ui::Console::MeterpreterAliasConfiguratio
     expect(configuration['aliases']).to include('execute-assembly')
   end
 
+  it 'rejects an unsupported schema version' do
+    expect { load_yaml(valid_yaml.sub('version: 1', 'version: 2')) }.to raise_error(described_class::Error, /version/)
+  end
+
+  it 'rejects a missing schema version' do
+    expect { load_yaml(valid_yaml.sub("version: 1\n", '')) }.to raise_error(described_class::Error, /version/)
+  end
+
+  it 'canonicalizes option names in every layer' do
+    document = YAML.safe_load(valid_yaml)
+    definition = document['aliases']['example']
+    definition['defaults'] = { 'Target_Path' => 'default', 'target_path' => 'last default' }
+    definition['positional'].first['option'] = 'target_path'
+    definition['switches']['-x']['options'] = { 'target_PATH' => 'switch' }
+    definition['architecture_options']['values']['aarch64'] = { 'TaRgEt_PaTh' => 'architecture' }
+
+    normalized = load_yaml(YAML.dump(document))['aliases']['example']
+
+    expect(normalized['defaults']).to eq('TARGET_PATH' => 'last default')
+    expect(normalized['positional'].first['option']).to eq('TARGET_PATH')
+    expect(normalized['switches']['-x']['options']).to eq('TARGET_PATH' => 'switch')
+    expect(normalized['architecture_options']['values']['aarch64']).to eq('TARGET_PATH' => 'architecture')
+  end
+
+  it 'rejects duplicate positional names regardless of case' do
+    document = YAML.safe_load(valid_yaml)
+    document['aliases']['example']['positional'] << { 'option' => 'target_path' }
+
+    expect { load_yaml(YAML.dump(document)) }.to raise_error(described_class::Error, /duplicate option: TARGET_PATH/)
+  end
+
+  it 'accepts a console command alias' do
+    configuration = load_yaml("version: 1\naliases:\n  info_shortcut:\n    description: System information\n    platforms: ['*']\n    command: sysinfo\n")
+
+    expect(configuration['aliases']['info_shortcut']['command']).to eq('sysinfo')
+  end
+
+  it 'resolves resource paths relative to the configuration file' do
+    Tempfile.create(['meterpreter-resource', '.rc']) do |resource|
+      yaml = "version: 1\naliases:\n  recon:\n    description: Recon\n    platforms: [linux]\n    resource: #{File.basename(resource.path)}\n"
+
+      expect(load_yaml(yaml)['aliases']['recon']['resource']).to eq(resource.path)
+    end
+  end
+
+  it 'rejects unavailable resource files' do
+    yaml = "version: 1\naliases:\n  recon:\n    description: Recon\n    platforms: [linux]\n    resource: missing/subdirectory/recon.rc\n"
+
+    expect { load_yaml(yaml) }.to raise_error(described_class::Error, /file is unavailable/)
+  end
+
+  it 'reports invalid resource paths as configuration errors' do
+    yaml = YAML.dump('version' => 1, 'aliases' => {
+      'recon' => { 'description' => 'Recon', 'platforms' => ['linux'], 'resource' => "bad\0path.rc" }
+    })
+
+    expect { load_yaml(yaml) }.to raise_error(described_class::Error, /Alias 'recon'.*resource/)
+  end
+
+  it 'rejects invalid command quoting before publishing the configuration' do
+    yaml = YAML.dump('version' => 1, 'aliases' => {
+      'info' => { 'description' => 'Info', 'platforms' => ['linux'], 'command' => 'help "sysinfo' }
+    })
+
+    expect { load_yaml(yaml) }.to raise_error(described_class::Error, /Alias 'info'.*command/)
+  end
+
+  it 'rejects definitions with multiple actions' do
+    document = YAML.safe_load(valid_yaml)
+    document['aliases']['example']['command'] = 'sysinfo'
+
+    expect { load_yaml(YAML.dump(document)) }.to raise_error(described_class::Error, /exactly one action/)
+  end
+
+  it 'rejects module options on console command aliases' do
+    yaml = valid_yaml.sub('module: post/linux/gather/enum_system', 'command: sysinfo')
+
+    expect { load_yaml(yaml) }.to raise_error(described_class::Error, /does not accept module options/)
+  end
+
   it 'rejects unavailable modules' do
     expect do
       load_yaml(valid_yaml, module_validator: ->(_module_name) { false })
