@@ -22,9 +22,10 @@ module Console::InteractiveChannel
     # If the channel has a left-side socket, then we can interact with it.
     if (self.lsock)
       self.interactive(true)
-      if raw
+      local_fd = _local_fd
+      if raw && local_fd
         update_term_size
-        _local_fd.raw do
+        local_fd.raw do
           interact_stream(self)
         end
       else
@@ -43,6 +44,8 @@ module Console::InteractiveChannel
   # Called when an interrupt is sent.
   #
   def _interrupt
+    return true unless user_input
+
     prompt_yesno("Terminate channel #{self.cid}?")
   end
 
@@ -93,7 +96,7 @@ module Console::InteractiveChannel
 
     self.on_print_proc.call(data.strip) if self.on_print_proc
     self.on_log_proc.call(data.strip) if self.on_log_proc
-    user_output.print(data)
+    user_output&.print(data)
   end
 
   #
