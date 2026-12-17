@@ -27,11 +27,13 @@ class MetasploitModule < Msf::Auxiliary
       ],
       'License' => MSF_LICENSE,
       'DisclosureDate' => '2020-04-27',
+      'DefaultOptions' => {
+        'RPORT' => 443
+      }
     )
 
     register_options([
-      OptString.new('TARGETURI', [true, 'Path to the FortiMail admin page', '/admin/AdminLogin.html']),
-      Opt::RPORT(443)
+      OptString.new('TARGETURI', [true, 'Path to the FortiMail admin page', '/admin/AdminLogin.html'])
     ])
 
     register_advanced_options([
