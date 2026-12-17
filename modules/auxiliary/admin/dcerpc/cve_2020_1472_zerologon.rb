@@ -41,6 +41,7 @@ class MetasploitModule < Msf::Auxiliary
           'SideEffects' => [CONFIG_CHANGES, IOC_IN_LOGS]
         },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2020-08-11',
         'Actions' => [
           [ 'REMOVE', { 'Description' => 'Remove the machine account password' } ],
           [ 'RESTORE', { 'Description' => 'Restore the machine account password' } ]
@@ -194,8 +195,8 @@ class MetasploitModule < Msf::Auxiliary
               client_challenge: client_challenge)
   end
 
-  def nrpc_call(name, **kwargs)
-    request = Netlogon.const_get("#{name}Request").new(**kwargs)
+  def nrpc_call(name, **)
+    request = Netlogon.const_get("#{name}Request").new(**)
 
     begin
       raw_response = dcerpc.call(request.opnum, request.to_binary_s)

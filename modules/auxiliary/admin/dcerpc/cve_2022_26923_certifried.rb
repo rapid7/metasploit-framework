@@ -42,6 +42,7 @@ class MetasploitModule < Msf::Auxiliary
           ['URL', 'https://cravaterouge.github.io/ad/privesc/2022/05/11/bloodyad-and-CVE-2022-26923.html'],
           ['CVE', '2022-26923']
         ],
+        'DisclosureDate' => '2022-05-10',
         'Notes' => {
           'AKA' => [ 'Certifried' ],
           'Reliability' => [],
@@ -287,7 +288,7 @@ class MetasploitModule < Msf::Auxiliary
     unless opres.error_message.to_s.empty?
       msg += " - #{opres.error_message}"
     end
-    print_error("#{peer} #{msg}")
+    print_error(msg)
   end
 
   def ldap_connection
