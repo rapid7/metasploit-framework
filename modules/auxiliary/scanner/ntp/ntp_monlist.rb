@@ -26,6 +26,7 @@ class MetasploitModule < Msf::Auxiliary
         ['URL', 'https://support.ntp.org/bin/view/Main/SecurityNotice'],
         ['URL', 'https://nmap.org/nsedoc/scripts/ntp-monlist.html'],
       ],
+      'DisclosureDate' => '2013-12-30',
       'Author' => 'hdm',
       'License' => MSF_LICENSE
     )

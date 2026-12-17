@@ -20,6 +20,7 @@ class MetasploitModule < Msf::Auxiliary
       'References' => [
         [ 'CVE', '1999-0502'] # Weak password
       ],
+      'DisclosureDate' => '1999-01-01',
       'License' => MSF_LICENSE
     )
 

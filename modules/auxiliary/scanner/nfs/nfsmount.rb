@@ -21,6 +21,7 @@ class MetasploitModule < Msf::Auxiliary
         ['CVE', '1999-0554'],
         ['URL', 'https://www.ietf.org/rfc/rfc1094.txt']
       ],
+      'DisclosureDate' => '1999-01-01',
       'License'	=> MSF_LICENSE
     )
 

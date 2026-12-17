@@ -30,10 +30,11 @@ class MetasploitModule < Msf::Auxiliary
           [ 'URL', 'https://datatracker.ietf.org/doc/html/rfc4642' ],
           [ 'URL', 'https://datatracker.ietf.org/doc/html/rfc4643' ]
         ],
+        'DisclosureDate' => '1999-01-01',
         'Notes' => {
-          'Reliability' => UNKNOWN_RELIABILITY,
-          'Stability' => UNKNOWN_STABILITY,
-          'SideEffects' => UNKNOWN_SIDE_EFFECTS
+          'Stability' => [CRASH_SAFE],
+          'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],
+          'Reliability' => []
         }
       )
     )
