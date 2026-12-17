@@ -106,6 +106,55 @@ module Msf::Payload::Adapter::Fetch
     Rex::Socket.to_authority(fetch_bindhost, fetch_bindport)
   end
 
+  # Executes a fetch server startup block and translates bind or permission
+  # failures into an option-aware Rex::BindFailed error.
+  #
+  # @param bind_host [String] The local address the fetch server attempted to bind.
+  # @param bind_port [Integer] The local port the fetch server attempted to bind.
+  # @yield The block that starts the underlying fetch service.
+  # @return [Object] The value returned by the block.
+  # @raise [Rex::BindFailed] When binding to the address or port fails.
+  def with_fetch_bind_error_handling(bind_host, bind_port)
+    yield
+  rescue ::Rex::BindFailed, ::Errno::EACCES => e
+    cleanup_handler if respond_to?(:cleanup_handler)
+    raise_fetch_bind_error(e, bind_host, bind_port)
+  end
+
+  # Raises a Rex::BindFailed error identifying the datastore options that
+  # control the fetch server's bind address and port.
+  #
+  # @param error [Exception] The underlying bind or permission error.
+  # @param bind_host [String] The bind address passed to the fetch server.
+  # @param bind_port [Integer] The bind port passed to the fetch server.
+  # @return [void]
+  # @raise [Rex::BindFailed] Always raises with an option-aware reason.
+  def raise_fetch_bind_error(error, bind_host, bind_port)
+    host = error.respond_to?(:host) && error.host ? error.host : bind_host
+    port = error.respond_to?(:port) && error.port ? error.port : bind_port
+
+    has_srvport = !respond_to?(:options) || options.nil? || options.include?('FETCH_SRVPORT')
+    port_option = if datastore['FetchListenerBindPort'].blank? && has_srvport
+                    "FETCH_SRVPORT (currently #{port}, or FetchListenerBindPort)"
+                  else
+                    "FetchListenerBindPort (currently #{port})"
+                  end
+
+    host_option = if datastore['FetchListenerBindAddress'].blank?
+                    "FETCH_SRVHOST (currently #{host}, or FetchListenerBindAddress)"
+                  else
+                    "FetchListenerBindAddress (currently #{host})"
+                  end
+
+    detail = error.is_a?(::Rex::BindFailed) ? error.reason : error.message
+    hint = "Failed to bind fetch server; check #{port_option} and #{host_option}."
+    reason = detail.present? ? "#{detail.sub(/\.\z/, '')}. #{hint}" : hint
+
+    exc = ::Rex::BindFailed.new(host, port, reason: reason)
+    exc.set_backtrace(error.backtrace) if error.backtrace
+    raise exc
+  end
+
   # Unlike a normal payload, #generate here does not return raw payload bytes —
   # it returns the fetch-and-execute shell command (curl/wget/etc.) to run on
   # the target, staging the actual served payload binary as a side effect via
