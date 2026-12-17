@@ -1,0 +1,200 @@
+require 'spec_helper'
+
+RSpec.describe 'vCenter LDAP SASL authentication bypass' do
+  include_context 'Msf::Simple::Framework#modules loading'
+
+  subject(:mod) do
+    load_and_create_module(module_type: 'auxiliary', reference_name: 'admin/vmware/vcenter_ldap_sasl_auth_bypass')
+  end
+
+  let(:framework) do
+    Msf::Simple::Framework.create('ConfigDirectory' => framework_config_pathname.to_s, 'DisableDatabase' => true, 'DeferModuleLoads' => true)
+  end
+  let(:ldap) { instance_double(Net::LDAP) }
+  let(:recovery) { instance_double(Net::LDAP) }
+  let(:login) { instance_double(Net::LDAP, get_operation_result: ldap_result) }
+  let(:ldap_result) { OpenStruct.new(code: Net::LDAP::ResultCodeSuccess, message: 'Success', error_message: '') }
+  let(:base_dn) { 'dc=vsphere,dc=local' }
+  let(:group_dn) { "cn=Administrators,cn=Builtin,#{base_dn}" }
+  let(:user_dn) { "cn=avery.gray,cn=Users,#{base_dn}" }
+  let(:marker) { 'a' * 32 }
+  let(:guid) { '018f97be-0582-4baf-b7bf-0520bf3aed85' }
+  let(:context) do
+    { base_dn: base_dn, group_dn: group_dn, realm: 'vsphere.local', check: Msf::Exploit::CheckCode::Vulnerable('Protected directory data became readable') }
+  end
+  let(:directory) { { entry: nil, members: [] } }
+  let(:output) { Rex::Ui::Text::Output::Buffer.new }
+
+  def account_entry(description: marker, object_guid: guid)
+    Net::LDAP::Entry.new(user_dn).tap do |entry|
+      entry[:description] = [description]
+      entry[:objectguid] = [object_guid]
+    end
+  end
+
+  before do
+    mod.datastore['RHOSTS'] = '192.0.2.1'
+    mod.datastore['AutoCheck'] = false
+    mod.datastore['ACTION'] = 'ADD_ADMIN'
+    mod.datastore['NEW_USERNAME'] = 'avery.gray'
+    mod.datastore['NEW_PASSWORD'] = 'ABCDabcd1234!abcdefg'
+    mod.datastore['DELETE_CREDS'] = true
+    mod.init_ui(nil, output)
+    allow(Rex::Text).to receive(:rand_text_alphanumeric).with(32).and_return(marker)
+    allow(mod).to receive(:create_credential_and_login)
+    allow(mod).to receive(:directory_search).with(anything, base: base_dn, scope: Net::LDAP::SearchScope_WholeSubtree, filter: anything, attributes: ['1.1']).and_return(code: 0, entries: [])
+    allow(mod).to receive(:directory_search).with(anything, base: user_dn, attributes: %w[description objectGUID]) do
+      { code: directory[:entry] ? 0 : Net::LDAP::ResultCodeNoSuchObject, entries: [directory[:entry]].compact }
+    end
+    allow(mod).to receive(:directory_search).with(anything, base: group_dn, attributes: ['member']) do
+      entry = Net::LDAP::Entry.new(group_dn)
+      entry[:member] = directory[:members].dup
+      { code: 0, entries: [entry] }
+    end
+    allow(ldap).to receive(:add).with(dn: user_dn, attributes: hash_including('description' => marker)) do
+      directory[:entry] = account_entry
+      true
+    end
+    allow(ldap).to receive(:add_attribute).with(group_dn, 'member', user_dn) do
+      directory[:members] << user_dn
+      true
+    end
+    allow(mod).to receive(:with_directory).with(auth: { method: :simple, username: user_dn, password: mod.datastore['NEW_PASSWORD'] }).and_yield(login)
+    [ldap, recovery].each do |connection|
+      allow(connection).to receive(:get_operation_result).and_return(ldap_result)
+      allow(connection).to receive(:modify).with(dn: group_dn, operations: [[:delete, 'member', user_dn]]) do
+        directory[:members].delete(user_dn)
+        true
+      end
+      allow(connection).to receive(:delete).with(dn: user_dn) do
+        directory[:entry] = nil
+        true
+      end
+    end
+  end
+
+  it 'removes a verified temporary account and its group reference without storing credentials' do
+    expect(mod).not_to receive(:create_credential_and_login)
+
+    mod.add_admin(ldap, context)
+
+    expect(directory).to eq(entry: nil, members: [])
+  end
+
+  it 'can create and clean up the same username on a second execution' do
+    2.times { mod.add_admin(ldap, context) }
+
+    expect(directory).to eq(entry: nil, members: [])
+  end
+
+  it 'retains a verified account when DELETE_CREDS is false' do
+    mod.datastore['DELETE_CREDS'] = false
+    allow(mod).to receive(:myworkspace_id).and_return(1)
+    expect(ldap).not_to receive(:delete)
+
+    mod.add_admin(ldap, context)
+
+    expect(directory[:members]).to contain_exactly(user_dn)
+  end
+
+  it 'does not claim an account when the server explicitly rejects its creation' do
+    ldap_result.code = Net::LDAP::ResultCodeEntryAlreadyExists
+    allow(ldap).to receive(:add).and_return(false)
+    expect(mod).not_to receive(:cleanup_created_account)
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(Msf::Auxiliary::Failed, /Create SSO account failed/)
+  end
+
+  it 'recovers the marked account after the Add succeeds but its response is lost' do
+    allow(ldap).to receive(:add) do
+      directory[:entry] = account_entry
+      raise EOFError, 'Add response was lost'
+    end
+    expect(mod).to receive(:with_bypass).and_yield(recovery, context)
+    expect(ldap).not_to receive(:delete)
+    expect(recovery).to receive(:delete).with(dn: user_dn) do
+      directory[:entry] = nil
+      true
+    end
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(EOFError, 'Add response was lost')
+    expect(directory[:entry]).to be_nil
+  end
+
+  it 'leaves an unrelated entry alone after an unacknowledged Add' do
+    allow(ldap).to receive(:add) do
+      directory[:entry] = account_entry(description: 'A different account')
+      raise EOFError, 'Add response was lost'
+    end
+    expect(mod).to receive(:with_bypass).and_yield(recovery, context)
+    expect(recovery).not_to receive(:modify)
+    expect(recovery).not_to receive(:delete)
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(EOFError, 'Add response was lost')
+    expect(output.dump_buffer).to include('no longer matches the created account')
+  end
+
+  it 'treats an absent entry as reconciled after an unacknowledged Add' do
+    allow(ldap).to receive(:add).and_raise(EOFError, 'Add response was lost')
+    expect(mod).to receive(:with_bypass).and_yield(recovery, context)
+    expect(recovery).not_to receive(:delete)
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(EOFError, 'Add response was lost')
+    expect(output.dump_buffer).not_to include('manual cleanup is required')
+  end
+
+  it 'refuses to remove membership or delete a replacement with a different objectGUID' do
+    allow(mod).to receive(:with_directory) do |&block|
+      block.call(login)
+      directory[:entry] = account_entry(object_guid: '82b46aa0-353c-4470-a3a7-7c34da0998f4')
+    end
+    expect(ldap).not_to receive(:modify)
+    expect(ldap).not_to receive(:delete)
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(Msf::Auxiliary::Failed, /cleanup .* was not confirmed/)
+  end
+
+  it 'rechecks ownership between removing membership and deleting the entry' do
+    allow(ldap).to receive(:modify) do
+      directory[:members].clear
+      directory[:entry] = account_entry(object_guid: '82b46aa0-353c-4470-a3a7-7c34da0998f4')
+      true
+    end
+    expect(ldap).not_to receive(:delete)
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(Msf::Auxiliary::Failed, /cleanup .* was not confirmed/)
+    expect(output.dump_buffer).to include('directory entry changed during cleanup')
+  end
+
+  it 'continues with deletion but fails the action when membership removal fails' do
+    allow(ldap).to receive(:modify).and_return(false)
+    expect(ldap).to receive(:delete).with(dn: user_dn) do
+      directory[:entry] = nil
+      true
+    end
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(Msf::Auxiliary::Failed, /cleanup .* was not confirmed/)
+  end
+
+  it 'fails the action when deletion fails' do
+    allow(ldap).to receive(:delete).and_return(false)
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(Msf::Auxiliary::Failed, /cleanup .* was not confirmed/)
+  end
+
+  it 'fails the action when a successful delete cannot be confirmed by read-back' do
+    allow(ldap).to receive(:delete).and_return(true)
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(Msf::Auxiliary::Failed, /cleanup .* was not confirmed/)
+  end
+
+  it 'preserves the original provisioning failure when rollback also fails' do
+    ldap_result.code = Net::LDAP::ResultCodeInsufficientAccessRights
+    allow(ldap).to receive(:add_attribute).and_return(false)
+    allow(ldap).to receive(:modify).and_return(false)
+    allow(ldap).to receive(:delete).and_return(false)
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(Msf::Auxiliary::Failed, /Add SSO account to Administrators failed/)
+    expect(mod.fail_reason).to eq(Msf::Module::Failure::NoAccess)
+  end
+end
