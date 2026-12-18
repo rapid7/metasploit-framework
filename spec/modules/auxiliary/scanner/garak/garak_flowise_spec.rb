@@ -76,7 +76,7 @@ RSpec.describe 'Garak Flowise discovery' do
   end
 
   it 'tells the operator the effective SSL setting for a scan without a configuration file' do
-    mod.datastore['RPORT'] = 443
+    mod.datastore['SSL'] = true
     mod.datastore['TARGETURI'] = '/flowise/'
     stub_server
     mod.run_host(ip)

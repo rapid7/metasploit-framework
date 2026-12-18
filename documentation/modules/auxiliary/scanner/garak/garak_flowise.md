@@ -51,6 +51,8 @@ vulnerability records are created.
 
 Set `TARGETURI` to the service base path, normally `/`.
 
+For an HTTPS server, set `SSL true`. In my test, `RPORT 443` alone did not switch the scanner to TLS: the proxy rejected the plain HTTP request and Flowise was not detected.
+
 If `VHOST` is set, the module warns that it is not carried into the saved configuration or the printed scan command. Those contact the host address directly, so a name-based proxy may route them to a different service.
 
 ## Options
