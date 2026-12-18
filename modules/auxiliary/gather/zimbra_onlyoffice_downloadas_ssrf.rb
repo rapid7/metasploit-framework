@@ -254,7 +254,7 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def target_context
-    [rhost, rport, ssl, vhost, target_uri.path]
+    zimbra_onlyoffice_recovery_target
   end
 
   def report_soap_service(version)
