@@ -65,8 +65,11 @@ On native Windows, configure the loot directory ACL before running the module.
 Only the operator and required system administrators should be able to list,
 read, remove, or replace its entries or rename its ancestors. Saved results,
 filenames, sizes, and timestamps inherit that protection; POSIX mode `0600` does
-not establish Windows ACL privacy. The access probe does not inspect or repair
-Windows ACLs. The writer holds the resolved directory and its ancestors open
+not establish Windows ACL privacy. The access probe checks the directory owner
+and DACL; the writer also checks each empty file before storing data. Grants
+must be limited to the effective operator, SYSTEM, and Administrators. The
+module rejects unfamiliar ACE types and does not repair ACLs. The writer holds
+the resolved directory and its ancestors open
 without delete sharing while saving, so Windows refuses rotation of those
 directories. An unresolved reparse point or a directory that cannot be locked
 causes the save to fail before data is written. The writer verifies each saved
