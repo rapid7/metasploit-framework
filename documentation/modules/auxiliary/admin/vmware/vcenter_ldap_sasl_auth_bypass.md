@@ -40,8 +40,9 @@ and verifies the password using a separate LDAP connection. With the default
 when connected. An incomplete provisioning attempt triggers cleanup of the newly
 created account. The initial LDAP Add includes a random `description` value used
 to identify this run's entry. The module reads back its `objectGUID` and checks
-both values before cleanup. If the Add response is lost, it reconnects through
-the bypass and looks for that marker before attempting removal. The ownership
+both values before cleanup. If provisioning is interrupted, including a lost
+Add or membership-update response, it reconnects through the bypass and verifies
+ownership before attempting removal. The ownership
 reads and LDAP writes are separate operations; concurrent directory changes
 after a read cannot be prevented.
 

@@ -75,6 +75,7 @@ RSpec.describe 'vCenter LDAP SASL authentication bypass' do
 
   it 'removes a verified temporary account and its group reference without storing credentials' do
     expect(mod).not_to receive(:create_credential_and_login)
+    expect(mod).not_to receive(:with_bypass)
 
     mod.add_admin(ldap, context)
 
@@ -119,6 +120,51 @@ RSpec.describe 'vCenter LDAP SASL authentication bypass' do
 
     expect { mod.add_admin(ldap, context) }.to raise_error(EOFError, 'Add response was lost')
     expect(directory[:entry]).to be_nil
+  end
+
+  it 'recovers an acknowledged account when its ownership read-back loses the connection' do
+    allow(mod).to receive(:directory_search).with(ldap, base: user_dn, attributes: %w[description objectGUID]).and_raise(EOFError, 'Ownership response was lost')
+    expect(mod).to receive(:with_bypass).once.and_yield(recovery, context)
+    expect(ldap).not_to receive(:modify)
+    expect(ldap).not_to receive(:delete)
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(EOFError, 'Ownership response was lost')
+    expect(directory).to eq(entry: nil, members: [])
+  end
+
+  it 'removes the account and committed membership when the membership reply is lost' do
+    allow(ldap).to receive(:add_attribute).with(group_dn, 'member', user_dn) do
+      directory[:members] << user_dn
+      raise Net::LDAP::ResponseMissingOrInvalidError, 'Membership response was lost'
+    end
+    expect(mod).to receive(:with_bypass).once.and_yield(recovery, context)
+    expect(ldap).not_to receive(:modify)
+    expect(ldap).not_to receive(:delete)
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(Net::LDAP::ResponseMissingOrInvalidError, 'Membership response was lost')
+    expect(directory).to eq(entry: nil, members: [])
+  end
+
+  it 'preserves the recorded objectGUID when reconnecting after a membership failure' do
+    allow(ldap).to receive(:add_attribute).with(group_dn, 'member', user_dn) do
+      directory[:members] << user_dn
+      directory[:entry] = account_entry(object_guid: '82b46aa0-353c-4470-a3a7-7c34da0998f4')
+      raise EOFError, 'Membership response was lost'
+    end
+    expect(mod).to receive(:with_bypass).once.and_yield(recovery, context)
+    expect(recovery).not_to receive(:modify)
+    expect(recovery).not_to receive(:delete)
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(EOFError, 'Membership response was lost')
+    expect(output.dump_buffer).to include('no longer matches the created account')
+  end
+
+  it 'preserves the provisioning error when the cleanup connection also fails' do
+    allow(ldap).to receive(:add_attribute).and_raise(EOFError, 'Membership response was lost')
+    expect(mod).to receive(:with_bypass).once.and_raise(IOError, 'Recovery connection failed')
+
+    expect { mod.add_admin(ldap, context) }.to raise_error(EOFError, 'Membership response was lost')
+    expect(output.dump_buffer).to include('Recovery connection failed; manual cleanup is required')
   end
 
   it 'leaves an unrelated entry alone after an unacknowledged Add' do
@@ -191,8 +237,9 @@ RSpec.describe 'vCenter LDAP SASL authentication bypass' do
   it 'preserves the original provisioning failure when rollback also fails' do
     ldap_result.code = Net::LDAP::ResultCodeInsufficientAccessRights
     allow(ldap).to receive(:add_attribute).and_return(false)
-    allow(ldap).to receive(:modify).and_return(false)
-    allow(ldap).to receive(:delete).and_return(false)
+    expect(mod).to receive(:with_bypass).once.and_yield(recovery, context)
+    allow(recovery).to receive(:modify).and_return(false)
+    allow(recovery).to receive(:delete).and_return(false)
 
     expect { mod.add_admin(ldap, context) }.to raise_error(Msf::Auxiliary::Failed, /Add SSO account to Administrators failed/)
     expect(mod.fail_reason).to eq(Msf::Module::Failure::NoAccess)
