@@ -55447,7 +55447,7 @@
     "fullname": "auxiliary/scanner/postgres/postgres_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "todb <todb@metasploit.com>"
@@ -55468,7 +55468,7 @@
       "postgres"
     ],
     "targets": null,
-    "mod_time": "2026-10-07 19:04:03 +0000",
+    "mod_time": "2026-12-18 19:32:17 +0000",
     "path": "/modules/auxiliary/scanner/postgres/postgres_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/postgres/postgres_login",
@@ -55476,15 +55476,14 @@
     "post_auth": true,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -56397,7 +56396,7 @@
     "fullname": "auxiliary/scanner/rservices/rexec_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "jduck <jduck@metasploit.com>"
@@ -56413,14 +56412,23 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-16 08:02:33 +0000",
+    "mod_time": "2026-12-18 19:32:17 +0000",
     "path": "/modules/auxiliary/scanner/rservices/rexec_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/rservices/rexec_login",
     "check": false,
     "post_auth": true,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -56430,7 +56438,7 @@
     "fullname": "auxiliary/scanner/rservices/rlogin_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "jduck <jduck@metasploit.com>"
@@ -56446,14 +56454,23 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-10-29 10:06:54 +0000",
+    "mod_time": "2026-12-18 19:32:17 +0000",
     "path": "/modules/auxiliary/scanner/rservices/rlogin_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/rservices/rlogin_login",
     "check": false,
     "post_auth": true,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -56463,7 +56480,7 @@
     "fullname": "auxiliary/scanner/rservices/rsh_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "jduck <jduck@metasploit.com>"
@@ -56479,14 +56496,23 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-11-20 18:10:05 +0000",
+    "mod_time": "2026-12-18 19:32:17 +0000",
     "path": "/modules/auxiliary/scanner/rservices/rsh_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/rservices/rsh_login",
     "check": false,
     "post_auth": true,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -59574,7 +59600,7 @@
     "fullname": "auxiliary/scanner/smb/psexec_loggedin_users",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "Royce Davis @R3dy__ <rdavis@accuvant.com>"
@@ -59598,14 +59624,24 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2026-04-22 05:16:08 +0000",
+    "mod_time": "2026-12-18 19:52:09 +0000",
     "path": "/modules/auxiliary/scanner/smb/psexec_loggedin_users.rb",
     "is_install_path": true,
     "ref_name": "scanner/smb/psexec_loggedin_users",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "artifacts-on-disk",
+        "config-changes",
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -59805,7 +59841,7 @@
       "auxiliary/scanner/smb/login"
     ],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "tebo <tebo@attackresearch.com>",
@@ -59831,14 +59867,23 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2026-04-22 06:32:00 +0000",
+    "mod_time": "2026-12-18 19:32:17 +0000",
     "path": "/modules/auxiliary/scanner/smb/smb_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/smb/smb_login",
     "check": false,
     "post_auth": true,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -60050,7 +60095,7 @@
       "auxiliary/scanner/smtp/enum"
     ],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "Heyder Andrade <heyder@alligatorteam.org>",
@@ -60078,14 +60123,22 @@
       "smtps"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 19:32:17 +0000",
     "path": "/modules/auxiliary/scanner/smtp/smtp_enum.rb",
     "is_install_path": true,
     "ref_name": "scanner/smtp/smtp_enum",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -60137,7 +60190,7 @@
     "fullname": "auxiliary/scanner/smtp/smtp_relay",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "Campbell Murray",
@@ -60165,14 +60218,22 @@
       "smtps"
     ],
     "targets": null,
-    "mod_time": "2026-06-07 22:34:59 +0000",
+    "mod_time": "2026-12-18 19:32:17 +0000",
     "path": "/modules/auxiliary/scanner/smtp/smtp_relay.rb",
     "is_install_path": true,
     "ref_name": "scanner/smtp/smtp_relay",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -60581,7 +60642,7 @@
     "fullname": "auxiliary/scanner/snmp/snmp_enum",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "Matteo Cantoni <goony@nothink.org>"
@@ -60601,7 +60662,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-05-26 11:28:37 +0000",
+    "mod_time": "2026-12-18 19:32:17 +0000",
     "path": "/modules/auxiliary/scanner/snmp/snmp_enum.rb",
     "is_install_path": true,
     "ref_name": "scanner/snmp/snmp_enum",
@@ -60738,7 +60799,7 @@
     "fullname": "auxiliary/scanner/snmp/snmp_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>"
@@ -60755,7 +60816,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-28 01:19:53 +0000",
+    "mod_time": "2026-12-18 19:32:17 +0000",
     "path": "/modules/auxiliary/scanner/snmp/snmp_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/snmp/snmp_login",
@@ -61443,7 +61504,7 @@
       "auxiliary/scanner/ssh/ssh_login_pubkey"
     ],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "todb <todb@metasploit.com>",
@@ -61460,14 +61521,23 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-01-26 22:06:55 +0000",
+    "mod_time": "2026-12-18 19:32:17 +0000",
     "path": "/modules/auxiliary/scanner/ssh/ssh_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/ssh/ssh_login",
     "check": false,
     "post_auth": true,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
