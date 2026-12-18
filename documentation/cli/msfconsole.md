@@ -51,3 +51,34 @@ Target a set of IPv6 hosts:
 Target a block from a resolved domain name:
 
     set RHOSTS www.example.test/24
+
+Startup resource script (`msfconsole.rc`)
+----------------------------------------
+
+When `msfconsole` starts without `-r` / `--resource` arguments, it
+automatically checks for a `msfconsole.rc` file in the Metasploit
+configuration directory (`~/.msf4/msfconsole.rc` by default, or inside
+`$MSF_CFGROOT_CONFIG` if set) and executes the commands in it before
+displaying the prompt.
+
+This is useful for setting global defaults, loading plugins, or starting
+background listeners automatically every time `msfconsole` launches. Note
+that if you pass `-r` / `--resource` on the command line, `msfconsole.rc`
+is skipped so only the explicitly requested resource scripts run.
+
+### Example `~/.msf4/msfconsole.rc`
+
+    setg VERBOSE true
+    setg LHOST 192.0.2.1
+    use exploit/multi/handler
+    set PAYLOAD linux/x64/meterpreter/reverse_tcp
+    set LPORT 4444
+    run -j
+
+You can also save the commands executed in your current console session to
+`~/.msf4/msfconsole.rc` (or any other `.rc` file) using `makerc`:
+
+    msf > makerc ~/.msf4/msfconsole.rc
+
+To run any resource script manually on demand, use the `resource` command
+inside `msfconsole` or pass `-r <file>` when starting `msfconsole`.
