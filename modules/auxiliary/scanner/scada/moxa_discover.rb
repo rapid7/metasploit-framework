@@ -30,7 +30,7 @@ class MetasploitModule < Msf::Auxiliary
           derived from original work by K. Reid Wightman. Tested and validated
           on a Moxa NPort 6250 with firmware versions 1.13 and 1.15.
         },
-        'Author' => 'Patrick DeSantis <p[at]t-r10t.com>', # Metasploit module
+        'Author' => 'Patrick DeSantis <p[at]t-r10t.com>',
         'License' => MSF_LICENSE,
         'References' => [
           [ 'CVE', '2016-9361'],
