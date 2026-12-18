@@ -397,6 +397,15 @@ protected
 
     # Allow derived classes to update the parts of the command string
     self.update_cmd_parts(self.headers.cmd_string)
+
+    # Responses with a 204 or 304 status code never have a message body,
+    # regardless of what the headers claim. Reading until EOF instead leaves
+    # the parser incomplete on a persistent connection, so the client waits
+    # for its full timeout and returns no response. See RFC 9110, Section 6.4.1.
+    if respond_to?(:code) && [204, 304].include?(code)
+      self.transfer_chunked = false
+      self.body_bytes_left = 0
+    end
   end
 
   #
