@@ -292,33 +292,6 @@ module Msf::Payload::Adapter::Fetch
     end
   end
 
-  # copied from https://github.com/rapid7/metasploit-framework/blob/master/lib/msf/core/exploit/remote/socket_server.rb
-  # @param ip [String, nil] The listener IP address used to infer the best
-  #   communication channel.
-  # @param srv_comm [String] The requested listener communication channel.
-  # @return [Rex::Socket::Comm] The resolved communication object.
-  # @raise [RuntimeError] If an explicitly requested session comm is invalid.
-  def _determine_server_comm(ip, srv_comm = datastore['ListenerComm'].to_s)
-    comm = nil
-
-    case srv_comm
-    when 'local'
-      comm = ::Rex::Socket::Comm::Local
-    when /\A-?[0-9]+\Z/
-      comm = framework.sessions.get(srv_comm.to_i)
-      raise("Socket Server Comm (Session #{srv_comm}) does not exist") unless comm
-      raise("Socket Server Comm (Session #{srv_comm}) does not implement Rex::Socket::Comm") unless comm.is_a? ::Rex::Socket::Comm
-    when nil, ''
-      unless ip.nil?
-        comm = Rex::Socket::SwitchBoard.best_comm(ip)
-      end
-    else
-      raise("SocketServer Comm '#{srv_comm}' is invalid")
-    end
-
-    comm || ::Rex::Socket::Comm::Local
-  end
-
   # Appends the platform-specific execution sequence to a fetch command.
   #
   # @param get_file_cmd [String] The command that retrieves the payload.
