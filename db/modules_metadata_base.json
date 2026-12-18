@@ -37824,7 +37824,7 @@
     "fullname": "auxiliary/scanner/http/epmp1000_get_chart_cmd_exec",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-12-19",
     "type": "auxiliary",
     "author": [
       "Karn Ganeshen <KarnGaneshen@gmail.com>"
@@ -37853,7 +37853,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 22:42:54 +0000",
     "path": "/modules/auxiliary/scanner/http/epmp1000_get_chart_cmd_exec.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/epmp1000_get_chart_cmd_exec",
@@ -37880,14 +37880,14 @@
     "fullname": "auxiliary/scanner/http/epmp1000_ping_cmd_exec",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-11-19",
     "type": "auxiliary",
     "author": [
       "Karn Ganeshen <KarnGaneshen@gmail.com>"
     ],
     "description": "This module exploits an OS Command Injection vulnerability in Cambium\n          ePMP 1000 (<v2.5) device management portal. It requires any one of the\n          following login credentials - admin/admin, installer/installer, home/home - to\n          execute arbitrary system commands.",
     "references": [
-      "CVE-2017-5255",
+      "EDB-38776",
       "URL-http://ipositivesecurity.com/2015/11/28/cambium-epmp-1000-multiple-vulnerabilities/",
       "URL-https://support.cambiumnetworks.com/file/476262a0256fdd8be0e595e51f5112e0f9700f83"
     ],
@@ -37910,7 +37910,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 20:31:28 +0000",
     "path": "/modules/auxiliary/scanner/http/epmp1000_ping_cmd_exec.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/epmp1000_ping_cmd_exec",
@@ -37937,7 +37937,7 @@
     "fullname": "auxiliary/scanner/http/epmp1000_reset_pass",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-12-19",
     "type": "auxiliary",
     "author": [
       "Karn Ganeshen <KarnGaneshen@gmail.com>"
@@ -37966,7 +37966,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 22:42:54 +0000",
     "path": "/modules/auxiliary/scanner/http/epmp1000_reset_pass.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/epmp1000_reset_pass",
@@ -38579,7 +38579,7 @@
     "fullname": "auxiliary/scanner/http/fortimail_login_bypass_detection",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2020-04-27",
     "type": "auxiliary",
     "author": [
       "Mike Connor",
@@ -38611,7 +38611,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2024-07-24 16:42:43 +0000",
+    "mod_time": "2026-12-17 23:18:27 +0000",
     "path": "/modules/auxiliary/scanner/http/fortimail_login_bypass_detection.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/fortimail_login_bypass_detection",
@@ -38785,7 +38785,7 @@
     "fullname": "auxiliary/scanner/http/gavazzi_em_login_loot",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-02-13",
     "type": "auxiliary",
     "author": [
       "Karn Ganeshen <KarnGaneshen@gmail.com>"
@@ -38814,7 +38814,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 22:42:54 +0000",
     "path": "/modules/auxiliary/scanner/http/gavazzi_em_login_loot.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/gavazzi_em_login_loot",
@@ -39086,7 +39086,7 @@
     "fullname": "auxiliary/scanner/http/glassfish_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2011-04-19",
     "type": "auxiliary",
     "author": [
       "Joshua Abraham <jabra@spl0it.org>",
@@ -39116,7 +39116,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-17 22:42:54 +0000",
     "path": "/modules/auxiliary/scanner/http/glassfish_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/glassfish_login",
@@ -39191,7 +39191,7 @@
     "fullname": "auxiliary/scanner/http/goahead_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2014-11-24",
     "type": "auxiliary",
     "author": [
       "Matthew Daley",
@@ -39221,7 +39221,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-17 22:42:54 +0000",
     "path": "/modules/auxiliary/scanner/http/goahead_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/goahead_traversal",
@@ -39362,7 +39362,7 @@
     "fullname": "auxiliary/scanner/http/groupwise_agents_http_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2012-09-21",
     "type": "auxiliary",
     "author": [
       "r () b13$",
@@ -39394,7 +39394,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 22:42:54 +0000",
     "path": "/modules/auxiliary/scanner/http/groupwise_agents_http_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/groupwise_agents_http_traversal",
@@ -39472,7 +39472,7 @@
     "fullname": "auxiliary/scanner/http/host_header_injection",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-05-11",
     "type": "auxiliary",
     "author": [
       "Jay Turla",
@@ -39502,7 +39502,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 22:42:54 +0000",
     "path": "/modules/auxiliary/scanner/http/host_header_injection.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/host_header_injection",
@@ -39529,7 +39529,7 @@
     "fullname": "auxiliary/scanner/http/hp_imc_bims_downloadservlet_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-10-08",
     "type": "auxiliary",
     "author": [
       "rgod <rgod@autistici.org>",
@@ -39561,7 +39561,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 23:13:12 +0000",
     "path": "/modules/auxiliary/scanner/http/hp_imc_bims_downloadservlet_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/hp_imc_bims_downloadservlet_traversal",
@@ -39588,7 +39588,7 @@
     "fullname": "auxiliary/scanner/http/hp_imc_faultdownloadservlet_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-03-07",
     "type": "auxiliary",
     "author": [
       "rgod <rgod@autistici.org>",
@@ -39620,7 +39620,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 22:42:54 +0000",
     "path": "/modules/auxiliary/scanner/http/hp_imc_faultdownloadservlet_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/hp_imc_faultdownloadservlet_traversal",
@@ -39647,7 +39647,7 @@
     "fullname": "auxiliary/scanner/http/hp_imc_ictdownloadservlet_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-03-07",
     "type": "auxiliary",
     "author": [
       "rgod <rgod@autistici.org>",
@@ -39679,7 +39679,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 22:42:54 +0000",
     "path": "/modules/auxiliary/scanner/http/hp_imc_ictdownloadservlet_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/hp_imc_ictdownloadservlet_traversal",
