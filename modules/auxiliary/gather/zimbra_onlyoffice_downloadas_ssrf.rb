@@ -153,13 +153,9 @@ class MetasploitModule < Msf::Auxiliary
     username = zimbra_xml_string(datastore['USERNAME'])
     password = zimbra_xml_string(datastore['PASSWORD'])
     reporting = zimbra_credential_report_context
-    result = zimbra_authenticate(username, password)
+    result = zimbra_onlyoffice_authenticate(username, password)
     return result unless result[:status] == :success
 
-    @cleanup_target = target_context
-    @auth_token = result[:token]
-    @session_account = username
-    @session_created_at = Time.now.utc.iso8601
     report_soap_service(nil)
     zimbra_store_valid_credential(reporting, user: username, private: password, proof: result[:http_code], peerinfo: result[:peerinfo])
     result
@@ -170,7 +166,6 @@ class MetasploitModule < Msf::Auxiliary
     authentication = authenticate
     return authentication unless authentication[:status] == :success
 
-    @auth_token = authentication[:token]
     info = zimbra_get_info(@auth_token)
     return info unless info[:status] == :success
     return { status: :malformed, reason: 'GetInfoResponse omitted the original mailbox UUID' } unless zimbra_account_uuid?(info[:id])
