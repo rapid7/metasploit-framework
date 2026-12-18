@@ -138,11 +138,21 @@ class MetasploitModule < Msf::Post
     return false unless session_db_id.nil? && framework.db&.active
 
     workspace = framework.db.workspace
-    session.workspace = workspace.name
-    framework.db.report_session(session: session, workspace: workspace)
+    with_session_db_lock do
+      session.workspace = workspace.name
+      framework.db.report_session(session: session, workspace: workspace)
+    end
     !session_db_id.nil?
   rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e
     print_warning("Could not re-register session in database: #{e.message}")
     false
+  end
+
+  def with_session_db_lock(&)
+    if framework.sessions.respond_to?(:synchronize_db_records)
+      framework.sessions.synchronize_db_records(&)
+    else
+      yield
+    end
   end
 end

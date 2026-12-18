@@ -349,11 +349,21 @@ class Db
       workspace_id = session_workspace_id(session) if workspace_id == WORKSPACE_LOOKUP_FAILED
       next unless workspace_id.nil? || deleted_workspace_ids.include?(workspace_id)
 
-      session.db_record = nil
-      session.workspace = workspace.name
-      framework.db.report_session(session: session, workspace: workspace)
+      with_session_db_lock do
+        session.db_record = nil
+        session.workspace = workspace.name
+        framework.db.report_session(session: session, workspace: workspace)
+      end
     rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e
       elog("Failed to re-register session #{session.sid} after workspace deletion", error: e)
+    end
+  end
+
+  def with_session_db_lock(&)
+    if framework.sessions.respond_to?(:synchronize_db_records)
+      framework.sessions.synchronize_db_records(&)
+    else
+      yield
     end
   end
 
