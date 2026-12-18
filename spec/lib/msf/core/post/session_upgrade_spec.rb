@@ -268,6 +268,35 @@ RSpec.describe Msf::Post::SessionUpgrade do
         expect(subject).to have_received(:print_status).with(/Port 4444 is not available/)
       end
 
+      it 'generates the upgrade payload for the assigned port and clears it afterwards' do
+        allow(subject).to receive(:check_for_listener).and_return(true)
+        allow(subject).to receive(:resolve_lhost).and_return('192.0.2.1')
+        allow(subject).to receive(:wait_for_upgrade_session)
+        allow(mock_jobs).to receive(:stop_job)
+        allow(subject.framework).to receive(:sessions).and_return({})
+        ports_used = []
+        allow(subject).to receive(:execute_upgrade) { ports_used << subject.datastore['LPORT'] }
+
+        subject.run_upgrade
+
+        expect(ports_used).to eq([43_210])
+        expect(subject.datastore.default?('LPORT')).to be(true)
+        expect(subject.datastore['LPORT']).to eq(4444)
+      end
+
+      it 'does not clear an LPORT that was never adopted' do
+        subject.datastore['LPORT'] = 5555
+        allow(subject).to receive(:resolve_lhost).and_return('192.0.2.1')
+        allow(subject).to receive(:wait_for_upgrade_session)
+        allow(subject).to receive(:execute_upgrade)
+        allow(mock_jobs).to receive(:stop_job)
+        allow(subject.framework).to receive(:sessions).and_return({})
+
+        subject.run_upgrade
+
+        expect(subject.datastore['LPORT']).to eq(5555)
+      end
+
       it 'fails when the handler cannot start even on port 0' do
         allow(subject).to receive(:check_for_listener).and_return(true)
         allow(mock_jobs).to receive(:[]).with('42').and_return(nil)

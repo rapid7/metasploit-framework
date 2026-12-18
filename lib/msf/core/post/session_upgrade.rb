@@ -197,9 +197,9 @@ module Msf::Post::SessionUpgrade
   # that is generated next connects to the listening port.
   def adopt_upgrade_handler_port(lhost, job_id)
     assigned_port = poll_until_truthy(timeout: 5) do
-      # The job context is [exploit, payload, run_uuid, job_listener] (see Msf::ExploitDriver#run). The handler
-      # stores the port it bound on the payload, which is the second item. The exploit module that was passed to
-      # exploit_simple is not changed, because the job runs on copies of it.
+      # The job context starts with [exploit, payload, ...], as in check_for_listener. The handler stores the port
+      # it bound on the payload, which is the second item. The exploit module that was passed to exploit_simple is
+      # not changed, because the job runs on copies of it.
       port = framework.jobs[job_id]&.ctx&.[](1)&.datastore&.[]('LPORT').to_i
       port if port > 0
     end
@@ -209,6 +209,7 @@ module Msf::Post::SessionUpgrade
     end
 
     datastore['LPORT'] = assigned_port
+    @upgrade_lport_adopted = true
     print_status("Using port #{assigned_port} assigned by the operating system for the handler on #{lhost}")
   end
 
@@ -232,7 +233,14 @@ module Msf::Post::SessionUpgrade
   end
 
   # Stops the background handler job and clears the tracking state.
+  # An LPORT that was chosen by the operating system is cleared again, so the next run starts from the default
+  # and is not treated as a port the user set.
   def cleanup_upgrade_handler
+    if @upgrade_lport_adopted
+      datastore.unset('LPORT')
+      @upgrade_lport_adopted = false
+    end
+
     return unless @upgrade_handler_job_id
 
     if framework.jobs[@upgrade_handler_job_id]
