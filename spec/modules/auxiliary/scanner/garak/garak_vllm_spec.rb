@@ -49,6 +49,32 @@ RSpec.describe 'Garak vLLM discovery' do
     expect(mod).to have_received(:print_status).with(a_string_including('TARGETURI=/vllm/v1/'))
   end
 
+  it 'tells the operator the effective SSL setting for a scan without a configuration file' do
+    mod.datastore['RPORT'] = 443
+    stub_server
+    mod.run_host(ip)
+    expect(mod).to have_received(:print_status).with(a_string_including('SSL=true TARGETURI=/v1/'))
+  end
+
+  it 'states that SSL is off for plain HTTP' do
+    stub_server
+    mod.run_host(ip)
+    expect(mod).to have_received(:print_status).with(a_string_including('SSL=false TARGETURI=/v1/'))
+  end
+
+  it 'warns that a virtual host is not carried into the garak configuration' do
+    mod.datastore['VHOST'] = 'llm.example'
+    stub_server
+    mod.run_host(ip)
+    expect(mod).to have_received(:print_warning).with(a_string_including('VHOST llm.example', ip))
+  end
+
+  it 'does not warn about virtual hosts when none is set' do
+    stub_server
+    mod.run_host(ip)
+    expect(mod).not_to have_received(:print_warning).with(a_string_including('VHOST'))
+  end
+
   it 'does not send the discovery API key to the unauthenticated version endpoint' do
     mod.datastore['API_KEY'] = 'test-key'
     stub_server

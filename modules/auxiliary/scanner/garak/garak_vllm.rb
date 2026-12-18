@@ -102,6 +102,9 @@ class MetasploitModule < Msf::Auxiliary
 
     version = vllm_version
     print_good(version ? "vLLM #{version} models detected" : 'vLLM models detected')
+    if datastore['VHOST'].present? && datastore['VHOST'] != ip
+      print_warning("VHOST #{datastore['VHOST']} is not carried into the garak configuration or scan command, which contact #{ip} directly and may reach a different service")
+    end
     service_name = ssl ? 'https' : 'http'
     report_service(host: ip, port: rport, proto: 'tcp', name: service_name, info: version ? "vLLM #{version}" : 'vLLM')
     table = Rex::Text::Table.new('Header' => 'Candidate target types (generation support has not been tested)', 'Indent' => 2, 'Columns' => ['TARGET_TYPE'])
@@ -129,7 +132,7 @@ class MetasploitModule < Msf::Auxiliary
       end
       print_status('Export OPENAICOMPATIBLE_API_KEY before starting msfconsole; use the actual key or unused for an unauthenticated server. The module API_KEY authenticates discovery only and is not written to YAML')
     end
-    print_status("Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL; without CONFIG_FILE set TARGETURI=#{normalize_uri(target_uri.path, 'v1', '/')}")
+    print_status("Run garak_scan while this module is active to inherit RHOSTS and RPORT; without CONFIG_FILE set SSL=#{ssl} TARGETURI=#{normalize_uri(target_uri.path, 'v1', '/')}")
     print_status('garak_scan requires an API key value; export OPENAICOMPATIBLE_API_KEY before starting msfconsole, or include API_KEY with the actual key or an unused placeholder on one garak_scan command')
   rescue Rex::ConnectionError, Rex::TimeoutError => e
     elog('vLLM discovery request failed', error: e)
