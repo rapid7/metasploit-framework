@@ -54,7 +54,7 @@ class Server
     self.listen_port           = port
     self.ssl                   = ssl
     self.context               = context
-    self.comm                  = comm || Rex::Socket::Comm::Local
+    self.comm                  = self.class.resolve_comm(comm, listen_host)
     self.ssl_cert              = ssl_cert
     self.ssl_compression       = ssl_compression
     self.ssl_cipher            = ssl_cipher
@@ -74,10 +74,26 @@ class Server
   end
 
   #
+  # Resolves an omitted/nil comm using SwitchBoard routing for the bind host
+  # before falling back to Rex::Socket::Comm::Local.
+  #
+  def self.resolve_comm(comm, listen_host = nil)
+    return comm if comm
+
+    unless listen_host.nil?
+      routed_comm = Rex::Socket::SwitchBoard.best_comm(listen_host)
+      return routed_comm if routed_comm
+    end
+
+    Rex::Socket::Comm::Local
+  end
+
+  #
   # Returns the hardcore alias for the HTTP service
   #
   def self.hardcore_alias(*args, **_kwargs)
-    "#{(args[0] || '')}-#{(args[1] || '')}-#{args[4] || Rex::Socket::Comm::Local}"
+    comm = resolve_comm(args[4], args[1])
+    "#{(args[0] || '')}-#{(args[1] || '')}-#{comm}"
   end
 
   #

@@ -32,6 +32,18 @@ RSpec.describe Rex::Proto::Http::Server do
         described_class.hardcore_alias(8080, '127.0.0.1', false, {}, custom_comm)
       ).to eq('8080-127.0.0.1-CustomComm')
     end
+
+    it 'resolves a nil comm via SwitchBoard.best_comm when a route exists for the bind host' do
+      routed_comm = double('RoutedComm', to_s: 'RoutedComm')
+      allow(Rex::Socket::SwitchBoard).to receive(:best_comm).with('10.0.0.5').and_return(routed_comm)
+
+      expect(
+        described_class.hardcore_alias(8080, '10.0.0.5', false, {}, nil)
+      ).to eq('8080-10.0.0.5-RoutedComm')
+      expect(
+        described_class.hardcore_alias(8080, '10.0.0.5', false, {}, nil)
+      ).to eq(described_class.hardcore_alias(8080, '10.0.0.5', false, {}, routed_comm))
+    end
   end
 
   describe '#initialize' do
@@ -43,6 +55,13 @@ RSpec.describe Rex::Proto::Http::Server do
     it 'preserves an explicit comm' do
       custom_comm = double('CustomComm')
       expect(described_class.new(8080, '127.0.0.1', false, {}, custom_comm).comm).to eq(custom_comm)
+    end
+
+    it 'resolves a nil comm via SwitchBoard.best_comm when a route exists for the bind host' do
+      routed_comm = double('RoutedComm')
+      allow(Rex::Socket::SwitchBoard).to receive(:best_comm).with('10.0.0.5').and_return(routed_comm)
+
+      expect(described_class.new(8080, '10.0.0.5', false, {}, nil).comm).to eq(routed_comm)
     end
   end
 
