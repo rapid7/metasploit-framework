@@ -62,6 +62,8 @@ Deny-only ACLs are accepted only when a fresh read of the empty private file
 succeeds.
 
 On native Windows, configure the loot directory ACL before running the module.
+The operator also needs directory-listing access on every resolved ancestor.
+Use a responsive local filesystem; a stalled kernel filesystem operation can delay job cancellation.
 Only the operator and required system administrators should be able to list,
 read, remove, or replace its entries or rename its ancestors. Saved results,
 filenames, sizes, and timestamps inherit that protection; POSIX mode `0600` does
