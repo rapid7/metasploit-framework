@@ -43155,7 +43155,7 @@
     "fullname": "auxiliary/scanner/http/novell_mdm_creds",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-03-11",
     "type": "auxiliary",
     "author": [
       "steponequit",
@@ -43186,7 +43186,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/novell_mdm_creds.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/novell_mdm_creds",
@@ -43586,7 +43586,7 @@
     "fullname": "auxiliary/scanner/http/options",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2005-10-26",
     "type": "auxiliary",
     "author": [
       "CG <cg@carnal0wnage.com>"
@@ -43620,7 +43620,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-05-21 10:45:08 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/options.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/options",
@@ -44386,7 +44386,7 @@
     "fullname": "auxiliary/scanner/http/rails_json_yaml_scanner",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-01-29",
     "type": "auxiliary",
     "author": [
       "jjarmoc",
@@ -44415,7 +44415,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/rails_json_yaml_scanner.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/rails_json_yaml_scanner",
@@ -44497,7 +44497,7 @@
     "fullname": "auxiliary/scanner/http/rails_xml_yaml_scanner",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-01-08",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>",
@@ -44527,7 +44527,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/rails_xml_yaml_scanner.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/rails_xml_yaml_scanner",
@@ -44690,7 +44690,7 @@
     "fullname": "auxiliary/scanner/http/rewrite_proxy_bypass",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2011-10-05",
     "type": "auxiliary",
     "author": [
       "chao-mu"
@@ -44719,7 +44719,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/rewrite_proxy_bypass.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/rewrite_proxy_bypass",
@@ -44789,7 +44789,7 @@
     "fullname": "auxiliary/scanner/http/rips_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2012-03-24",
     "type": "auxiliary",
     "author": [
       "localh0t",
@@ -44820,7 +44820,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/rips_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/rips_traversal",
@@ -46994,7 +46994,7 @@
     "fullname": "auxiliary/scanner/http/titan_ftp_admin_pwd",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-02-08",
     "type": "auxiliary",
     "author": [
       "Spencer McIntyre"
@@ -47022,7 +47022,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/titan_ftp_admin_pwd.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/titan_ftp_admin_pwd",
@@ -47082,7 +47082,7 @@
     "fullname": "auxiliary/scanner/http/tomcat_enum",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-06-03",
     "type": "auxiliary",
     "author": [
       "Heyder Andrade <heyder.andrade@gmail.com>",
@@ -47113,7 +47113,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/tomcat_enum.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/tomcat_enum",
@@ -47130,7 +47130,7 @@
     "fullname": "auxiliary/scanner/http/tomcat_mgr_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-11-09",
     "type": "auxiliary",
     "author": [
       "MC <mc@metasploit.com>",
@@ -47181,7 +47181,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-06-03 22:53:21 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/tomcat_mgr_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/tomcat_mgr_login",
@@ -47270,7 +47270,7 @@
     "fullname": "auxiliary/scanner/http/tplink_traversal_noauth",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2012-10-31",
     "type": "auxiliary",
     "author": [
       "Michael Messner <devnull@s3cur1ty.de>"
@@ -47302,7 +47302,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/tplink_traversal_noauth.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/tplink_traversal_noauth",
@@ -47319,7 +47319,7 @@
     "fullname": "auxiliary/scanner/http/trace",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2005-10-26",
     "type": "auxiliary",
     "author": [
       "Jay Turla <@shipcod3>",
@@ -47349,7 +47349,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/trace.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/trace",
@@ -47912,7 +47912,7 @@
     "fullname": "auxiliary/scanner/http/wangkongbao_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2012-07-02",
     "type": "auxiliary",
     "author": [
       "Dillon Beresford"
@@ -47941,7 +47941,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/wangkongbao_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wangkongbao_traversal",
@@ -48021,7 +48021,7 @@
     "fullname": "auxiliary/scanner/http/webdav_internal_ip",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2002-03-05",
     "type": "auxiliary",
     "author": [
       "et <et@metasploit.com>"
@@ -48049,7 +48049,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/webdav_internal_ip.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/webdav_internal_ip",
@@ -48396,7 +48396,7 @@
     "fullname": "auxiliary/scanner/http/wordpress_ghost_scanner",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-01-27",
     "type": "auxiliary",
     "author": [
       "Robert Rowley",
@@ -48432,7 +48432,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/wordpress_ghost_scanner.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wordpress_ghost_scanner",
@@ -48459,7 +48459,7 @@
     "fullname": "auxiliary/scanner/http/wordpress_login_enum",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-07-08",
     "type": "auxiliary",
     "author": [
       "Tiago Ferreira <tiago.ccna@gmail.com>",
@@ -48491,7 +48491,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-18 00:19:05 +0000",
     "path": "/modules/auxiliary/scanner/http/wordpress_login_enum.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wordpress_login_enum",
@@ -48566,7 +48566,7 @@
     "fullname": "auxiliary/scanner/http/wordpress_pingback_access",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-01-24",
     "type": "auxiliary",
     "author": [
       "Thomas McCarthy \"smilingraccoon\" <smilingraccoon@gmail.com>",
@@ -48599,7 +48599,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-18 19:11:10 +0000",
     "path": "/modules/auxiliary/scanner/http/wordpress_pingback_access.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wordpress_pingback_access",
