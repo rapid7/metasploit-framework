@@ -316,6 +316,16 @@ RSpec.describe Msf::Post::SessionUpgrade do
         expect(mock_exploits).to have_received(:create).once
       end
 
+      it 'does not fall back to another port when LPORT was set to the default value and the port is in use' do
+        subject.datastore['LPORT'] = 4444
+        allow(subject).to receive(:check_for_listener).and_return(true)
+
+        expect do
+          subject.send(:start_upgrade_handler, '192.0.2.1')
+        end.to raise_error(Msf::Post::Failed, /Port 4444 is already in use/)
+        expect(mock_exploits).not_to have_received(:create)
+      end
+
       it 'does not change LPORT' do
         subject.send(:start_upgrade_handler, '192.0.2.1')
 

@@ -165,7 +165,8 @@ module Msf::Post::SessionUpgrade
     job_id
   end
 
-  # Starts the handler job on the given port.
+  # Starts the handler job on the given port. This waits 2 seconds for the handler to bind, so the fallback to
+  # port 0 after a failed first attempt takes about 4 seconds in total.
   #
   # @return [String, nil] the job ID, or nil if the handler job is gone after it had time to bind
   def launch_upgrade_handler(lhost, lport)
@@ -196,7 +197,9 @@ module Msf::Post::SessionUpgrade
   # that is generated next connects to the listening port.
   def adopt_upgrade_handler_port(lhost, job_id)
     assigned_port = poll_until_truthy(timeout: 5) do
-      # The handler records the port it bound on the payload, which is the second item of the job context
+      # The job context is [exploit, payload, run_uuid, job_listener] (see Msf::ExploitDriver#run). The handler
+      # stores the port it bound on the payload, which is the second item. The exploit module that was passed to
+      # exploit_simple is not changed, because the job runs on copies of it.
       port = framework.jobs[job_id]&.ctx&.[](1)&.datastore&.[]('LPORT').to_i
       port if port > 0
     end

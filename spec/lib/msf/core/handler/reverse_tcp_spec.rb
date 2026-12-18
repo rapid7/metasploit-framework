@@ -41,6 +41,15 @@ RSpec.describe Msf::Handler::ReverseTcp do
         expect(handler.datastore['LPORT']).to eq(43_210)
       end
 
+      it 'reports the assigned port in payload_uri' do
+        allow(listener_socket).to receive(:localport).and_return(43_210)
+        allow(socket_factory).to receive(:create).and_return(listener_socket)
+
+        handler.setup_handler
+
+        expect(handler.payload_uri).to eq('tcp://callback.example:43210')
+      end
+
       it 'leaves LPORT at 0 when the listener does not report the assigned port' do
         allow(listener_socket).to receive(:localport).and_return(0)
         expect(socket_factory).to receive(:create).once.and_return(listener_socket)
@@ -48,6 +57,36 @@ RSpec.describe Msf::Handler::ReverseTcp do
         handler.setup_handler
 
         expect(handler.datastore['LPORT']).to eq(0)
+      end
+    end
+
+    context 'when LPORT is 0 and ReverseListenerBindPort is set' do
+      let(:datastore) { super().merge('LPORT' => 0, 'ReverseListenerBindPort' => 5555) }
+
+      it 'binds the bind port and does not read a port back or change LPORT' do
+        expect(socket_factory).to receive(:create)
+          .with(hash_including('LocalPort' => 5555))
+          .once.and_return(listener_socket)
+        expect(listener_socket).not_to receive(:localport)
+
+        handler.setup_handler
+
+        expect(handler.datastore['LPORT']).to eq(0)
+      end
+    end
+
+    context 'when LPORT is set and ReverseListenerBindPort is 0' do
+      let(:datastore) { super().merge('ReverseListenerBindPort' => 0) }
+
+      it 'binds LPORT and does not change it' do
+        expect(socket_factory).to receive(:create)
+          .with(hash_including('LocalPort' => 4444))
+          .once.and_return(listener_socket)
+        expect(listener_socket).not_to receive(:localport)
+
+        handler.setup_handler
+
+        expect(handler.datastore['LPORT']).to eq(4444)
       end
     end
 
