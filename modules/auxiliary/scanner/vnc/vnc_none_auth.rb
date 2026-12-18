@@ -18,8 +18,8 @@ class MetasploitModule < Msf::Auxiliary
         ['URL', 'https://en.wikipedia.org/wiki/Vnc'],
       ],
       'Author' => [
-        'Matteo Cantoni <goony[at]nothink.org>', # Metasploit module
-        'jduck' # Metasploit module
+        'Matteo Cantoni <goony[at]nothink.org>',
+        'jduck'
       ],
       'License' => MSF_LICENSE,
       'DisclosureDate' => '2006-05-08',
