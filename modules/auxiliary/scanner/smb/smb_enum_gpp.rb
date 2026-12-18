@@ -24,7 +24,7 @@ class MetasploitModule < Msf::Auxiliary
         tested successfully on a Win2k8 R2 Domain Controller.
       },
       'Author' => [
-        'Joshua D. Abraham <jabra[at]praetorian.com>', # Metasploit module
+        'Joshua D. Abraham <jabra[at]praetorian.com>',
       ],
       'References' => [
         ['CVE', '2014-1812'],
