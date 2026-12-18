@@ -85,6 +85,32 @@ RSpec.describe 'auxiliary/admin/networking/mikrotik_mikrotrick_ssh' do
       expect(recovery.synchronize(&:read)).to eq([record.merge('status' => 'created')])
     end
 
+    it 'recovers the same account after reporting newly created credentials is interrupted' do
+      expect(console).to receive(:execute).once.with(a_string_including('/user add ')).and_return("#{marker}created")
+      allow(mod).to receive(:report_created_account).and_raise(Interrupt, 'Reporting interrupted')
+
+      expect { mod.add_user }.to raise_error(Interrupt, 'Reporting interrupted')
+      expect(recovery.synchronize(&:read)).to eq([record])
+
+      fresh = prepare_module(framework.modules.create('auxiliary/admin/networking/mikrotik_mikrotrick_ssh'))
+      fresh.datastore['NEW_USERNAME'] = 'different_user'
+      expect(console).to receive(:execute).once.with(a_string_including('name="lab_user" and comment="' + record['token'] + '"')).and_return("#{marker}owned")
+
+      fresh.add_user
+
+      expect(output.dump_buffer).to include('Recovered full-privilege RouterOS account "lab_user"', record['password'])
+      expect(recovery.synchronize(&:read)).to eq([record.merge('status' => 'created')])
+    end
+
+    it 'keeps an owned account pending if reporting its recovered credentials is interrupted' do
+      recovery.synchronize { |locked| locked.write([record]) }
+      expect(console).to receive(:execute).once.and_return("#{marker}owned")
+      allow(mod).to receive(:report_created_account).and_raise(Interrupt, 'Reporting interrupted')
+
+      expect { mod.add_user }.to raise_error(Interrupt, 'Reporting interrupted')
+      expect(recovery.synchronize(&:read)).to eq([record])
+    end
+
     it 'retries an absent pending account using the original credentials' do
       recovery.synchronize { |locked| locked.write([record]) }
       allow(console).to receive(:execute).and_return("#{marker}absent", "#{marker}created")

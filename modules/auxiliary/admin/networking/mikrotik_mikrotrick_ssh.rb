@@ -174,8 +174,8 @@ class MetasploitModule < Msf::Auxiliary
         print_account_recovery(account, recovery.path)
         case pending_account_state(account)
         when 'owned'
-          account_status(account, 'created', recovery, records)
           report_created_account(account, recovery.path, recovered: true)
+          account_status(account, 'created', recovery, records)
           next
         when 'absent'
           print_status("Retrying the saved account attempt for #{account['username'].inspect}")
@@ -237,6 +237,7 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def create_account(account, recovery, records)
+    creation_confirmed = false
     username = account['username']
     password = account['password']
     marker = Rex::Text.rand_text_alpha(18)
@@ -252,11 +253,15 @@ class MetasploitModule < Msf::Auxiliary
     end
     raise Msf::Exploit::Remote::SSH::Mikrotrick::UnexpectedReply, 'RouterOS did not confirm account creation' unless output.include?(created)
 
-    account_status(account, 'created', recovery, records)
+    creation_confirmed = true
+    # An interrupted report must leave the attempt pending so another run
+    # recovers this account before considering any new account options.
     report_created_account(account, recovery.path)
+    account_status(account, 'created', recovery, records)
   ensure
     if account['status'] == 'pending'
-      print_warning("Account creation is unconfirmed; the next AddUser run will reconcile #{username.inspect} using #{recovery.path}")
+      status = creation_confirmed ? 'Account creation was confirmed, but completion is not recorded' : 'Account creation is unconfirmed'
+      print_warning("#{status}; the next AddUser run will reconcile #{username.inspect} using #{recovery.path}")
     end
   end
 
