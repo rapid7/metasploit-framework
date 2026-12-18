@@ -98,22 +98,22 @@ class MetasploitModule < Msf::Auxiliary
     @loaded_queries.select! do |_, entry|
       if entry['action'].blank?
         wlog('ldap query entry detected that was missing its action field')
-        return false
+        next false
       end
 
       if %w[RUN_QUERY_FILE RUN_SINGLE_QUERY].include? entry['action']
         wlog("ldap query entry detected that was using a reserved action name: #{entry['action']}")
-        return false
+        next false
       end
 
       if entry['filter'].blank?
         wlog('ldap query entry detected that was missing its filter field')
-        return false
+        next false
       end
 
       unless entry['attributes'].is_a? Array
         wlog('ldap query entry detected that was missing its attributes field')
-        return false
+        next false
       end
 
       true
