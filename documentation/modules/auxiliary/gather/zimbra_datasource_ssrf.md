@@ -121,7 +121,9 @@ an IP address; `SSLServerNameIndication` can select a different TLS name. For a
 private CA, set `WebCAFile` to a trusted PEM CA file obtained through an
 authenticated channel. System trust remains enabled. Mailbox authentication
 and SOAP requests require `SSL true`; plaintext HTTP is rejected before a
-password or authentication token is sent. Raw `HttpTrace` output is suppressed for these requests because it
+password or authentication token is sent.
+HTTP Basic authentication also requires verified HTTPS.
+Raw `HttpTrace` output is suppressed for these requests because it
 can expose those credentials.
 
 When the accepting SOAP peer address is available, successful mailbox
@@ -152,6 +154,10 @@ the exact SOAP URI in that workspace. The module checks its stable service and
 workspace IDs before sending a password. If it is absent or ambiguous,
 identification can populate ordinary service inventory first; confirm the
 destination and retry.
+
+Framework can still edit an existing remote service's URI without changing its ID.
+Do not change the selected SOAP service's endpoint metadata during credential
+reporting; the remote API cannot make the resource check and write atomic.
 
 Module-issued service and vulnerability reports require an explicit
 `WORKSPACE`; an implicit console selection can be stale after a data-service
