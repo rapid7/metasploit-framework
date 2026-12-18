@@ -30,6 +30,7 @@ class MetasploitModule < Msf::Auxiliary
           ['URL', 'https://www.jenkins.io/doc/book/managing/script-console/'],
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2015-11-06',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
           'Stability' => UNKNOWN_STABILITY,
