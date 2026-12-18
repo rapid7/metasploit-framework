@@ -54,7 +54,7 @@ class Server
     self.listen_port           = port
     self.ssl                   = ssl
     self.context               = context
-    self.comm                  = comm
+    self.comm                  = comm || Rex::Socket::Comm::Local
     self.ssl_cert              = ssl_cert
     self.ssl_compression       = ssl_compression
     self.ssl_cipher            = ssl_cipher
@@ -77,7 +77,7 @@ class Server
   # Returns the hardcore alias for the HTTP service
   #
   def self.hardcore_alias(*args, **_kwargs)
-    "#{(args[0] || '')}-#{(args[1] || '')}-#{args[4] || ''}"
+    "#{(args[0] || '')}-#{(args[1] || '')}-#{args[4] || Rex::Socket::Comm::Local}"
   end
 
   #
