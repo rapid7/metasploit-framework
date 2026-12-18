@@ -26,6 +26,13 @@ Copyright: 2023 Brendan Watters
 License: MIT
 Purpose: These image is used as the default file to embed the exploit command.
 
+Files: data/exploits/CVE-2026-145930/dirtywrap.py
+Source: https://github.com/AgusNicco/DirtyWrap
+Copyright: 2026 Juan Agustin Niccolini <juanagusnicco@gmail.com>
+License: MIT
+Purpose: This helper implements the page-cache overwrite used by
+         exploits/linux/local/cve_2026_145930_dirtywrap.
+
 Files: data/headers/windows/c_payload_util/beacon.h
 Copyright: 2022, Copyright Help/Systems LLC and its group of companies.
 License: Apache 2.0
