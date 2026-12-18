@@ -35,11 +35,15 @@ sudo -n -u root -l /opt/zimbra/libexec/zmunbound -c /opt/zimbra/data/tmp/example
    default configuration, use `mkdir -p ~/.msf4/loot` and `chmod 700 ~/.msf4 ~/.msf4/loot`. The
    private writer requires creation and synchronization access; on POSIX, the directory and its
    ancestors must also be readable and searchable. On native Windows, provision the directory's
-   ACL for the operator, SYSTEM, and Administrators only. The module checks its owner and DACL,
+   ACL for the operator, SYSTEM, and Administrators only, and ensure the operator can list every
+   resolved ancestor. The module checks its owner and DACL,
    rejects inherited grants to other users and unfamiliar ACE types, and checks each empty file
-   before writing. It does not repair ACLs.
+   before writing. It does not repair ACLs. Use a responsive local filesystem; a stalled kernel
+   filesystem operation can delay job cancellation.
 3. Run `use post/linux/gather/zimbra_unbound_file_access`.
-4. Run `set SESSION <zimbra-session-id>`.
+4. Run `set SESSION <zimbra-session-id>`. For a shell session, first approve its Framework
+   session-event destination and local session log, then run `set ALLOW_SHELL_RECORDING true`.
+   The default refuses shell collection before contacting the target; Meterpreter does not need this option.
 5. Run `set FILEPATH /etc/shadow` and `run`.
 6. Inspect the two printed loot paths. Confirm that the diagnostics refer to `/etc/shadow` and that
    the reconstruction contains account/hash fields. The module deliberately does not print their
@@ -50,6 +54,13 @@ sudo -n -u root -l /opt/zimbra/libexec/zmunbound -c /opt/zimbra/data/tmp/example
    leaving a configuration behind.
 
 ## Options
+
+### ALLOW_SHELL_RECORDING
+
+Defaults to `false`. A command-shell session records raw process output through Framework
+session events and any session log before this module can validate or save it. Set this to
+`true` only after choosing the intended recording destination. Meterpreter process capture
+does not require this option.
 
 ### FILEPATH
 
@@ -76,7 +87,8 @@ and hyphens.
 
 ### ZCS 10.1.16 Network Edition on Ubuntu 22.04 x64
 
-The following console run used a `zimbra` command shell and the default `/etc/shadow` target. Local
+The following retained console run used a `zimbra` command shell and the default `/etc/shadow` target.
+It predates `ALLOW_SHELL_RECORDING`; current shell runs require that option as described above. Local
 loot paths are shortened. The database was disabled, so inventory reporting warned while the two
 private files remained available. The current helper skips module-owned inventory unless an
 effective `WORKSPACE` is explicitly configured.
@@ -116,7 +128,8 @@ Registered loot can also be moved through Framework; a failed move may require r
 filesystem path with the local inventory. Authenticated proxies are not used for those reports because origin TLS does not
 authenticate the proxy connection. Ordinary shell sessions also send raw command output through
 Framework's session-event reporting and any configured session log; those records have their own
-destination and retention. Prefer Meterpreter when that command-shell recording is undesirable. A
+destination and retention. Shell collection requires `ALLOW_SHELL_RECORDING true` to acknowledge those separate records.
+Use Meterpreter when that command-shell recording is undesirable. A
 vulnerability is recorded only when the selected file was unreadable by the original session and the
 privileged parser returned its tokens.
 

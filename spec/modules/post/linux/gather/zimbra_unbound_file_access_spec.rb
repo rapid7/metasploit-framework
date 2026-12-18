@@ -7,13 +7,27 @@ RSpec.describe 'post/linux/gather/zimbra_unbound_file_access' do
     load_and_create_module(module_type: 'post', reference_name: 'linux/gather/zimbra_unbound_file_access')
   end
 
+  it 'refuses shell collection before target access unless recording was approved' do
+    allow(mod.session).to receive(:type).and_return('shell')
+    expect(mod).not_to receive(:zimbra_local_identity)
+    expect(mod).not_to receive(:execute_with_status)
+    expect { mod.run }.to raise_error(Msf::Post::Failed, /ALLOW_SHELL_RECORDING/)
+  end
+
+  it 'permits an explicitly approved shell recording path' do
+    allow(mod.session).to receive(:type).and_return('shell')
+    mod.datastore['ALLOW_SHELL_RECORDING'] = true
+    expect(mod).to receive(:zimbra_local_identity).and_return(status: :unavailable, reason: 'reached identity check')
+    expect { mod.run }.to raise_error(Msf::Post::Failed, /reached identity check/)
+  end
+
   let(:files) { {} }
   let(:commands) { [] }
   let(:saved) { [] }
   let(:success) { { status: :success, code: 0, output: '' } }
 
   before do
-    allow(mod).to receive(:session).and_return(double('session', session_host: '192.0.2.10'))
+    allow(mod).to receive(:session).and_return(double('session', type: 'meterpreter', session_host: '192.0.2.10'))
     allow(mod).to receive(:zimbra_loot_directory_error).and_return(nil)
     allow(mod).to receive(:zimbra_local_identity).and_return(status: :success, uid: 999)
     allow(mod).to receive(:execute_with_status) do |executable, args, **|

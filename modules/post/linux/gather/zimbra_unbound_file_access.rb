@@ -54,6 +54,7 @@ class MetasploitModule < Msf::Post
     )
     register_options(
       [
+        OptBool.new('ALLOW_SHELL_RECORDING', [true, 'Allow command-shell session logs and events to retain raw privileged output', false]),
         OptString.new('FILEPATH', [true, 'Absolute filename to include through root Unbound', '/etc/shadow']),
         OptString.new('ZIMBRA_BASE', [true, 'Zimbra installation directory', '/opt/zimbra']),
         OptString.new('SUDO_PATH', [true, 'Path to the sudo executable', '/usr/bin/sudo']),
@@ -63,6 +64,9 @@ class MetasploitModule < Msf::Post
   end
 
   def run
+    if session.type == 'shell' && !datastore['ALLOW_SHELL_RECORDING']
+      fail_with(Failure::BadConfig, 'Shell sessions can record raw privileged output outside private loot; select an approved recording destination and set ALLOW_SHELL_RECORDING true, or use Meterpreter')
+    end
     reason = option_error
     fail_with(Failure::BadConfig, reason) if reason
     source = datastore['FILEPATH']
