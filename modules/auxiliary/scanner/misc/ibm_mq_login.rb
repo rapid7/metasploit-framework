@@ -47,9 +47,9 @@ class MetasploitModule < Msf::Auxiliary
     end
     print_line
     if (@usernames.empty?)
-      print_status("#{ip}:#{rport} No valid users found.")
+      print_status('No valid users found.')
     else
-      print_good("#{ip}:#{rport} Valid usernames found: #{@usernames}")
+      print_good("Valid usernames found: #{@usernames}")
       report_note(
         :host => rhost,
         :port => rport,
