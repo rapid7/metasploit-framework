@@ -27,6 +27,7 @@ class MetasploitModule < Msf::Auxiliary
           'Roberto Soares Espreto <robertoespreto[at]gmail.com>' # Metasploit module
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2014-11-24',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
           'Stability' => UNKNOWN_STABILITY,
