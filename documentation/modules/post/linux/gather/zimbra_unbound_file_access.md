@@ -14,8 +14,10 @@ module does not modify that installed configuration. A mailbox password, adminis
 Network Edition license feature are unnecessary.
 
 The configuration ends with an invalid keyword so Unbound exits during parsing. The installed DNS
-cache remains running. The module saves the raw diagnostics and a reconstruction, then removes its
-own temporary configuration. This is a token disclosure primitive: whitespace, comments, recognized
+cache remains running. After validating the parser output, the module saves the raw diagnostics and
+a reconstruction, then removes its own temporary configuration. It creates neither loot file if
+output exceeds 1 MiB, the forced error marker is missing, a reported source line exceeds 100,000, or
+no recoverable tokens are present. This is a token disclosure primitive: whitespace, comments, recognized
 Unbound words, and empty fields may be lost. Inspect the diagnostics before using reconstructed
 credentials or keys. The module does not implement the separate logfile-append primitive.
 
@@ -32,7 +34,10 @@ sudo -n -u root -l /opt/zimbra/libexec/zmunbound -c /opt/zimbra/data/tmp/example
 2. Ensure Framework's loot directory already exists and is protected from other users. For the
    default configuration, use `mkdir -p ~/.msf4/loot` and `chmod 700 ~/.msf4 ~/.msf4/loot`. The
    private writer requires creation and synchronization access; on POSIX, the directory and its
-   ancestors must also be readable and searchable.
+   ancestors must also be readable and searchable. On native Windows, provision the directory's
+   ACL for the operator, SYSTEM, and Administrators only. The module checks its owner and DACL,
+   rejects inherited grants to other users and unfamiliar ACE types, and checks each empty file
+   before writing. It does not repair ACLs.
 3. Run `use post/linux/gather/zimbra_unbound_file_access`.
 4. Run `set SESSION <zimbra-session-id>`.
 5. Run `set FILEPATH /etc/shadow` and `run`.
