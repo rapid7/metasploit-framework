@@ -353,6 +353,9 @@ class Db
         session.db_record = nil
         session.workspace = workspace.name
         framework.db.report_session(session: session, workspace: workspace)
+        unless session.alive?
+          framework.db.update_session(id: session.db_record.id, closed_at: Time.now.utc, close_reason: session.db_record.close_reason)
+        end
       end
     rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e
       elog("Failed to re-register session #{session.sid} after workspace deletion", error: e)

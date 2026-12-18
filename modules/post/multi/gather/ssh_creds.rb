@@ -139,6 +139,8 @@ class MetasploitModule < Msf::Post
 
     workspace = framework.db.workspace
     with_session_db_lock do
+      next unless session_db_id.nil?
+
       session.workspace = workspace.name
       framework.db.report_session(session: session, workspace: workspace)
     end
