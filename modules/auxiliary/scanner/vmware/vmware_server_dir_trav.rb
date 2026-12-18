@@ -20,7 +20,7 @@ class MetasploitModule < Msf::Auxiliary
         allows remote attackers to read arbitrary files. Common VMware server ports
         80/8222 and 443/8333 SSL.  If you want to download the entire VM, check out
         the gueststealer tool.',
-      'Author' => 'CG',
+      'Author' => 'CG', # Metasploit module
       'License' => MSF_LICENSE,
       'References' => [
         [ 'URL', 'https://www.vmware.com/security/advisories/VMSA-2009-0015.html' ],
@@ -29,6 +29,7 @@ class MetasploitModule < Msf::Auxiliary
         [ 'CVE', '2009-3733' ],
         [ 'URL', 'http://fyrmassociates.com/tools/gueststealer-v1.1.pl' ]
       ],
+      'DisclosureDate' => '2009-10-27',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [IOC_IN_LOGS],

@@ -19,12 +19,13 @@ class MetasploitModule < Msf::Auxiliary
         extracting sensitive information such as account passwords, WiFI PSK, & SIP
         credentials via SNMP Read-Only (RO) community string.
       },
-      'Author' => ['Karn Ganeshen'],
+      'Author' => ['Karn Ganeshen'], # Vulnerability discovery and Metasploit module
       'References' => [
         ['CVE', '2017-5262'],
         ['URL', 'https://www.rapid7.com/blog/post/2017/12/19/r7-2017-25-cambium-epmp-and-cnpilot-multiple-vulnerabilities/']
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2017-12-19',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [],
