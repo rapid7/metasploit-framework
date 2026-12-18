@@ -34,7 +34,9 @@ sudo -n -u root -l /opt/zimbra/libexec/zmunbound -c /opt/zimbra/data/tmp/example
 2. Ensure Framework's loot directory already exists and is protected from other users. For the
    default configuration, use `mkdir -p ~/.msf4/loot` and `chmod 700 ~/.msf4 ~/.msf4/loot`. The
    private writer requires creation and synchronization access; on POSIX, the directory and its
-   ancestors must also be readable and searchable. On native Windows, provision the directory's
+   ancestors must also be readable and searchable. On macOS, choose a directory whose resolved
+   ancestors have no extended allow ACLs; mode bits alone do not satisfy this check. Avoid changing
+   ACLs on shared system directories. On native Windows, provision the directory's
    ACL for the operator, SYSTEM, and Administrators only, and ensure the operator can list every
    resolved ancestor. The module checks its owner and DACL,
    rejects inherited grants to other users and unfamiliar ACE types, and checks each empty file
