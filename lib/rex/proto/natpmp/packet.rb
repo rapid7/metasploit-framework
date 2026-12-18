@@ -19,20 +19,26 @@ module NATPMP::Packet
     udp_sock.sendto(external_address_request, host, port, 0)
     external_address = nil
     while (r = udp_sock.timed_recvfrom(12, timeout))
-      (ver, op, result, epoch, external_address) = parse_external_address_response(r[0])
-      if external_address
+      (ver, op, result, _, addr) = parse_external_address_response(r[0])
+      next unless ver == 0 && op == 128 # not a NAT-PMP reply
+
+      if result == 0 && addr
+        external_address = addr
         vprint_good("#{host}:#{port} - NAT-PMP external address is #{external_address}")
-        break
       end
+      break
     end
     external_address
   end
 
-  # Parse a NAT-PMP external address response +resp+.
-  # Returns the decoded parts of the response as an array.
+  # Parse a NAT-PMP external address response.
+  #
+  # @param resp [String] the raw reply
+  # @return [Array] version, opcode, result, epoch and external address. The address is nil
+  #   when the reply has none, e.g. 8-byte error replies (RFC 6886 3.5).
   def parse_external_address_response(resp)
     (ver, op, result, epoch, addr) = resp.unpack("CCnNN")
-    [ ver, op, result, epoch, Rex::Socket::addr_itoa(addr) ]
+    [ ver, op, result, epoch, addr && Rex::Socket::addr_itoa(addr) ]
   end
 
   def map_port(udp_sock, host, port, int_port, ext_port, protocol, lifetime, timeout=1)
