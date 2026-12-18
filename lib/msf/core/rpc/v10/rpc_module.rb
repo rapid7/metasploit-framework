@@ -498,7 +498,7 @@ class RPC_Module < RPC_Base
   def rpc_execute(mtype, mname, opts)
     _validate_options!(opts)
     mod = _find_module(mtype,mname)
-    _validate_array_options!(opts, mod)
+    _validate_array_options!(opts, mod, mtype)
 
     case mtype
       when 'exploit'
@@ -529,7 +529,7 @@ class RPC_Module < RPC_Base
   def rpc_check(mtype, mname, opts)
     _validate_options!(opts)
     mod = _find_module(mtype, mname)
-    _validate_array_options!(opts, mod)
+    _validate_array_options!(opts, mod, mtype)
     error(500, Msf::Exploit::CheckCode::Unsupported.message) unless mod.has_check?
     case mtype
     when 'exploit'
@@ -780,11 +780,19 @@ private
     end
   end
 
-  def _validate_array_options!(opts, mod)
+  def _validate_array_options!(opts, mod, mtype)
+    payload = nil
+    if mtype == 'exploit' && opts.values.any? { |value| value.is_a?(Array) } && opts['PAYLOAD'].is_a?(String)
+      payload = framework.payloads.create(opts['PAYLOAD'])
+    end
+
     opts.each do |key, value|
       next unless value.is_a?(Array)
 
-      unless mod.options[key.to_s].is_a?(Msf::OptArray)
+      option_name = key.to_s
+      module_option = mod.options.find { |name, _option| name.casecmp?(option_name) }&.last
+      payload_option = payload&.options&.find { |name, _option| name.casecmp?(option_name) }&.last
+      unless module_option.is_a?(Msf::OptArray) || payload_option.is_a?(Msf::OptArray)
         error(400, "Invalid module option value for #{key}: arrays require an OptArray option")
       end
     end

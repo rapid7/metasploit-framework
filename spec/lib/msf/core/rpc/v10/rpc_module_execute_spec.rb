@@ -3,6 +3,7 @@
 require 'spec_helper'
 require 'msf/core/rpc/v10/rpc_module'
 require 'msf/core/rpc/v10/rpc_job_status_tracker'
+require 'metasploit/framework'
 
 RSpec.describe Msf::RPC::RPC_Module, '#rpc_execute returns uuid/job_id for all module types' do
   let(:service) { double('Service') }
@@ -147,6 +148,30 @@ RSpec.describe Msf::RPC::RPC_Module, '#rpc_execute returns uuid/job_id for all m
 
       expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', { 'AutoLoadExtensions' => ['stdapi'] }) }
         .not_to raise_error
+    end
+
+    it 'resolves OptArray names without case sensitivity' do
+      mod = double('Module', uuid: 'u', job_id: 1, run_uuid: 'r', type: 'auxiliary',
+                             options: { 'AutoLoadExtensions' => Msf::OptArray.new('AutoLoadExtensions') })
+      allow(modules).to receive(:create).with('auxiliary/scanner/portscan/tcp').and_return(mod)
+      allow(Msf::Simple::Auxiliary).to receive(:run_simple)
+
+      expect { rpc.rpc_execute('auxiliary', 'scanner/portscan/tcp', { 'autoloadextensions' => ['stdapi'] }) }
+        .not_to raise_error
+    end
+
+    it 'accepts options declared by the selected payload of a real multi/handler' do
+      real_framework = Msf::Simple::Framework.create('DisableLogging' => true)
+      handler = real_framework.modules.create('exploit/multi/handler')
+      expect(handler).not_to be_nil
+      allow(rpc).to receive(:framework).and_return(real_framework)
+
+      opts = { 'PAYLOAD' => 'windows/meterpreter/reverse_tcp', 'AutoLoadExtensions' => ['stdapi'] }
+      expect { rpc.send(:_validate_array_options!, opts, handler, 'exploit') }.not_to raise_error
+      expect { rpc.send(:_validate_array_options!, opts.merge('AutoLoadExtensions' => nil, 'autoloadextensions' => ['stdapi']), handler, 'exploit') }
+        .not_to raise_error
+      expect { rpc.send(:_validate_array_options!, opts.merge('AutoLoadExtensions' => nil, 'RHOSTS' => ['192.0.2.1']), handler, 'exploit') }
+        .to raise_error(Msf::RPC::Exception, /arrays require an OptArray/)
     end
 
     it 'rejects an Array value for a non-OptArray option' do
