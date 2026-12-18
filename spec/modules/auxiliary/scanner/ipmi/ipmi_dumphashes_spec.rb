@@ -48,5 +48,41 @@ RSpec.describe 'IPMI Dump Hashes Scanner' do
 
       subject.run_host('192.0.2.1')
     end
+
+    it 'binds the UDP socket to 0.0.0.0 for an IPv4 target' do
+      allow(udp_sock).to receive(:sendto)
+      allow(udp_sock).to receive(:timed_recvfrom).and_return(nil)
+
+      expect(Rex::Socket::Udp).to receive(:create).with(hash_including('LocalHost' => '0.0.0.0')).and_return(udp_sock)
+
+      subject.run_host('192.0.2.1')
+    end
+
+    it 'binds the UDP socket to :: for an IPv6 target' do
+      subject.datastore['RHOST'] = '2001:db8::1'
+      allow(udp_sock).to receive(:sendto)
+      allow(udp_sock).to receive(:timed_recvfrom).and_return(nil)
+
+      expect(Rex::Socket::Udp).to receive(:create).with(hash_including('LocalHost' => '::')).and_return(udp_sock)
+
+      subject.run_host('2001:db8::1')
+    end
+  end
+
+  describe '#write_output_files' do
+    it 'keeps colons out of the host prefix for an IPv6 target' do
+      hashcat = StringIO.new
+      john = StringIO.new
+      subject.datastore['OUTPUT_HASHCAT_FILE'] = 'hashcat.txt'
+      subject.datastore['OUTPUT_JOHN_FILE'] = 'john.txt'
+      allow(subject).to receive(:write_output_files).and_call_original
+      allow(File).to receive(:open).with('hashcat.txt', 'ab').and_yield(hashcat)
+      allow(File).to receive(:open).with('john.txt', 'ab').and_yield(john)
+
+      subject.write_output_files('2001:db8::1', 'admin', 'aa', 'bb')
+
+      expect(hashcat.string).to eq("2001-db8--1 admin:aa:bb\n")
+      expect(john.string).to eq("2001-db8--1 admin:$rakp$aa$bb\n")
+    end
   end
 end
