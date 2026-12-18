@@ -60424,7 +60424,7 @@
     "fullname": "auxiliary/scanner/snmp/cnpilot_r_snmp_loot",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-12-19",
     "type": "auxiliary",
     "author": [
       "Karn Ganeshen"
@@ -60440,7 +60440,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-28 01:19:53 +0000",
+    "mod_time": "2026-12-18 17:26:59 +0000",
     "path": "/modules/auxiliary/scanner/snmp/cnpilot_r_snmp_loot.rb",
     "is_install_path": true,
     "ref_name": "scanner/snmp/cnpilot_r_snmp_loot",
@@ -60463,7 +60463,7 @@
     "fullname": "auxiliary/scanner/snmp/epmp1000_snmp_loot",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-04-06",
     "type": "auxiliary",
     "author": [
       "Karn Ganeshen"
@@ -60480,7 +60480,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-28 01:19:53 +0000",
+    "mod_time": "2026-12-18 17:27:08 +0000",
     "path": "/modules/auxiliary/scanner/snmp/epmp1000_snmp_loot.rb",
     "is_install_path": true,
     "ref_name": "scanner/snmp/epmp1000_snmp_loot",
@@ -61348,7 +61348,7 @@
     "fullname": "auxiliary/scanner/ssh/ssh_enumusers",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2018-08-15",
     "type": "auxiliary",
     "author": [
       "kenkeiras",
@@ -61374,7 +61374,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2023-03-13 10:31:27 +0000",
+    "mod_time": "2026-12-18 14:41:24 +0000",
     "path": "/modules/auxiliary/scanner/ssh/ssh_enumusers.rb",
     "is_install_path": true,
     "ref_name": "scanner/ssh/ssh_enumusers",
@@ -61477,7 +61477,7 @@
     "fullname": "auxiliary/scanner/ssh/ssh_version",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2008-11-14",
     "type": "auxiliary",
     "author": [
       "Daniel van Eeden <metasploit@myname.nl>",
@@ -61498,14 +61498,22 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-08-24 10:03:02 +0000",
+    "mod_time": "2026-12-18 14:41:24 +0000",
     "path": "/modules/auxiliary/scanner/ssh/ssh_version.rb",
     "is_install_path": true,
     "ref_name": "scanner/ssh/ssh_version",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -62005,7 +62013,7 @@
     "fullname": "auxiliary/scanner/telnet/telnet_encrypt_overflow",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2011-12-23",
     "type": "auxiliary",
     "author": [
       "Jaime Penalba Estebanez <jpenalbae@gmail.com>",
@@ -62028,14 +62036,22 @@
       "telnet"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-18 17:27:28 +0000",
     "path": "/modules/auxiliary/scanner/telnet/telnet_encrypt_overflow.rb",
     "is_install_path": true,
     "ref_name": "scanner/telnet/telnet_encrypt_overflow",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-service-restarts"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -62082,7 +62098,7 @@
     "fullname": "auxiliary/scanner/telnet/telnet_ruggedcom",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2012-04-23",
     "type": "auxiliary",
     "author": [
       "Borja Merino <bmerinofe@gmail.com>",
@@ -62105,7 +62121,7 @@
       "telnet"
     ],
     "targets": null,
-    "mod_time": "2025-09-22 19:52:39 +0000",
+    "mod_time": "2026-12-18 17:34:16 +0000",
     "path": "/modules/auxiliary/scanner/telnet/telnet_ruggedcom.rb",
     "is_install_path": true,
     "ref_name": "scanner/telnet/telnet_ruggedcom",
@@ -62113,15 +62129,13 @@
     "post_auth": true,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -62476,7 +62490,7 @@
     "fullname": "auxiliary/scanner/varnish/varnish_cli_file_read",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-03-29",
     "type": "auxiliary",
     "author": [
       "patrick",
@@ -62495,14 +62509,22 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-11-05 18:39:03 +0000",
+    "mod_time": "2026-12-18 14:41:24 +0000",
     "path": "/modules/auxiliary/scanner/varnish/varnish_cli_file_read.rb",
     "is_install_path": true,
     "ref_name": "scanner/varnish/varnish_cli_file_read",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -62512,7 +62534,7 @@
     "fullname": "auxiliary/scanner/varnish/varnish_cli_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-03-29",
     "type": "auxiliary",
     "author": [
       "aushack <patrick@osisecurity.com.au>",
@@ -62531,14 +62553,23 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-10-26 14:48:21 +0000",
+    "mod_time": "2026-12-18 14:41:24 +0000",
     "path": "/modules/auxiliary/scanner/varnish/varnish_cli_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/varnish/varnish_cli_login",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -63017,7 +63048,7 @@
     "fullname": "auxiliary/scanner/vmware/vmware_server_dir_trav",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-10-27",
     "type": "auxiliary",
     "author": [
       "CG <cg@carnal0wnage.com>"
@@ -63049,7 +63080,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-05-26 21:30:58 +0000",
+    "mod_time": "2026-12-18 17:27:40 +0000",
     "path": "/modules/auxiliary/scanner/vmware/vmware_server_dir_trav.rb",
     "is_install_path": true,
     "ref_name": "scanner/vmware/vmware_server_dir_trav",
@@ -63131,7 +63162,7 @@
     "fullname": "auxiliary/scanner/vnc/ard_root_pw",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-11-29",
     "type": "auxiliary",
     "author": [
       "jgor"
@@ -63148,14 +63179,23 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-09-22 19:52:39 +0000",
+    "mod_time": "2026-12-18 17:27:49 +0000",
     "path": "/modules/auxiliary/scanner/vnc/ard_root_pw.rb",
     "is_install_path": true,
     "ref_name": "scanner/vnc/ard_root_pw",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "config-changes",
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -63211,7 +63251,7 @@
     "fullname": "auxiliary/scanner/vnc/vnc_none_auth",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2006-05-08",
     "type": "auxiliary",
     "author": [
       "Matteo Cantoni <goony@nothink.org>",
@@ -63229,14 +63269,22 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2022-02-21 08:06:36 +0000",
+    "mod_time": "2026-12-18 17:27:59 +0000",
     "path": "/modules/auxiliary/scanner/vnc/vnc_none_auth.rb",
     "is_install_path": true,
     "ref_name": "scanner/vnc/vnc_none_auth",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
