@@ -34,7 +34,7 @@ class MetasploitModule < Msf::Auxiliary
     datastore['RPORT']
   end
 
-  def wsdd_probe
+  def wsdd_probe(types = nil)
     probe = '<?xml version="1.0" encoding="utf-8" ?>'
     probe << '<soap:Envelope'
     probe << ' xmlns:soap="http://www.w3.org/2003/05/soap-envelope"'
@@ -52,9 +52,9 @@ class MetasploitModule < Msf::Auxiliary
     probe << '</soap:Header>'
 
     probe << '<soap:Body>'
-    probe << '<wsd:Probe/>' # WS-Discovery type (blank)
+    probe << (types ? "<wsd:Probe><wsd:Types>#{types}</wsd:Types></wsd:Probe>" : '<wsd:Probe/>')
     probe << '</soap:Body>'
-    probe << '</env:Envelope>'
+    probe << '</soap:Envelope>'
 
     probe
   end
@@ -66,7 +66,9 @@ class MetasploitModule < Msf::Auxiliary
 
   def scan_host(ip)
     vprint_status "#{ip}:#{rport} - Sending WS-Discovery probe"
+    # untyped probe for any service, plus a typed one because wsdd ignores untyped probes
     scanner_send wsdd_probe, ip, datastore['RPORT']
+    scanner_send wsdd_probe('wsdp:Device'), ip, datastore['RPORT']
   end
 
   def scanner_postscan(_batch)
@@ -79,7 +81,6 @@ class MetasploitModule < Msf::Auxiliary
     @results.each_pair do |ip, responses|
       responses.uniq.each do |res|
         found[ip] ||= {}
-        next if found[ip][res]
 
         response_info = parse_wsdd_response res
 
@@ -87,6 +88,7 @@ class MetasploitModule < Msf::Auxiliary
           print_error "#{ip} responded with malformed data"
           next
         end
+        next if found[ip][response_info] # same endpoint answering both probes
 
         msg = []
         msg << "Address: #{response_info['Address']}"
@@ -96,7 +98,7 @@ class MetasploitModule < Msf::Auxiliary
         print_good "#{ip} responded with:\n#{msg.join("\n")}"
 
         report_service(host: ip, port: rport, proto: 'udp', name: 'wsdd', info: response_info)
-        found[ip][res] = true
+        found[ip][response_info] = true
       end
     end
   end
