@@ -39706,7 +39706,7 @@
     "fullname": "auxiliary/scanner/http/hp_imc_reportimgservlt_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-03-07",
     "type": "auxiliary",
     "author": [
       "rgod <rgod@autistici.org>",
@@ -39738,7 +39738,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/hp_imc_reportimgservlt_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/hp_imc_reportimgservlt_traversal",
@@ -39765,7 +39765,7 @@
     "fullname": "auxiliary/scanner/http/hp_imc_som_file_download",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-10-08",
     "type": "auxiliary",
     "author": [
       "rgod <rgod@autistici.org>",
@@ -39797,7 +39797,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/hp_imc_som_file_download.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/hp_imc_som_file_download",
@@ -40131,7 +40131,7 @@
     "fullname": "auxiliary/scanner/http/http_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2000-02-04",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>"
@@ -40161,7 +40161,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-16 22:05:06 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/http_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/http_login",
@@ -40449,7 +40449,7 @@
     "fullname": "auxiliary/scanner/http/httpdasm_directory_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-12-29",
     "type": "auxiliary",
     "author": [
       "John Leitch",
@@ -40479,7 +40479,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/httpdasm_directory_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/httpdasm_directory_traversal",
@@ -40567,7 +40567,7 @@
     "fullname": "auxiliary/scanner/http/iis_internal_ip",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2000-07-13",
     "type": "auxiliary",
     "author": [
       "Heather Pilkington",
@@ -40602,7 +40602,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/iis_internal_ip.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/iis_internal_ip",
@@ -40888,7 +40888,7 @@
     "fullname": "auxiliary/scanner/http/jboss_status",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2008-08-05",
     "type": "auxiliary",
     "author": [
       "Matteo Cantoni <goony@nothink.org>"
@@ -40920,7 +40920,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/jboss_status.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/jboss_status",
@@ -40937,7 +40937,7 @@
     "fullname": "auxiliary/scanner/http/jboss_vulnscan",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2008-08-05",
     "type": "auxiliary",
     "author": [
       "Tyler Krpata",
@@ -40970,7 +40970,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/jboss_vulnscan.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/jboss_vulnscan",
@@ -40997,7 +40997,7 @@
     "fullname": "auxiliary/scanner/http/jenkins_command",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-11-06",
     "type": "auxiliary",
     "author": [
       "altonjx",
@@ -41029,7 +41029,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/jenkins_command.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/jenkins_command",
@@ -41266,7 +41266,7 @@
     "fullname": "auxiliary/scanner/http/joomla_bruteforce_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2000-02-04",
     "type": "auxiliary",
     "author": [
       "luisco100 <luisco100@gmail.com>"
@@ -41294,7 +41294,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-11-20 05:31:23 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/joomla_bruteforce_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/joomla_bruteforce_login",
@@ -41712,7 +41712,7 @@
     "fullname": "auxiliary/scanner/http/linknat_vos_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2016-02-15",
     "type": "auxiliary",
     "author": [
       "Nixawk"
@@ -41742,7 +41742,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/linknat_vos_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/linknat_vos_traversal",
@@ -41769,7 +41769,7 @@
     "fullname": "auxiliary/scanner/http/linksys_e1500_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-02-05",
     "type": "auxiliary",
     "author": [
       "Michael Messner <devnull@s3cur1ty.de>"
@@ -41802,7 +41802,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 01:29:14 +0000",
     "path": "/modules/auxiliary/scanner/http/linksys_e1500_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/linksys_e1500_traversal",
@@ -41875,7 +41875,7 @@
     "fullname": "auxiliary/scanner/http/litespeed_source_disclosure",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-06-13",
     "type": "auxiliary",
     "author": [
       "Kingcope",
@@ -41907,7 +41907,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/litespeed_source_disclosure.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/litespeed_source_disclosure",
@@ -42360,7 +42360,7 @@
     "fullname": "auxiliary/scanner/http/meteocontrol_weblog_extractadmin",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2016-05-12",
     "type": "auxiliary",
     "author": [
       "Karn Ganeshen <KarnGaneshen@gmail.com>"
@@ -42390,7 +42390,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/meteocontrol_weblog_extractadmin.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/meteocontrol_weblog_extractadmin",
@@ -42523,7 +42523,7 @@
     "fullname": "auxiliary/scanner/http/ms09_020_webdav_unicode_bypass",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2009-05-15",
     "type": "auxiliary",
     "author": [
       "et <et@metasploit.com>",
@@ -42556,7 +42556,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/ms09_020_webdav_unicode_bypass.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/ms09_020_webdav_unicode_bypass",
@@ -42583,7 +42583,7 @@
     "fullname": "auxiliary/scanner/http/ms15_034_http_sys_memory_dump",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-04-14",
     "type": "auxiliary",
     "author": [
       "Rich Whitcroft <rwhitcroft@gmail.com>",
@@ -42619,7 +42619,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-22 11:52:36 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/ms15_034_http_sys_memory_dump.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/ms15_034_http_sys_memory_dump",
@@ -42745,7 +42745,7 @@
     "fullname": "auxiliary/scanner/http/nagios_xi_scanner",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2019-09-05",
     "type": "auxiliary",
     "author": [
       "Erik Wynter"
@@ -42777,7 +42777,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 00:19:04 +0000",
     "path": "/modules/auxiliary/scanner/http/nagios_xi_scanner.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/nagios_xi_scanner",
@@ -42907,7 +42907,7 @@
     "fullname": "auxiliary/scanner/http/netgear_sph200d_traversal",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-01-29",
     "type": "auxiliary",
     "author": [
       "Michael Messner <devnull@s3cur1ty.de>"
@@ -42939,7 +42939,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-12-18 01:29:14 +0000",
     "path": "/modules/auxiliary/scanner/http/netgear_sph200d_traversal.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/netgear_sph200d_traversal",
@@ -55370,7 +55370,7 @@
     "fullname": "auxiliary/scanner/postgres/postgres_dbname_flag_injection",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-04-04",
     "type": "auxiliary",
     "author": [
       "hdm <x@hdm.io>"
@@ -55386,7 +55386,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 17:29:49 +0000",
     "path": "/modules/auxiliary/scanner/postgres/postgres_dbname_flag_injection.rb",
     "is_install_path": true,
     "ref_name": "scanner/postgres/postgres_dbname_flag_injection",
@@ -55394,15 +55394,13 @@
     "post_auth": false,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -56128,7 +56126,7 @@
     "fullname": "auxiliary/scanner/rdp/ms12_020_check",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2012-03-13",
     "type": "auxiliary",
     "author": [
       "Royce Davis \"R3dy\" <rdavis@accuvant.com>",
@@ -56148,7 +56146,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-23 22:02:22 +0000",
+    "mod_time": "2026-12-18 17:29:59 +0000",
     "path": "/modules/auxiliary/scanner/rdp/ms12_020_check.rb",
     "is_install_path": true,
     "ref_name": "scanner/rdp/ms12_020_check",
@@ -56156,15 +56154,13 @@
     "post_auth": false,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -56621,7 +56617,7 @@
     "fullname": "auxiliary/scanner/sap/sap_hostctrl_getcomputersystem",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-07-09",
     "type": "auxiliary",
     "author": [
       "Bruno Morisson <bm@integrity.pt>"
@@ -56654,7 +56650,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 21:36:07 +0000",
     "path": "/modules/auxiliary/scanner/sap/sap_hostctrl_getcomputersystem.rb",
     "is_install_path": true,
     "ref_name": "scanner/sap/sap_hostctrl_getcomputersystem",
@@ -58278,7 +58274,7 @@
     "fullname": "auxiliary/scanner/sap/sap_soap_rfc_system_info",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2006-11-12",
     "type": "auxiliary",
     "author": [
       "Agnivesh Sathasivam",
@@ -58309,7 +58305,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-02-10 12:30:29 +0000",
+    "mod_time": "2026-12-17 21:36:07 +0000",
     "path": "/modules/auxiliary/scanner/sap/sap_soap_rfc_system_info.rb",
     "is_install_path": true,
     "ref_name": "scanner/sap/sap_soap_rfc_system_info",
@@ -58663,7 +58659,7 @@
     "fullname": "auxiliary/scanner/scada/indusoft_ntwebserver_fileaccess",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2011-05-04",
     "type": "auxiliary",
     "author": [
       "Unknown",
@@ -58695,14 +58691,22 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 21:36:07 +0000",
     "path": "/modules/auxiliary/scanner/scada/indusoft_ntwebserver_fileaccess.rb",
     "is_install_path": true,
     "ref_name": "scanner/scada/indusoft_ntwebserver_fileaccess",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -58945,7 +58949,7 @@
     "fullname": "auxiliary/scanner/scada/moxa_discover",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2016-10-25",
     "type": "auxiliary",
     "author": [
       "Patrick DeSantis <p@t-r10t.com>"
@@ -58962,7 +58966,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-18 17:30:14 +0000",
     "path": "/modules/auxiliary/scanner/scada/moxa_discover.rb",
     "is_install_path": true,
     "ref_name": "scanner/scada/moxa_discover",
@@ -58970,15 +58974,13 @@
     "post_auth": false,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -59112,7 +59114,7 @@
     "fullname": "auxiliary/scanner/scada/sielco_winlog_fileaccess",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2012-06-26",
     "type": "auxiliary",
     "author": [
       "Luigi Auriemma",
@@ -59132,7 +59134,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-17 21:36:07 +0000",
     "path": "/modules/auxiliary/scanner/scada/sielco_winlog_fileaccess.rb",
     "is_install_path": true,
     "ref_name": "scanner/scada/sielco_winlog_fileaccess",
@@ -59140,15 +59142,13 @@
     "post_auth": false,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -59615,7 +59615,7 @@
     "fullname": "auxiliary/scanner/smb/smb_enum_gpp",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2014-05-13",
     "type": "auxiliary",
     "author": [
       "Joshua D. Abraham <jabra@praetorian.com>"
@@ -59641,14 +59641,22 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-18 17:30:24 +0000",
     "path": "/modules/auxiliary/scanner/smb/smb_enum_gpp.rb",
     "is_install_path": true,
     "ref_name": "scanner/smb/smb_enum_gpp",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": [
       "smb"
     ],
@@ -59887,7 +59895,7 @@
     "fullname": "auxiliary/scanner/smb/smb_ms17_010",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2017-03-14",
     "type": "auxiliary",
     "author": [
       "Sean Dillon <sean.dillon@risksense.com>",
@@ -59918,7 +59926,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2026-04-22 11:52:36 +0000",
+    "mod_time": "2026-12-17 21:36:07 +0000",
     "path": "/modules/auxiliary/scanner/smb/smb_ms17_010.rb",
     "is_install_path": true,
     "ref_name": "scanner/smb/smb_ms17_010",
@@ -59931,13 +59939,11 @@
         "ETERNALBLUE"
       ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
-      "Reliability": [
-        "unknown-reliability"
-      ],
+      "Reliability": [],
       "SideEffects": [
-        "unknown-side-effects"
+        "ioc-in-logs"
       ]
     },
     "session_types": false,
@@ -59949,7 +59955,7 @@
     "fullname": "auxiliary/scanner/smb/smb_uninit_cred",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-02-23",
     "type": "auxiliary",
     "author": [
       "Richard van Eeden",
@@ -59976,7 +59982,7 @@
       "microsoft-ds"
     ],
     "targets": null,
-    "mod_time": "2026-04-22 06:12:33 +0000",
+    "mod_time": "2026-12-17 21:36:07 +0000",
     "path": "/modules/auxiliary/scanner/smb/smb_uninit_cred.rb",
     "is_install_path": true,
     "ref_name": "scanner/smb/smb_uninit_cred",
@@ -59984,15 +59990,13 @@
     "post_auth": false,
     "default_credential": false,
     "notes": {
-      "Reliability": [
-        "unknown-reliability"
-      ],
       "Stability": [
-        "unknown-stability"
+        "crash-safe"
       ],
       "SideEffects": [
-        "unknown-side-effects"
-      ]
+        "ioc-in-logs"
+      ],
+      "Reliability": []
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -60257,7 +60261,7 @@
     "fullname": "auxiliary/scanner/snmp/arris_dg950",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2014-08-21",
     "type": "auxiliary",
     "author": [
       "Deral \"Percent_X\" Heiland"
@@ -60273,7 +60277,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-28 01:19:53 +0000",
+    "mod_time": "2026-12-18 17:30:35 +0000",
     "path": "/modules/auxiliary/scanner/snmp/arris_dg950.rb",
     "is_install_path": true,
     "ref_name": "scanner/snmp/arris_dg950",
