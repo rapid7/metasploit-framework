@@ -30,6 +30,12 @@ class MetasploitModule < Msf::Auxiliary
       'License' => MSF_LICENSE,
       'DefaultOptions' => {
         'RPORT' => 6082
+      },
+      'DisclosureDate' => '2010-03-29',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
       }
     )
 

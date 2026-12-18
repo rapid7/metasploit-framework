@@ -29,7 +29,13 @@ class MetasploitModule < Msf::Auxiliary
         'aushack', # original module
         'h00die <mike@shorebreaksecurity.com>' # updates and standardizations
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2010-03-29',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],
+        'Reliability' => []
+      }
     )
 
     register_options(

@@ -26,7 +26,13 @@ class MetasploitModule < Msf::Auxiliary
         'Daniel van Eeden <metasploit[at]myname.nl>', # original author
         'h00die' # algorithms enhancements
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2008-11-14',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
+      }
     )
 
     register_options(

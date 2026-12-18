@@ -18,7 +18,13 @@ class MetasploitModule < Msf::Auxiliary
         ['ATT&CK', Mitre::Attack::Technique::T1021_005_VNC]
       ],
       'Author' => 'jgor',
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2017-11-29',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [CONFIG_CHANGES, IOC_IN_LOGS],
+        'Reliability' => []
+      }
     )
 
     register_options(
