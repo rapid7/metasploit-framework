@@ -32,6 +32,7 @@ class MetasploitModule < Msf::Auxiliary
           'Crypto-Cat' # Discovery, analysis, PoC, and module development
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2026-10-14',
         'References' => [
           ['CVE', '2026-93637'],
           ['URL', 'https://www.rapid7.com/blog/post/ve-breaking-zimbra-identity-boundaries-part-1/'],
