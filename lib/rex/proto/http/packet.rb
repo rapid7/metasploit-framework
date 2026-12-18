@@ -397,6 +397,13 @@ protected
 
     # Allow derived classes to update the parts of the command string
     self.update_cmd_parts(self.headers.cmd_string)
+
+    # RFC 9110, Section 6.4.1: 204 (No Content) and 304 (Not Modified) responses
+    # cannot contain a message body.
+    if defined?(Rex::Proto::Http::Response) && is_a?(Rex::Proto::Http::Response) && [204, 304].include?(code)
+      self.body_bytes_left = 0
+      self.transfer_chunked = false
+    end
   end
 
   #
