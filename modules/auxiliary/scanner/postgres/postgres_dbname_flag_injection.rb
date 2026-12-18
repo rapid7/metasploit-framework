@@ -20,7 +20,7 @@ class MetasploitModule < Msf::Auxiliary
           can lead to denial of service, privilege escalation, or even arbitrary
           code execution.
         },
-        'Author' => [ 'hdm' ], # Metasploit module
+        'Author' => [ 'hdm' ],
         'License' => MSF_LICENSE,
         'References' => [
           [ 'CVE', '2013-1899' ],
