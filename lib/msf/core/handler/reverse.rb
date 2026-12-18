@@ -26,6 +26,22 @@ module Msf
         )
       end
 
+      # When the listener was asked to bind to port 0, the operating system picks the port. Read the real port
+      # from the listener and store it in LPORT, so payload generation and the handler URI use the port that is
+      # actually listening.
+      #
+      # @param requested_port [Integer] the port that was passed to the listener
+      # @return [Integer] the port the listener is bound to
+      def adopt_assigned_port(requested_port)
+        return requested_port unless requested_port == 0
+
+        assigned_port = listener_sock.localport.to_i
+        return requested_port unless assigned_port > 0
+
+        datastore['LPORT'] = assigned_port
+        assigned_port
+      end
+
       # @return [Integer]
       def bind_port
         port = datastore['ReverseListenerBindPort'].to_i
@@ -64,6 +80,7 @@ module Msf
             print_error("Handler failed to bind to #{ip}:#{local_port}:- #{comm} -")
           else
             ex = false
+            local_port = adopt_assigned_port(local_port)
             via = via_string(self.listener_sock.client) if self.listener_sock.respond_to?(:client)
             print_status("Started #{human_name} handler on #{ip}:#{local_port} #{via}")
             break

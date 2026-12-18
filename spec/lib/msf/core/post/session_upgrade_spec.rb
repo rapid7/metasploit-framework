@@ -212,6 +212,117 @@ RSpec.describe Msf::Post::SessionUpgrade do
       }.to raise_error(Msf::Post::Failed, /failed to start/)
     end
 
+    context 'when LPORT was not set by the user' do
+      let(:assigned_job) { double('job', ctx: [handler_mod, assigned_payload]) }
+      let(:assigned_payload) { double('payload', datastore: { 'LPORT' => 43_210 }) }
+
+      let(:framework_datastore) do
+        double('framework datastore', search_for: Msf::DataStore::DataStoreSearchResult.new(:not_found, nil, namespace: :module_data_store))
+      end
+
+      before do
+        allow(subject.framework).to receive(:datastore).and_return(framework_datastore)
+        subject.datastore.unset('LPORT')
+        allow(subject).to receive(:poll_until_truthy) { |**, &block| block.call }
+        allow(mock_jobs).to receive(:[]).with('42').and_return(assigned_job)
+      end
+
+      it 'keeps the default port when it is free' do
+        subject.send(:start_upgrade_handler, '192.0.2.1')
+
+        expect(handler_mod.datastore['LPORT']).to eq(4444)
+        expect(subject.datastore['LPORT']).to eq(4444)
+      end
+
+      it 'starts the handler on port 0 when another handler holds the default port' do
+        allow(subject).to receive(:check_for_listener).and_return(true)
+
+        subject.send(:start_upgrade_handler, '192.0.2.1')
+
+        expect(handler_mod.datastore['LPORT']).to eq(0)
+      end
+
+      it 'stores the port assigned by the operating system in LPORT' do
+        allow(subject).to receive(:check_for_listener).and_return(true)
+
+        subject.send(:start_upgrade_handler, '192.0.2.1')
+
+        expect(subject.datastore['LPORT']).to eq(43_210)
+      end
+
+      it 'tells the user that the operating system chose the port' do
+        allow(subject).to receive(:check_for_listener).and_return(true)
+
+        subject.send(:start_upgrade_handler, '192.0.2.1')
+
+        expect(subject).to have_received(:print_status).with(/already in use by another handler, asking the operating system/)
+        expect(subject).to have_received(:print_status).with(/Using port 43210 assigned by the operating system/)
+      end
+
+      it 'retries on port 0 when the default port cannot be bound by another process' do
+        allow(mock_jobs).to receive(:[]).with('42').and_return(nil, assigned_job)
+
+        subject.send(:start_upgrade_handler, '192.0.2.1')
+
+        expect(subject.datastore['LPORT']).to eq(43_210)
+        expect(subject).to have_received(:print_status).with(/Port 4444 is not available/)
+      end
+
+      it 'fails when the handler cannot start even on port 0' do
+        allow(subject).to receive(:check_for_listener).and_return(true)
+        allow(mock_jobs).to receive(:[]).with('42').and_return(nil)
+
+        expect do
+          subject.send(:start_upgrade_handler, '192.0.2.1')
+        end.to raise_error(Msf::Post::Failed, /failed to start on port 0/)
+      end
+
+      it 'fails when the assigned port cannot be read back' do
+        allow(subject).to receive(:check_for_listener).and_return(true)
+        allow(assigned_payload).to receive(:datastore).and_return({ 'LPORT' => 0 })
+        allow(subject).to receive(:poll_until_truthy).and_return(nil)
+
+        expect do
+          subject.send(:start_upgrade_handler, '192.0.2.1')
+        end.to raise_error(Msf::Post::Failed, /assigned port is unknown/)
+      end
+
+      it 'still records the job so cleanup can stop it after a failure to read the port' do
+        allow(subject).to receive(:check_for_listener).and_return(true)
+        allow(subject).to receive(:poll_until_truthy).and_return(nil)
+
+        expect { subject.send(:start_upgrade_handler, '192.0.2.1') }.to raise_error(Msf::Post::Failed)
+
+        expect(subject.instance_variable_get(:@upgrade_handler_job_id)).to eq('42')
+      end
+    end
+
+    context 'when LPORT was set by the user' do
+      it 'does not fall back to another port when the port is in use' do
+        allow(subject).to receive(:check_for_listener).and_return(true)
+
+        expect do
+          subject.send(:start_upgrade_handler, '192.0.2.1')
+        end.to raise_error(Msf::Post::Failed, /Port 4433 is already in use/)
+        expect(mock_exploits).not_to have_received(:create)
+      end
+
+      it 'does not retry on another port when the bind fails' do
+        allow(mock_jobs).to receive(:[]).and_return(nil)
+
+        expect do
+          subject.send(:start_upgrade_handler, '192.0.2.1')
+        end.to raise_error(Msf::Post::Failed, /failed to start on port 4433/)
+        expect(mock_exploits).to have_received(:create).once
+      end
+
+      it 'does not change LPORT' do
+        subject.send(:start_upgrade_handler, '192.0.2.1')
+
+        expect(subject.datastore['LPORT']).to eq(4433)
+      end
+    end
+
     it 'configures the handler with correct payload, LHOST, and LPORT' do
       subject.send(:start_upgrade_handler, '192.0.2.1')
       expect(handler_mod.datastore['PAYLOAD']).to eq('windows/meterpreter/reverse_tcp')

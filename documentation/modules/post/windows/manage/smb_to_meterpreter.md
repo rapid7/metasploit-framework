@@ -43,6 +43,22 @@ When set to `true`, the module automatically starts an `exploit/multi/handler` t
 receive the incoming Meterpreter connection. Set to `false` if you have a handler
 running separately. (Default: `true`)
 
+### LPORT
+
+The port the handler listens on and the payload connects back to. (Default: `4444`)
+
+If you do not set `LPORT` and the default port is already used by another handler or
+another process, the module asks the operating system for a free port, starts the
+handler on it, and generates the payload for that port. The module prints the port it
+uses.
+
+If you set `LPORT` yourself, the module never changes it. When the port is in use, the
+module stops with an error instead of choosing another port.
+
+Choosing a free port needs a version of `rex-socket` that reports the port assigned by
+the operating system. With an older version, the module stops with an error that asks you
+to set `LPORT`.
+
 ### TARGET_ARCH
 
 The target architecture. Determines which Meterpreter payload variant is used.
