@@ -36,7 +36,7 @@ class MetasploitModule < Msf::Auxiliary
       'DisclosureDate' => '1999-01-01',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
-        'SideEffects' => [ARTIFACTS_ON_DISK, IOC_IN_LOGS],
+        'SideEffects' => [ARTIFACTS_ON_DISK, CONFIG_CHANGES, IOC_IN_LOGS],
         'Reliability' => []
       }
     )
