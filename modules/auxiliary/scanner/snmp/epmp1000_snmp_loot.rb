@@ -28,7 +28,7 @@ class MetasploitModule < Msf::Auxiliary
         ['CVE', '2017-7918'],
         ['CVE', '2017-7922']
       ],
-      'Author' => ['Karn Ganeshen'], # Vulnerability discovery and Metasploit module
+      'Author' => ['Karn Ganeshen'],
       'License' => MSF_LICENSE,
       'DisclosureDate' => '2017-04-06',
       'Notes' => {
