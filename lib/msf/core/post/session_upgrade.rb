@@ -156,7 +156,8 @@ module Msf::Post::SessionUpgrade
     end
 
     if job_id.nil?
-      fail_with(Msf::Exploit::Failure::Unknown, "Handler failed to start on port #{lport}. Port may be in use.")
+      where = lport == 0 ? 'a port assigned by the operating system' : "port #{lport}"
+      fail_with(Msf::Exploit::Failure::Unknown, "Handler failed to start on #{where}. Check the handler output above.")
     end
 
     @upgrade_handler_job_id = job_id

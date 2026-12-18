@@ -274,7 +274,7 @@ RSpec.describe Msf::Post::SessionUpgrade do
 
         expect do
           subject.send(:start_upgrade_handler, '192.0.2.1')
-        end.to raise_error(Msf::Post::Failed, /failed to start on port 0/)
+        end.to raise_error(Msf::Post::Failed, /failed to start on a port assigned by the operating system/)
       end
 
       it 'fails when the assigned port cannot be read back' do

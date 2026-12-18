@@ -55,10 +55,6 @@ uses.
 If you set `LPORT` yourself, the module never changes it. When the port is in use, the
 module stops with an error instead of choosing another port.
 
-Choosing a free port needs a version of `rex-socket` that reports the port assigned by
-the operating system. With an older version, the module stops with an error that asks you
-to set `LPORT`.
-
 ### TARGET_ARCH
 
 The target architecture. Determines which Meterpreter payload variant is used.
