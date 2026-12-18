@@ -12,8 +12,8 @@ class MetasploitModule < Msf::Auxiliary
     super(
       'Name' => 'Telnet Service Encryption Key ID Overflow Detection',
       'Description' => 'Detect telnet services vulnerable to the encrypt option Key ID overflow (BSD-derived telnetd)',
-      'Author' => [ 'Jaime Penalba Estebanez <jpenalbae[at]gmail.com>', # Metasploit module
-                   'hdm' ], # Metasploit module
+      'Author' => [ 'Jaime Penalba Estebanez <jpenalbae[at]gmail.com>',
+                   'hdm' ],
       'License' => MSF_LICENSE,
       'References' => [
         ['BID', '51182'],
