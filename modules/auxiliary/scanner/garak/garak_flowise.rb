@@ -120,6 +120,7 @@ class MetasploitModule < Msf::Auxiliary
       end
     end
     print_status('The module API_KEY only lists flows. A flow marked as requiring a flow API key needs that key in FLOWISE_API_KEY (exported before starting msfconsole) or on one garak_scan command; the key that lists flows may not be accepted by that flow')
+    print_status("Run garak_scan while this module is active to inherit RHOSTS and RPORT. Prefer CONFIG_FILE, which carries the request template and response field; without it set SSL=#{ssl} and TARGETURI to a flow path such as #{normalize_uri(target_uri.path, 'api', 'v1', 'prediction', '<flow id>')}")
     print_status('Flow execution and response extraction have not been verified')
   rescue Rex::ConnectionError, Rex::TimeoutError => e
     elog('Flowise discovery request failed', error: e)

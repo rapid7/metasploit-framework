@@ -75,6 +75,20 @@ RSpec.describe 'Garak Flowise discovery' do
     expect(mod).not_to have_received(:print_warning).with(a_string_including('VHOST'))
   end
 
+  it 'tells the operator the effective SSL setting for a scan without a configuration file' do
+    mod.datastore['RPORT'] = 443
+    mod.datastore['TARGETURI'] = '/flowise/'
+    stub_server
+    mod.run_host(ip)
+    expect(mod).to have_received(:print_status).with(a_string_including('SSL=true', '/flowise/api/v1/prediction/<flow id>'))
+  end
+
+  it 'states that SSL is off for plain HTTP' do
+    stub_server
+    mod.run_host(ip)
+    expect(mod).to have_received(:print_status).with(a_string_including('SSL=false'))
+  end
+
   it 'does not send the API key to the unauthenticated ping and version endpoints' do
     mod.datastore['API_KEY'] = 'test-key'
     stub_server
