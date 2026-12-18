@@ -31,7 +31,13 @@ class MetasploitModule < Msf::Auxiliary
         'Heyder Andrade <heyder[at]alligatorteam.org>',
         'nebulus'
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '1999-01-01',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
+      }
     )
 
     register_options(
