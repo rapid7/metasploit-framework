@@ -25,7 +25,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'ATT&CK', Mitre::Attack::Technique::T1021_REMOTE_SERVICES ]
         ],
         'Author' => [
-          'Borja Merino <bmerinofe[at]gmail.com>', # Metasploit module
+          'Borja Merino <bmerinofe[at]gmail.com>',
           'jc' # ExploitDB PoC
         ],
         'License' => MSF_LICENSE,
