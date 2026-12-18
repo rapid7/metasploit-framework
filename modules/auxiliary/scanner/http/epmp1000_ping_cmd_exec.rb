@@ -18,7 +18,7 @@ class MetasploitModule < Msf::Auxiliary
           execute arbitrary system commands.
         },
         'References' => [
-          ['CVE', '2017-5255'],
+          ['EDB', '38776'],
           ['URL', 'http://ipositivesecurity.com/2015/11/28/cambium-epmp-1000-multiple-vulnerabilities/'],
           ['URL', 'https://support.cambiumnetworks.com/file/476262a0256fdd8be0e595e51f5112e0f9700f83']
         ],
@@ -26,7 +26,7 @@ class MetasploitModule < Msf::Auxiliary
           'Karn Ganeshen <KarnGaneshen[at]gmail.com>'
         ],
         'License' => MSF_LICENSE,
-        'DisclosureDate' => '2015-11-28',
+        'DisclosureDate' => '2015-11-19',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
           'Stability' => UNKNOWN_STABILITY,
