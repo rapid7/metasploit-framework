@@ -17,7 +17,7 @@ class MetasploitModule < Msf::Auxiliary
         ['URL', 'https://support.apple.com/en-us/HT208315'],
         ['ATT&CK', Mitre::Attack::Technique::T1021_005_VNC]
       ],
-      'Author' => 'jgor', # Metasploit module
+      'Author' => 'jgor',
       'License' => MSF_LICENSE,
       'DisclosureDate' => '2017-11-29',
       'Notes' => {
