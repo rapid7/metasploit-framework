@@ -18,7 +18,13 @@ class MetasploitModule < Msf::Auxiliary
         ['CVE', '2012-5959'],
         ['CVE', '2013-0230'],
         ['CVE', '2013-0229']
-      ]
+      ],
+      'DisclosureDate' => '2013-01-29',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
+      }
     )
 
     register_options([
