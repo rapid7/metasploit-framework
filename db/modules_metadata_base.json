@@ -48737,7 +48737,7 @@
     "fullname": "auxiliary/scanner/http/wordpress_xmlrpc_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2000-02-04",
     "type": "auxiliary",
     "author": [
       "Cenk Kalpakoglu <cenk.kalpakoglu@gmail.com>"
@@ -48767,7 +48767,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-06-03 22:53:21 +0000",
+    "mod_time": "2026-12-17 22:42:55 +0000",
     "path": "/modules/auxiliary/scanner/http/wordpress_xmlrpc_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wordpress_xmlrpc_login",
@@ -49143,7 +49143,7 @@
     "fullname": "auxiliary/scanner/http/wp_dukapress_file_read",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2014-11-24",
     "type": "auxiliary",
     "author": [
       "Kacper Szurek",
@@ -49175,7 +49175,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-17 22:42:55 +0000",
     "path": "/modules/auxiliary/scanner/http/wp_dukapress_file_read.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wp_dukapress_file_read",
@@ -49438,7 +49438,7 @@
     "fullname": "auxiliary/scanner/http/wp_gimedia_library_file_read",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-01-15",
     "type": "auxiliary",
     "author": [
       "Unknown",
@@ -49469,7 +49469,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-12-17 23:06:56 +0000",
     "path": "/modules/auxiliary/scanner/http/wp_gimedia_library_file_read.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wp_gimedia_library_file_read",
@@ -49691,7 +49691,7 @@
     "fullname": "auxiliary/scanner/http/wp_mobile_pack_info_disclosure",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-07-18",
     "type": "auxiliary",
     "author": [
       "Nitin Venkatesh",
@@ -49722,7 +49722,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-17 23:06:56 +0000",
     "path": "/modules/auxiliary/scanner/http/wp_mobile_pack_info_disclosure.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wp_mobile_pack_info_disclosure",
@@ -49749,7 +49749,7 @@
     "fullname": "auxiliary/scanner/http/wp_mobileedition_file_read",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-04-07",
     "type": "auxiliary",
     "author": [
       "Khwanchai Kaewyos",
@@ -49780,7 +49780,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-12-17 22:42:55 +0000",
     "path": "/modules/auxiliary/scanner/http/wp_mobileedition_file_read.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wp_mobileedition_file_read",
@@ -49870,7 +49870,7 @@
     "fullname": "auxiliary/scanner/http/wp_nextgen_galley_file_read",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-08-28",
     "type": "auxiliary",
     "author": [
       "Sathish Kumar",
@@ -49901,7 +49901,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-12-17 23:06:56 +0000",
     "path": "/modules/auxiliary/scanner/http/wp_nextgen_galley_file_read.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wp_nextgen_galley_file_read",
@@ -50168,7 +50168,7 @@
     "fullname": "auxiliary/scanner/http/wp_simple_backup_file_read",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-05-19",
     "type": "auxiliary",
     "author": [
       "Mahdi.Hidden",
@@ -50199,7 +50199,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-12-17 23:06:56 +0000",
     "path": "/modules/auxiliary/scanner/http/wp_simple_backup_file_read.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wp_simple_backup_file_read",
@@ -50226,7 +50226,7 @@
     "fullname": "auxiliary/scanner/http/wp_subscribe_comments_file_read",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2015-07-14",
     "type": "auxiliary",
     "author": [
       "Tom Adams <security@dxw.com>",
@@ -50258,7 +50258,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-10-06 17:15:11 +0000",
+    "mod_time": "2026-12-17 23:06:56 +0000",
     "path": "/modules/auxiliary/scanner/http/wp_subscribe_comments_file_read.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/wp_subscribe_comments_file_read",
@@ -50897,7 +50897,7 @@
     "fullname": "auxiliary/scanner/http/zenworks_assetmanagement_fileaccess",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2012-10-15",
     "type": "auxiliary",
     "author": [
       "juan vazquez <juan.vazquez@metasploit.com>"
@@ -50926,7 +50926,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 22:42:55 +0000",
     "path": "/modules/auxiliary/scanner/http/zenworks_assetmanagement_fileaccess.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/zenworks_assetmanagement_fileaccess",
@@ -50953,7 +50953,7 @@
     "fullname": "auxiliary/scanner/http/zenworks_assetmanagement_getconfig",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2012-10-15",
     "type": "auxiliary",
     "author": [
       "juan vazquez <juan.vazquez@metasploit.com>"
@@ -50982,7 +50982,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-17 22:42:55 +0000",
     "path": "/modules/auxiliary/scanner/http/zenworks_assetmanagement_getconfig.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/zenworks_assetmanagement_getconfig",
@@ -51009,7 +51009,7 @@
     "fullname": "auxiliary/scanner/http/zimbra_graphql_brute",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2026-10-14",
     "type": "auxiliary",
     "author": [
       "Crypto-Cat"
@@ -51039,7 +51039,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-11-13 11:27:13 +0000",
+    "mod_time": "2026-12-17 22:42:55 +0000",
     "path": "/modules/auxiliary/scanner/http/zimbra_graphql_brute.rb",
     "is_install_path": true,
     "ref_name": "scanner/http/zimbra_graphql_brute",
