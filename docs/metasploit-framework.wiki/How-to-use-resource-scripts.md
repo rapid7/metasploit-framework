@@ -20,17 +20,17 @@ Run a resource script at any time from the `msfconsole` prompt using the `resour
 msf > resource path/to/script.rc
 ```
 
-If a relative filename is given without a local match, `msfconsole` also checks Metasploit's built-in `scripts/resource` directory and `~/.msf4/scripts/resource`.
+If a relative filename is given without a local match, `msfconsole` also checks Metasploit's built-in `scripts/resource` directory and the `scripts/resource` subdirectory inside your Metasploit configuration directory (`~/.msf4/scripts/resource` by default, or `$MSF_CFGROOT_CONFIG/scripts/resource` when `MSF_CFGROOT_CONFIG` names an existing directory).
 
 ## Automatic startup with `msfconsole.rc`
 
-If `msfconsole` is launched **without** `-r` / `--resource`, it automatically checks for `msfconsole.rc` in your Metasploit configuration directory (`~/.msf4/msfconsole.rc` on Linux and macOS, or inside `$MSF_CFGROOT_CONFIG` if set; on Windows, `%HOME%\.msf4\msfconsole.rc`, `%LOCALAPPDATA%\.msf4\msfconsole.rc`, `%APPDATA%\.msf4\msfconsole.rc`, or `%USERPROFILE%\.msf4\msfconsole.rc`).
+If `msfconsole` is launched **without** `-r` / `--resource`, it automatically checks for `msfconsole.rc` in your Metasploit configuration directory. That directory is `$MSF_CFGROOT_CONFIG` when that variable names an existing directory; otherwise it is `.msf4` under the first of `HOME`, `LOCALAPPDATA`, `APPDATA`, or `USERPROFILE` that names an existing directory (normally `~/.msf4` on Linux and macOS). `msfconsole` checks for `msfconsole.rc` only in that resolved directory.
 
 When present, `msfconsole.rc` executes every time `msfconsole` starts. This is useful for setting global defaults, loading [[Metasploit Plugins|How-To-Use-Plugins.md]], or starting default handlers automatically.
 
-> Note: Passing `-r` / `--resource` on the command line skips `~/.msf4/msfconsole.rc` so that only the explicitly specified resource script(s) execute.
+> Note: Passing `-r` / `--resource` on the command line skips `msfconsole.rc` so that only the explicitly specified resource script(s) execute.
 
-### Example `~/.msf4/msfconsole.rc`
+### Example `msfconsole.rc`
 
 ```msf
 # Set global defaults
@@ -48,12 +48,14 @@ You can also use `msfconsole.rc` with `exploit/multi/script/web_delivery` or plu
 
 ## Creating a resource script with `makerc`
 
-To save the commands you have entered since starting `msfconsole` to a resource file, use `makerc`:
+To save recent console commands to a resource file, use `makerc` with an explicit path (substituting your configuration directory path — `makerc` does not expand `~`):
 
 ```msf
-msf > makerc ~/.msf4/msfconsole.rc
+msf > makerc /home/user/.msf4/msfconsole.rc
 [*] Saving last 5 commands to /home/user/.msf4/msfconsole.rc ...
 ```
+
+`makerc` overwrites the destination file if it already exists, and after an initial `makerc` call, each subsequent `makerc` saves only the commands entered since the previous `makerc` (not the full history since startup). Back up an existing `msfconsole.rc` or save to a separate path before merging commands.
 
 ## Embedded Ruby and ERB
 

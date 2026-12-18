@@ -53,7 +53,7 @@ module Msf
         "Use #{highlight('check')} before #{highlight('run')} to confirm if a target is vulnerable",
         "Bind your reverse shell to a tunnel with #{highlight('set ReverseListenerBindAddress <tunnel_address>')} and #{highlight('set ReverseListenerBindPort <tunnel_port>')} (e.g., ngrok)",
         "Use #{highlight('set LDAP::QuerySacl false')} to view security descriptors with the ldap_query module from non-privileged accounts",
-        "Automatically run commands when #{highlight('msfconsole')} starts by placing them in #{highlight('~/.msf4/msfconsole.rc')}"
+        "Automatically run commands on startup (unless #{highlight('-r')} is passed) by placing #{highlight('msfconsole.rc')} in #{highlight('~/.msf4')} or #{highlight('$MSF_CFGROOT_CONFIG')}"
       ].freeze
       private_constant :COMMON_TIPS
 

@@ -57,16 +57,19 @@ Startup resource script (`msfconsole.rc`)
 
 When `msfconsole` starts without `-r` / `--resource` arguments, it
 automatically checks for a `msfconsole.rc` file in the Metasploit
-configuration directory (`~/.msf4/msfconsole.rc` by default, or inside
-`$MSF_CFGROOT_CONFIG` if set) and executes the commands in it before
-displaying the prompt.
+configuration directory and executes the commands in it before
+displaying the prompt. The configuration directory is `$MSF_CFGROOT_CONFIG`
+when that variable names an existing directory; otherwise it is `.msf4`
+under the first of `HOME`, `LOCALAPPDATA`, `APPDATA`, or `USERPROFILE`
+that names an existing directory (normally `~/.msf4` on Linux and macOS).
+`msfconsole` checks for `msfconsole.rc` only in that resolved directory.
 
 This is useful for setting global defaults, loading plugins, or starting
 background listeners automatically every time `msfconsole` launches. Note
 that if you pass `-r` / `--resource` on the command line, `msfconsole.rc`
 is skipped so only the explicitly requested resource scripts run.
 
-### Example `~/.msf4/msfconsole.rc`
+**Example `msfconsole.rc`:**
 
     setg VERBOSE true
     setg LHOST 192.0.2.1
@@ -75,10 +78,17 @@ is skipped so only the explicitly requested resource scripts run.
     set LPORT 4444
     run -j
 
-You can also save the commands executed in your current console session to
-`~/.msf4/msfconsole.rc` (or any other `.rc` file) using `makerc`:
+You can also save recent console commands to `msfconsole.rc` (or any
+other `.rc` file) using `makerc` with an explicit path (substituting your
+configuration directory path — `makerc` does not expand `~`):
 
-    msf > makerc ~/.msf4/msfconsole.rc
+    msf > makerc /home/user/.msf4/msfconsole.rc
+
+Note that `makerc` overwrites the destination file if it already exists,
+and after an earlier `makerc`, each subsequent call saves only the
+commands entered since the previous `makerc` rather than the full history
+since startup. Back up an existing file or save to a separate path before
+merging commands.
 
 To run any resource script manually on demand, use the `resource` command
 inside `msfconsole` or pass `-r <file>` when starting `msfconsole`.
