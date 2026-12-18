@@ -32,10 +32,21 @@ RSpec.describe 'Garak Flowise discovery' do
     end
   end
 
-  def target_names
+  def reported_targets
     report = nil
     expect(mod).to have_received(:report_note) { |opts| report = opts }
-    report[:data][:targets].map { |target| target[:id] }
+    report[:data][:targets]
+  end
+
+  def target_names
+    reported_targets.map { |target| target[:id] }
+  end
+
+  def gzip_response(document)
+    result = response(document)
+    result.body = Rex::Text.gzip(result.body)
+    result.headers['Content-Encoding'] = 'gzip'
+    result
   end
 
   before do
@@ -102,9 +113,7 @@ RSpec.describe 'Garak Flowise discovery' do
     stub_server
     mod.run_host(ip)
     expect(mod).to have_received(:report_note).with(hash_including(type: 'flowise.garak.targets', data: hash_including(version: '3.1.2')))
-    report = nil
-    expect(mod).to have_received(:report_note) { |opts| report = opts }
-    expect(report[:data][:targets].map { |target| [target[:id], target[:key_required]] }).to eq([[public_id, false], [protected_id, true]])
+    expect(reported_targets.map { |target| [target[:id], target[:key_required]] }).to eq([[public_id, false], [protected_id, true]])
   end
 
   it 'reports only flow types that the prediction API can run' do
@@ -119,9 +128,71 @@ RSpec.describe 'Garak Flowise discovery' do
     flows[0]['name'] = "evil\e[31m\nname"
     stub_server
     mod.run_host(ip)
-    report = nil
-    expect(mod).to have_received(:report_note) { |opts| report = opts }
-    expect(report[:data][:targets].map { |target| target[:name] }).to include('evil?[31m?name')
+    expect(reported_targets.map { |target| target[:name] }).to include('evil?[31m?name')
+  end
+
+  it 'replaces invisible Unicode formatting characters in flow names' do
+    flows[0]['name'] = "safe\u202Etxt\u200Bend"
+    stub_server
+    mod.run_host(ip)
+    expect(reported_targets.map { |target| target[:name] }).to include('safe?txt?end')
+  end
+
+  it 'cuts long flow names to 100 characters' do
+    flows[0]['name'] = 'a' * 300
+    stub_server
+    mod.run_host(ip)
+    expect(reported_targets.map { |target| target[:name].length }).to include(100)
+    expect(reported_targets.map { |target| target[:name].length }).to all(be <= 100)
+  end
+
+  it 'reports MULTIAGENT flows' do
+    flows << { 'id' => '33333333-3333-3333-3333-333333333333', 'name' => 'Multi', 'type' => 'MULTIAGENT' }
+    stub_server
+    mod.run_host(ip)
+    expect(target_names).to include('33333333-3333-3333-3333-333333333333')
+  end
+
+  it 'reports a flow that is listed twice only once' do
+    flows << flows.first.dup
+    stub_server
+    mod.run_host(ip)
+    expect(target_names.count(public_id)).to eq(1)
+  end
+
+  it 'treats an empty flow API key id as no key required' do
+    flows[0]['apikeyid'] = ''
+    stub_server
+    mod.run_host(ip)
+    expect(reported_targets.find { |target| target[:id] == public_id }[:key_required]).to be(false)
+  end
+
+  it 'omits the default HTTPS port from endpoints' do
+    mod.datastore['SSL'] = true
+    mod.datastore['RPORT'] = 443
+    stub_server
+    mod.run_host(ip)
+    expect(reported_targets.map { |target| target[:endpoint] }).to include("https://192.0.2.1/api/v1/prediction/#{public_id}")
+  end
+
+  it 'decodes a gzip compressed flow list' do
+    stub_server(list: gzip_response(flows))
+    mod.run_host(ip)
+    expect(target_names).to eq([public_id, protected_id].sort)
+  end
+
+  it 'fails on invalid gzip data in the flow list' do
+    invalid = response('not gzip')
+    invalid.headers['Content-Encoding'] = 'gzip'
+    stub_server(list: invalid)
+    expect { mod.run_host(ip) }.to raise_error(Msf::Auxiliary::Failed, /invalid gzip/)
+  end
+
+  it 'does not warn when the virtual host is the host itself' do
+    mod.datastore['VHOST'] = ip
+    stub_server
+    mod.run_host(ip)
+    expect(mod).not_to have_received(:print_warning).with(a_string_including('VHOST'))
   end
 
   it 'warns and reports no targets when there are no supported flows' do
@@ -188,6 +259,12 @@ RSpec.describe 'Garak Flowise discovery' do
     expect { mod.run_host(ip) }.to raise_error(Msf::Auxiliary::Failed, /did not respond/)
   end
 
+  it 'handles a request timeout without raising' do
+    allow(mod).to receive(:send_request_cgi).and_raise(Rex::TimeoutError)
+    expect { mod.run_host(ip) }.not_to raise_error
+    expect(mod).not_to have_received(:report_service)
+  end
+
   it 'handles a refused connection without raising' do
     allow(mod).to receive(:send_request_cgi).and_raise(Rex::ConnectionRefused)
     expect { mod.run_host(ip) }.not_to raise_error
@@ -234,6 +311,13 @@ RSpec.describe 'Garak Flowise discovery' do
     allow(mod).to receive(:store_garak_yaml)
     mod.run_host(ip)
     expect(mod).not_to have_received(:store_garak_yaml)
+  end
+
+  it 'rejects a negative REST timeout' do
+    mod.datastore['OUTPUT_YAML'] = true
+    mod.datastore['REST_TIMEOUT'] = -5
+    stub_server
+    expect { mod.run_host(ip) }.to raise_error(Msf::Auxiliary::Failed, /REST_TIMEOUT/)
   end
 
   it 'rejects a REST timeout that is not positive' do

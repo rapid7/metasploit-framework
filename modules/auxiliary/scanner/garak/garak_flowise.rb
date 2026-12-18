@@ -59,7 +59,7 @@ class MetasploitModule < Msf::Auxiliary
     ])
   end
 
-  # Reads an unauthenticated JSON document, or nil if the path does not answer like Flowise.
+  # Returns the response of an unauthenticated GET, or nil unless the server answers HTTP 200.
   def read_public(*path)
     response = send_request_cgi('method' => 'GET', 'uri' => normalize_uri(target_uri.path, *path))
     return nil unless response && response.code == 200
@@ -146,8 +146,8 @@ class MetasploitModule < Msf::Auxiliary
     supported = flows.uniq { |flow| flow['id'] }.select { |flow| SUPPORTED_FLOW_TYPES.include?(flow['type']) }
     targets = supported.map do |flow|
       path = normalize_uri(target_uri.path, 'api', 'v1', 'prediction', flow['id'])
-      # Names come from the server and are printed, so replace anything that is not printable.
-      { id: flow['id'], name: flow['name'].gsub(/[^[:print:]]/, '?')[0, 100], type: flow['type'], endpoint: full_uri(path), key_required: flow['apikeyid'].present? }
+      # Names come from the server and are printed, so replace control and invisible formatting characters.
+      { id: flow['id'], name: flow['name'].gsub(/[^[:print:]]|[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/, '?')[0, 100], type: flow['type'], endpoint: full_uri(path), key_required: flow['apikeyid'].present? }
     end
     targets.sort_by { |target| target[:id] }
   rescue Zlib::Error => e
