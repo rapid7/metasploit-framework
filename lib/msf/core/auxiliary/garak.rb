@@ -64,7 +64,7 @@ module Msf::Auxiliary::Garak
     print_good("Garak YAML configuration saved: #{path}")
     spec = settings.dig('run', 'spec')
     python = Shellwords.escape(datastore['PYTHON'].presence || 'python3')
-    print_garak_scan_command(config_path: path, target_type: target_type, target_name: target_name, probes: spec ? nil : 'probes.test.Blank', key_env_var: key_env_var, rhost: ip)
+    print_garak_scan_command(config_path: path, target_type: target_type, target_name: target_name, probes: spec ? nil : 'probes.test.Blank', key_env_var: key_env_var)
     terminal_config = Shellwords.escape(path)
     if spec
       print_status("Or run in a terminal: #{python} -m garak --config #{terminal_config}")
@@ -81,11 +81,9 @@ module Msf::Auxiliary::Garak
   # @param target_name [String] Model name or REST URL
   # @param probes [String, nil] CLI probe selection; omit to retain the configuration spec
   # @param key_env_var [String, nil] Environment variable used by the generator configuration
-  # @param rhost [String, nil] Discovery host to name in RHOSTS, because the plugin rejects CONFIG_FILE with several hosts
   # @return [void]
-  def print_garak_scan_command(config_path:, target_type:, target_name:, probes: 'probes.test.Blank', key_env_var: nil, rhost: nil)
+  def print_garak_scan_command(config_path:, target_type:, target_name:, probes: 'probes.test.Blank', key_env_var: nil)
     options = { 'TARGET_TYPE' => target_type, 'TARGET_NAME' => target_name, 'CONFIG_FILE' => config_path, 'PYTHON' => datastore['PYTHON'].presence || 'python3' }
-    options['RHOSTS'] = rhost if rhost.present?
     options['PROBES'] = probes if probes.present?
     options['API_KEY_ENV'] = key_env_var if key_env_var.present?
     options['VERBOSE'] = 'true'

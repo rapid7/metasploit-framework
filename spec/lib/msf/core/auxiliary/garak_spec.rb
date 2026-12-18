@@ -218,7 +218,7 @@ RSpec.describe Msf::Auxiliary::Garak do
       '/tmp/example config.yaml'
     end
     expect(helper.store_garak_yaml(ip: '192.0.2.1', namespace: 'example', config: config, target_type: 'rest.RestGenerator', target_name: 'http://192.0.2.1/')).to eq('/tmp/example config.yaml')
-    expect(helper).to have_received(:print_status).with('Use garak_scan TARGET_TYPE=rest.RestGenerator TARGET_NAME=http://192.0.2.1/ CONFIG_FILE=/tmp/example\\ config.yaml PYTHON=python3 RHOSTS=192.0.2.1 PROBES=probes.test.Blank VERBOSE=true')
+    expect(helper).to have_received(:print_status).with('Use garak_scan TARGET_TYPE=rest.RestGenerator TARGET_NAME=http://192.0.2.1/ CONFIG_FILE=/tmp/example\\ config.yaml PYTHON=python3 PROBES=probes.test.Blank VERBOSE=true')
     expect(helper).to have_received(:print_status).with('Or run in a terminal: python3 -m garak --config /tmp/example\\ config.yaml --spec probes.test.Blank')
     expect(config).to eq(original)
   end
@@ -229,16 +229,6 @@ RSpec.describe Msf::Auxiliary::Garak do
       allow(helper).to receive(:print_status) { |value| message = value }
       helper.print_garak_scan_command(config_path: '/tmp/config file.json', target_type: 'rest.RestGenerator', target_name: 'http://192.0.2.1/run', key_env_var: 'LANGFLOW_API_KEY')
       expect(Shellwords.split(message.delete_prefix('Use '))).to include('garak_scan', 'API_KEY_ENV=LANGFLOW_API_KEY', 'PYTHON=/path with spaces/python', 'CONFIG_FILE=/tmp/config file.json', 'PROBES=probes.test.Blank', 'VERBOSE=true')
-    end
-
-    it 'names the discovery host so a multi-host range does not reject CONFIG_FILE' do
-      expect(helper).to receive(:print_status) { |message| expect(Shellwords.split(message.delete_prefix('Use '))).to include('RHOSTS=192.0.2.1') }
-      helper.print_garak_scan_command(config_path: '/tmp/config.json', target_type: 'rest.RestGenerator', target_name: 'http://192.0.2.1/run', rhost: '192.0.2.1')
-    end
-
-    it 'omits RHOSTS when no host is given' do
-      expect(helper).to receive(:print_status) { |message| expect(message).not_to include('RHOSTS=') }
-      helper.print_garak_scan_command(config_path: '/tmp/config.json', target_type: 'rest.RestGenerator', target_name: 'http://192.0.2.1/run')
     end
 
     it 'omits an absent credential environment variable' do
