@@ -34,7 +34,7 @@ RSpec.describe Rex::Parser::WapitiDocument do
               <info name="target">https://app.example.test:8443/</info>
             </report_infos>
             <vulnerabilities>
-              <vulnerability named="Cross Site Scripting">
+              <vulnerability name="Cross Site Scripting">
                 <description>XSS issue description</description>
                 <entries>
                   <entry>
@@ -51,7 +51,7 @@ RSpec.describe Rex::Parser::WapitiDocument do
               </vulnerability>
             </vulnerabilities>
             <anomalies>
-              <anomaly named="HTTP 500">
+              <anomaly name="HTTP 500">
                 <entries>
                   <entry>
                     <method>GET</method>
@@ -125,7 +125,7 @@ RSpec.describe Rex::Parser::WapitiDocument do
           <?xml version="1.0"?>
           <report type="security">
             <vulnerabilities>
-              <vulnerability named="SQL Injection">
+              <vulnerability name="SQL Injection">
                 <entries>
                   <entry>
                     <method>GET</method>
@@ -148,6 +148,136 @@ RSpec.describe Rex::Parser::WapitiDocument do
           path: '/items.php',
           query: 'id=1',
           pname: 'id'
+        )
+      end
+
+      it 'prefers the entry curl URL scheme and port over the report target URL' do
+        mixed_report = <<~XML
+          <?xml version="1.0"?>
+          <report type="security">
+            <report_infos>
+              <info name="target">http://app.example.test/</info>
+            </report_infos>
+            <vulnerabilities>
+              <vulnerability name="Command execution">
+                <entries>
+                  <entry>
+                    <method>GET</method>
+                    <path>/items</path>
+                    <level>5</level>
+                    <parameter>cmd</parameter>
+                    <info>RCE in cmd</info>
+                    <http_request><![CDATA[GET /items?cmd=id HTTP/1.1\nhost: app.example.test]]></http_request>
+                    <curl_command><![CDATA[curl "https://app.example.test:8443/items?cmd=id"]]></curl_command>
+                  </entry>
+                </entries>
+              </vulnerability>
+            </vulnerabilities>
+          </report>
+        XML
+
+        expect { subject.parse(mixed_report) }.not_to raise_error
+        expect(framework.db.workspace.web_vulns.first).to have_attributes(
+          name: 'Command execution',
+          port: 8443,
+          ssl: true,
+          path: '/items',
+          query: 'cmd=id'
+        )
+      end
+
+      it 'unwraps IPv6 literal hostnames from target_url before resolving' do
+        allow(Rex::Socket).to receive(:resolv_to_dotted).with('2001:db8::1').and_return('2001:db8::1')
+        ipv6_report = <<~XML
+          <?xml version="1.0"?>
+          <report type="security">
+            <report_infos>
+              <info name="target">https://[2001:db8::1]:8443/</info>
+            </report_infos>
+            <vulnerabilities>
+              <vulnerability name="Server Side Request Forgery">
+                <entries>
+                  <entry>
+                    <method>GET</method>
+                    <path>/fetch</path>
+                    <level>3</level>
+                    <info>SSRF</info>
+                  </entry>
+                </entries>
+              </vulnerability>
+            </vulnerabilities>
+          </report>
+        XML
+
+        expect { subject.parse(ipv6_report) }.not_to raise_error
+        expect(framework.db.workspace.web_vulns.length).to eq(1)
+        expect(framework.db.workspace.web_vulns.first).to have_attributes(
+          host: '2001:db8::1',
+          port: 8443,
+          ssl: true,
+          path: '/fetch'
+        )
+      end
+
+      it 'does not inherit the report target query when the entry request has no query' do
+        target_query_report = <<~XML
+          <?xml version="1.0"?>
+          <report type="security">
+            <report_infos>
+              <info name="target">https://app.example.test/?seed=1</info>
+            </report_infos>
+            <anomalies>
+              <anomaly name="HTTP 500">
+                <entries>
+                  <entry>
+                    <method>GET</method>
+                    <path>/crash</path>
+                    <level>3</level>
+                    <info>Internal Server Error</info>
+                    <http_request><![CDATA[GET /crash HTTP/1.1\nhost: app.example.test]]></http_request>
+                  </entry>
+                </entries>
+              </anomaly>
+            </anomalies>
+          </report>
+        XML
+
+        expect { subject.parse(target_query_report) }.not_to raise_error
+        expect(framework.db.workspace.web_vulns.first).to have_attributes(
+          path: '/crash',
+          query: ''
+        )
+      end
+
+      it 'parses indented HTTP Host headers emitted by Wapiti 3.x when target and curl omit a host' do
+        allow(Rex::Socket).to receive(:resolv_to_dotted).with('api.example.test').and_return('192.0.2.25')
+        indented_report = <<~XML
+          <?xml version="1.0"?>
+          <report type="security">
+            <vulnerabilities>
+              <vulnerability named="Cross Site Scripting">
+                <entries>
+                  <entry>
+                    <method>GET</method>
+                    <path>/indented</path>
+                    <level>2</level>
+                    <info>Reflected XSS</info>
+                    <http_request><![CDATA[    GET /indented?q=1 HTTP/1.1\n    host: api.example.test:9443\n    user-agent: Wapiti]]></http_request>
+                  </entry>
+                </entries>
+              </vulnerability>
+            </vulnerabilities>
+          </report>
+        XML
+
+        expect { subject.parse(indented_report) }.not_to raise_error
+        expect(framework.db.workspace.web_vulns.length).to eq(1)
+        expect(framework.db.workspace.web_vulns.first).to have_attributes(
+          name: 'Cross Site Scripting',
+          host: '192.0.2.25',
+          port: 9443,
+          path: '/indented',
+          query: 'q=1'
         )
       end
     end

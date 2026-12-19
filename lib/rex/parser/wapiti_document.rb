@@ -34,7 +34,8 @@ module Rex
         @state[:has_text] = true
         @text = nil
       when 'vulnerability', 'anomaly'
-        @state[:vuln_category_name] = attr_hash(attrs)['named']
+        attrs_hash = attr_hash(attrs)
+        @state[:vuln_category_name] = attrs_hash['name'] || attrs_hash['named']
         @state[:vuln_description] = nil
       when 'bug'
         reset_legacy_bug_state
@@ -244,28 +245,30 @@ module Rex
       curl_uri = parse_curl_uri(@state[:curl_command])
       req_method, req_target, host_header = parse_http_request(@state[:http_request])
 
-      base_uri = target_uri || curl_uri
+      base_uri = curl_uri || target_uri
       ssl = base_uri&.scheme == 'https'
       header_uri = parse_uri("#{ssl ? 'https' : 'http'}://#{host_header}") if host_header && !host_header.empty?
 
-      vhost = header_uri&.host || base_uri&.host
+      vhost = header_uri&.hostname || base_uri&.hostname
       return nil if vhost.nil? || vhost.empty?
 
-      port = if host_header&.match?(/:\d+\z/) && header_uri&.port
+      port = if host_header&.match?(/(?:\A[^:]+|\A\[[^\]]+\]):\d+\z/) && header_uri&.port
                header_uri.port
              else
                base_uri&.port || header_uri&.port || (ssl ? 443 : 80)
              end
 
-      raw_path = (@state[:path] && !@state[:path].empty?) ? @state[:path] : req_target
-      raw_path = base_uri&.path if raw_path.nil? || raw_path.empty?
+      entry_path = @state[:path] unless @state[:path].nil? || @state[:path].empty?
+      raw_path = entry_path || (req_target unless req_target.nil? || req_target.empty?)
+      used_base_resource = raw_path.nil?
+      raw_path = base_uri&.path if used_base_resource
       raw_path = '/' if raw_path.nil? || raw_path.empty?
 
       path, query = raw_path.split('?', 2)
       path = "/#{path}" unless path.start_with?('/')
       if (query.nil? || query.empty?) && req_target&.include?('?')
         query = req_target.split('?', 2)[1]
-      elsif (query.nil? || query.empty?) && base_uri&.query && !base_uri.query.empty?
+      elsif used_base_resource && (query.nil? || query.empty?) && base_uri&.query && !base_uri.query.empty?
         query = base_uri.query
       end
 
@@ -289,10 +292,11 @@ module Rex
     def parse_http_request(raw_request)
       return [nil, nil, nil] if raw_request.nil? || raw_request.strip.empty?
 
-      lines = raw_request.split(/\r?\n/)
+      lines = raw_request.split(/\r?\n/).drop_while { |line| line.strip.empty? }
       request_line = lines.shift.to_s.strip
       req_method, req_target = request_line.split(/\s+/, 3)
-      host_line = lines.find { |line| line.match?(/\Ahost:\s*/i) }
+      header_lines = lines.take_while { |line| !line.strip.empty? }.map(&:lstrip)
+      host_line = header_lines.find { |line| line.match?(/\Ahost:\s*/i) }
       host_header = host_line&.sub(/\Ahost:\s*/i, '')&.strip
       [req_method, req_target, host_header]
     end
