@@ -125,11 +125,11 @@ module Msf
         cert_path = args[0]
         if cert_path.blank?
           @gotify_sslcert_path = nil
-          @gotify_sslcert_cleared = true
+          @gotify_sslcert_dirty = true
           print_status('Set Gotify ssl_mode OFF!')
         elsif ::File.file?(cert_path) && ::File.readable?(cert_path)
           @gotify_sslcert_path = cert_path
-          @gotify_sslcert_cleared = false
+          @gotify_sslcert_dirty = true
           print_status("Set Gotify ssl_mode ON! Your cert path is #{gotify_sslcert_path}")
         else
           print_error("Invalid or unreadable Gotify SSL certificate path: #{cert_path}")
@@ -233,15 +233,16 @@ module Msf
         ini[name]['maximum_ip'] = maximum_ip.to_s unless maximum_ip.blank?
         ini[name]['dingtalk_webhook'] = dingtalk_webhook.to_s unless dingtalk_webhook.blank?
         ini[name]['gotify_address'] = gotify_address.to_s unless gotify_address.blank?
-        if !gotify_sslcert_path.blank?
-          ini[name]['gotify_sslcert_path'] = gotify_sslcert_path.to_s
-          @gotify_sslcert_cleared = false
-        elsif @gotify_sslcert_cleared
-          ini[name].delete('gotify_sslcert_path')
-          @gotify_sslcert_cleared = false
+        if @gotify_sslcert_dirty
+          if gotify_sslcert_path.blank?
+            ini[name].delete('gotify_sslcert_path')
+          else
+            ini[name]['gotify_sslcert_path'] = gotify_sslcert_path.to_s
+          end
         end
         ini[name]['serverjang_webhook'] = serverjang_webhook.to_s unless serverjang_webhook.blank?
         ini.to_file(config_file)
+        @gotify_sslcert_dirty = false
       end
 
       def load_settings_from_config

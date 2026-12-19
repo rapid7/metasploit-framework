@@ -205,5 +205,50 @@ RSpec.describe Msf::Plugin::SessionNotifier::SessionNotifierCommandDispatcher do
 
       dispatcher.send(:send_text_to_gotify, session)
     end
+
+    it 'retains the pending certificate clear when ini.to_file raises so a retry removes the INI key' do
+      cert_path = File.join(File.dirname(@path), 'gotify.pem')
+      File.write(cert_path, 'dummy-cert')
+      dispatcher.cmd_set_session_gotify_sslcert_path(cert_path)
+      dispatcher.cmd_save_session_notifier_settings
+      dispatcher.cmd_set_session_gotify_sslcert_path('')
+
+      fail_once = true
+      allow_any_instance_of(Rex::Parser::Ini).to receive(:to_file).and_wrap_original do |orig, *args|
+        if fail_once
+          fail_once = false
+          raise Errno::EIO, @path
+        end
+
+        orig.call(*args)
+      end
+
+      expect(dispatcher).to receive(:print_error).with(/Failed to save Session Notifier settings/)
+      expect(dispatcher.cmd_save_session_notifier_settings).to be(false)
+      expect(Rex::Parser::Ini.new(@path)['SessionNotifier']['gotify_sslcert_path']).to eq(cert_path)
+
+      dispatcher.cmd_save_session_notifier_settings
+      expect(Rex::Parser::Ini.new(@path)['SessionNotifier']).not_to have_key('gotify_sslcert_path')
+    end
+
+    it 'does not rewrite a loaded gotify_sslcert_path when saving another setting' do
+      cert_path = File.join(File.dirname(@path), 'gotify.pem')
+      File.write(cert_path, 'dummy-cert')
+      ini = Rex::Parser::Ini.new(@path)
+      ini['SessionNotifier']['gotify_sslcert_path'] = cert_path
+      ini.to_file(@path)
+
+      second_dispatcher = described_class.allocate
+      allow(second_dispatcher).to receive(:print_status)
+      second_dispatcher.send(:load_settings_from_config)
+
+      dispatcher.cmd_set_session_gotify_sslcert_path('')
+      dispatcher.cmd_save_session_notifier_settings
+      expect(Rex::Parser::Ini.new(@path)['SessionNotifier']).not_to have_key('gotify_sslcert_path')
+
+      second_dispatcher.cmd_set_session_smtp_address('other.example.invalid')
+      second_dispatcher.cmd_save_session_notifier_settings
+      expect(Rex::Parser::Ini.new(@path)['SessionNotifier']).not_to have_key('gotify_sslcert_path')
+    end
   end
 end
