@@ -312,6 +312,16 @@ RSpec.describe Msf::Post::SessionUpgrade do
         expect(subject.datastore.default?('LPORT')).to be(false)
       end
 
+      it 'unsets the temporary value instead of writing a local 0 when LPORT came from the global datastore' do
+        subject.instance_variable_set(:@upgrade_lport_adopted, true)
+        subject.instance_variable_set(:@upgrade_lport_original, { value: 0, local: false })
+        subject.datastore['LPORT'] = 43_210
+
+        subject.send(:cleanup_upgrade_handler)
+
+        expect(subject.datastore.user_defined).not_to have_key('LPORT')
+      end
+
       it 'does not clear an LPORT that was never adopted' do
         subject.datastore['LPORT'] = 5555
         allow(subject).to receive(:resolve_lhost).and_return('192.0.2.1')

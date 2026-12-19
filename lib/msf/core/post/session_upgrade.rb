@@ -215,7 +215,7 @@ module Msf::Post::SessionUpgrade
       fail_with(Msf::Exploit::Failure::Unknown, 'The handler is running but its assigned port is unknown. Set LPORT manually.')
     end
 
-    @upgrade_lport_original = { value: datastore['LPORT'], default: datastore.default?('LPORT') }
+    @upgrade_lport_original = { value: datastore['LPORT'], local: datastore.user_defined.key?('LPORT') }
     datastore['LPORT'] = assigned_port
     @upgrade_lport_adopted = true
     print_status("Using port #{assigned_port} assigned by the operating system for the handler on #{lhost}")
@@ -242,11 +242,12 @@ module Msf::Post::SessionUpgrade
 
   # Stops the background handler job and clears the tracking state.
   # An LPORT that was chosen by the operating system is cleared again, so the next run starts from the default
-  # and is not treated as a port the user set. A value the user set, including an explicit 0, is put back.
+  # and is not treated as a port the user set. A value set on this module, including an explicit 0, is put back. A value that comes from the global datastore
+  # is left to that lookup.
   def cleanup_upgrade_handler
     if @upgrade_lport_adopted
       original = @upgrade_lport_original
-      original[:default] ? datastore.unset('LPORT') : datastore['LPORT'] = original[:value]
+      original[:local] ? datastore['LPORT'] = original[:value] : datastore.unset('LPORT')
       @upgrade_lport_adopted = false
     end
 

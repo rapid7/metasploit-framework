@@ -35,14 +35,24 @@ module Msf
       def adopt_assigned_port(requested_port)
         return requested_port unless requested_port == 0
 
-        assigned_port = listener_sock.localport.to_i
-        # rex-socket releases without https://github.com/rapid7/rex-socket/pull/87 leave localport at 0 after binding
-        # port 0, but the socket address is correct, so read the port from there.
-        assigned_port = listener_sock.local_address.ip_port.to_i if assigned_port <= 0 && listener_sock.respond_to?(:local_address)
+        assigned_port = bound_port_of(listener_sock)
         return requested_port unless assigned_port > 0
 
         datastore['LPORT'] = assigned_port
         assigned_port
+      end
+
+      # Reads the port a listener is bound to. rex-socket releases without
+      # https://github.com/rapid7/rex-socket/pull/87 leave localport at 0 after binding port 0, but the socket
+      # address is correct. A listener on a pivot (Meterpreter or SSH channel) has no localport and keeps the
+      # port in its parameters.
+      #
+      # @return [Integer] the bound port, or 0 when it cannot be read
+      def bound_port_of(sock)
+        port = sock.respond_to?(:localport) ? sock.localport.to_i : 0
+        port = sock.params.localport.to_i if port <= 0 && sock.respond_to?(:params) && sock.params.respond_to?(:localport)
+        port = sock.local_address.ip_port.to_i if port <= 0 && sock.respond_to?(:local_address)
+        port
       end
 
       # @return [Integer]

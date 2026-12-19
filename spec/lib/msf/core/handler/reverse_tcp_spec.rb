@@ -60,6 +60,15 @@ RSpec.describe Msf::Handler::ReverseTcp do
         expect(handler.datastore['LPORT']).to eq(43_210)
       end
 
+      it 'reads the port from the parameters of a pivot channel that has no localport' do
+        channel = double('channel', params: double('params', localport: 43_210))
+        allow(socket_factory).to receive(:create).and_return(channel)
+
+        handler.setup_handler
+
+        expect(handler.datastore['LPORT']).to eq(43_210)
+      end
+
       it 'leaves LPORT at 0 when the listener does not report the assigned port' do
         allow(listener_socket).to receive(:localport).and_return(0)
         expect(socket_factory).to receive(:create).once.and_return(listener_socket)
