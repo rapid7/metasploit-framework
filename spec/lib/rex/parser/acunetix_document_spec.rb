@@ -177,5 +177,28 @@ http://localhost/index.php?-s
         expect(framework.db.workspace.vulns.first.name).to eq('PHP-CGI remote code execution')
       end
     end
+
+    context 'when StartURL omits the URL scheme and includes a port' do
+      it 'defaults host:port values like 192.0.2.10:8080 to http without raising URI::InvalidURIError' do
+        report = acunetix_other_vuln_report
+                 .gsub('http://192.168.200.142', '192.0.2.10:8080')
+                 .gsub('192.168.200.142', '192.0.2.10')
+
+        expect { subject.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.hosts.map(&:address)).to include('192.0.2.10')
+        expect(framework.db.workspace.services.map(&:port)).to include(8080)
+      end
+
+      it 'defaults localhost:8080 to http instead of mistaking localhost for a URI scheme' do
+        allow(Rex::Socket).to receive(:resolv_to_dotted).with('localhost').and_return('127.0.0.1')
+        report = acunetix_other_vuln_report
+                 .gsub('http://192.168.200.142', 'localhost:8080')
+                 .gsub('192.168.200.142', 'localhost')
+
+        expect { subject.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.hosts.map(&:address)).to include('127.0.0.1')
+        expect(framework.db.workspace.services.map(&:port)).to include(8080)
+      end
+    end
   end
 end

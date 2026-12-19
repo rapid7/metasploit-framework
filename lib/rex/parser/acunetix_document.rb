@@ -63,8 +63,13 @@ module Rex
         @text = nil
       when "StartURL" # Populates @state[:starturl_uri], we use this a lot
         @state[:has_text] = false
-        # StartURL does not always include the scheme
-        @text.prepend("http://") unless URI.parse(@text).scheme
+        if @text
+          @text = @text.strip
+          # StartURL does not always include the scheme; match explicit scheme:// prefixes
+          # so host:port values (such as example.com:8080 or localhost:8080) are not
+          # misparsed or rejected by URI.parse.
+          @text.prepend('http://') unless @text.empty? || %r{\A[a-zA-Z][a-zA-Z0-9+.-]*://}.match?(@text)
+        end
         collect_host
         collect_service_from_url
         @text = nil
