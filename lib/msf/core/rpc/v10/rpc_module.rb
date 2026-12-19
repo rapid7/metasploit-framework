@@ -782,8 +782,9 @@ private
 
   def _validate_array_options!(opts, mod, mtype)
     payload = nil
-    if mtype == 'exploit' && opts.values.any? { |value| value.is_a?(Array) } && opts['PAYLOAD'].is_a?(String)
-      payload = framework.payloads.create(opts['PAYLOAD'])
+    if ['exploit', 'evasion'].include?(mtype) && opts.values.any? { |value| value.is_a?(Array) }
+      opts['PAYLOAD'] = Msf::Payload.choose_payload(mod) if mtype == 'exploit' && opts['PAYLOAD'].blank?
+      payload = framework.payloads.create(opts['PAYLOAD']) if opts['PAYLOAD'].is_a?(String)
     end
 
     opts.each do |key, value|
@@ -794,6 +795,9 @@ private
       payload_option = payload&.options&.find { |name, _option| name.casecmp?(option_name) }&.last
       unless module_option.is_a?(Msf::OptArray) || payload_option.is_a?(Msf::OptArray)
         error(400, "Invalid module option value for #{key}: arrays require an OptArray option")
+      end
+      if option_name.casecmp?('AutoLoadExtensions') && !value.all? { |member| member.is_a?(String) }
+        error(400, "Invalid module option value for #{key}: extension names must be strings")
       end
     end
   end

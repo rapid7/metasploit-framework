@@ -172,6 +172,17 @@ RSpec.describe Msf::RPC::RPC_Module, '#rpc_execute returns uuid/job_id for all m
         .not_to raise_error
       expect { rpc.send(:_validate_array_options!, opts.merge('AutoLoadExtensions' => nil, 'RHOSTS' => ['192.0.2.1']), handler, 'exploit') }
         .to raise_error(Msf::RPC::Exception, /arrays require an OptArray/)
+
+      auto_opts = { 'AutoLoadExtensions' => ['stdapi'] }
+      allow(Msf::Payload).to receive(:choose_payload).with(handler).and_return('windows/meterpreter/reverse_tcp')
+      expect { rpc.send(:_validate_array_options!, auto_opts, handler, 'exploit') }.not_to raise_error
+      expect(auto_opts['PAYLOAD']).to eq('windows/meterpreter/reverse_tcp')
+
+      evasion = real_framework.modules.create('evasion/windows/applocker_evasion_msbuild')
+      expect(evasion).not_to be_nil
+      expect { rpc.send(:_validate_array_options!, opts, evasion, 'evasion') }.not_to raise_error
+      expect { rpc.send(:_validate_array_options!, opts.merge('AutoLoadExtensions' => [1]), handler, 'exploit') }
+        .to raise_error(Msf::RPC::Exception, /extension names must be strings/)
     end
 
     it 'rejects an Array value for a non-OptArray option' do
