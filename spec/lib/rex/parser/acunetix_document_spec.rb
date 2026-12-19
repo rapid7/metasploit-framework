@@ -269,33 +269,32 @@ http://localhost/index.php?-s
         expect(framework.db.workspace.web_sites).to be_empty
       end
 
-      it 'clears crawler context when a blacklisted FullURL follows an allowed FullURL without inputs' do
-        doc = Rex::Parser::AcunetixDocument.new(acunetix_args.merge(blacklist: ['192.0.2.99']), framework.db)
-        parser = ::Nokogiri::XML::SAX::Parser.new(doc)
-        report = <<~XML
+      def crawler_form_report(second_full_url)
+        <<~XML
           <?xml version="1.0"?>
           <ScanGroup ExportedOn="26/04/2023, 00:33:40">
             <Scan>
-              <Name><![CDATA[blacklist_form_scan]]></Name>
+              <Name><![CDATA[form_scan]]></Name>
               <StartURL><![CDATA[http://192.0.2.10]]></StartURL>
               <Crawler StartUrl="http://192.0.2.10">
                 <SiteFiles>
-                  <SiteFile id="1">
-                    <FullURL><![CDATA[http://192.0.2.10/allowed]]></FullURL>
-                  </SiteFile>
+                  <SiteFile id="1"><FullURL><![CDATA[http://192.0.2.10/allowed]]></FullURL></SiteFile>
                   <SiteFile id="2">
-                    <FullURL><![CDATA[http://192.0.2.99/blocked?secret=1]]></FullURL>
-                    <Inputs>
-                      <Variable Name="token" Type="POST"/>
-                    </Inputs>
+                    <FullURL><![CDATA[#{second_full_url}]]></FullURL>
+                    <Inputs><Variable Name="token" Type="POST"/></Inputs>
                   </SiteFile>
                 </SiteFiles>
               </Crawler>
             </Scan>
           </ScanGroup>
         XML
+      end
 
-        expect { parser.parse(report) }.not_to raise_error
+      it 'clears crawler context when a blacklisted FullURL follows an allowed FullURL without inputs' do
+        doc = Rex::Parser::AcunetixDocument.new(acunetix_args.merge(blacklist: ['192.0.2.99']), framework.db)
+        parser = ::Nokogiri::XML::SAX::Parser.new(doc)
+
+        expect { parser.parse(crawler_form_report('http://192.0.2.99/blocked?secret=1')) }.not_to raise_error
         expect(framework.db.workspace.web_sites.map(&:vhost)).to include('192.0.2.10')
         expect(framework.db.workspace.web_sites.map(&:vhost)).not_to include('192.0.2.99')
         expect(framework.db.workspace.web_forms).to be_empty
@@ -311,6 +310,28 @@ http://localhost/index.php?-s
         expect { parser.parse(report) }.not_to raise_error
         expect(framework.db.workspace.hosts).to be_empty
         expect(framework.db.workspace.services).to be_empty
+      end
+
+      it 'does not exclude IPv4 StartURL targets when the blacklist only contains an IPv6 CIDR range' do
+        doc = Rex::Parser::AcunetixDocument.new(acunetix_args.merge(blacklist: ['::/0']), framework.db)
+        parser = ::Nokogiri::XML::SAX::Parser.new(doc)
+        report = acunetix_other_vuln_report
+                 .gsub('http://192.168.200.142', '192.0.2.10:8080')
+                 .gsub('192.168.200.142', '192.0.2.10')
+
+        expect { parser.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.hosts.map(&:address)).to include('192.0.2.10')
+      end
+
+      it 'clears crawler context when an unresolvable FullURL follows an allowed FullURL without inputs' do
+        allow(Rex::Socket).to receive(:resolv_to_dotted).with('192.0.2.10').and_return('192.0.2.10')
+        allow(Rex::Socket).to receive(:resolv_to_dotted).with('unresolvable.invalid').and_return(nil)
+        doc = Rex::Parser::AcunetixDocument.new(acunetix_args, framework.db)
+        parser = ::Nokogiri::XML::SAX::Parser.new(doc)
+
+        expect { parser.parse(crawler_form_report('http://unresolvable.invalid/missing?secret=1')) }.not_to raise_error
+        expect(framework.db.workspace.web_sites.map(&:vhost)).to include('192.0.2.10')
+        expect(framework.db.workspace.web_forms).to be_empty
       end
     end
   end

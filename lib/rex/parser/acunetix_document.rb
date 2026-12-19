@@ -2,6 +2,7 @@
 require "rex/parser/nokogiri_doc_mixin"
 require 'rex'
 require 'uri'
+require 'ipaddr'
 
 module Rex
   module Parser
@@ -465,6 +466,9 @@ module Rex
       ( real_method && real_method[1] ) ? real_method[1] : "GET"
     end
 
+    # Checks whether the collected scan host is valid, alive, and not blacklisted.
+    #
+    # @return [Boolean] true if the host should be reported to the database, false otherwise.
     def host_is_okay
       return false unless @report_data[:host]
       return false unless valid_ip(@report_data[:host])
@@ -473,17 +477,26 @@ module Rex
       !address_blacklisted?(@report_data[:host])
     end
 
+    # Checks whether a resolved IP address matches any literal or range entry in `@args[:blacklist]`.
+    # Invalid blacklist entries and mismatched IP address families are treated as non-matches.
+    #
+    # @param address [String] Resolved IPv4 or IPv6 address.
+    # @return [Boolean] true if `address` is excluded by the blacklist, false otherwise.
     def address_blacklisted?(address)
       return false unless @args[:blacklist]
 
+      target_ip = IPAddr.new(address)
       @args[:blacklist].any? do |entry|
         next true if entry == address
+        next false unless entry.to_s.include?(':') == target_ip.ipv6?
 
         walker = Rex::Socket::RangeWalker.new(entry)
         walker.valid? && walker.include?(address)
       rescue StandardError
         false
       end
+    rescue IPAddr::InvalidAddressError
+      false
     end
 
     def report_host(&block)
@@ -533,6 +546,8 @@ module Rex
     end
 
     def report_web_site(url,&block)
+      @state[:web_site] = nil
+      @state[:fullurl] = nil
       return unless in_tag("Crawler")
       return unless @host_object
       return unless url
@@ -546,11 +561,7 @@ module Rex
       return unless (host && port && scheme)
       address = resolve_address(host)
       return unless address
-      if address_blacklisted?(address)
-        @state[:web_site] = nil
-        @state[:fullurl] = nil
-        return
-      end
+      return if address_blacklisted?(address)
       # If we didn't create the service, we don't care about the site
       service_object = db.services(:workspace => @args[:workspace],
                                    :hosts => {address: address},
