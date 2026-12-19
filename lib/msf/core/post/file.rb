@@ -340,6 +340,9 @@ module Msf::Post::File
     else
       if session.platform == 'windows'
         f = cmd_exec("cmd.exe /C IF exist #{_windows_shell_command_path(path)} ( echo true )")
+      elsif session.platform == 'solaris'
+        escaped_path = Shellwords.escape(path)
+        f = cmd_exec("(test -f #{escaped_path} || test -d #{escaped_path} || test -c #{escaped_path} || test -b #{escaped_path} || test -p #{escaped_path} || (test ! -h #{escaped_path} && ls -d -- #{escaped_path} >/dev/null 2>&1)) && echo true")
       else
         f = cmd_exec("test -e #{Shellwords.escape(path)} && echo true")
       end
