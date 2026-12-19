@@ -65,4 +65,57 @@ RSpec.describe Msf::Plugin::SessionNotifier::SessionNotifierCommandDispatcher do
 
     expect(Rex::Parser::Ini.new(@path)['SessionNotifier']).to eq(settings.except('smtp_username'))
   end
+
+  describe '#cmd_set_session_maximum_ip' do
+    it 'sets maximum_ip when given a valid dotted IPv4 address' do
+      allow(Rex::Socket).to receive(:dotted_ip?).with('192.0.2.50').and_return(true)
+
+      dispatcher.cmd_set_session_maximum_ip('192.0.2.50')
+
+      expect(dispatcher.maximum_ip).to eq(IPAddr.new('192.0.2.50'))
+    end
+
+    it 'prints an error for an invalid IP address' do
+      allow(Rex::Socket).to receive(:dotted_ip?).with('not-an-ip').and_return(false)
+      expect(dispatcher).to receive(:print_error).with('Invalid IP format')
+
+      dispatcher.cmd_set_session_maximum_ip('not-an-ip')
+    end
+  end
+
+  describe '#send_text_to_gotify' do
+    let(:session) { double('session', platform: 'linux', type: 'shell', tunnel_to_s: '192.0.2.10:4444', arch: 'x64', info: 'uid=0') }
+    let(:http) { instance_double(Net::HTTP, :use_ssl= => nil, :verify_mode= => nil, :cert_store= => nil) }
+    let(:response) { instance_double(Net::HTTPOK, body: '{"priority":10}') }
+
+    before do
+      allow(Net::HTTP).to receive(:new).and_return(http)
+      allow(http).to receive(:request).and_return(response)
+    end
+
+    it 'enables SSL for https Gotify URLs without a custom certificate' do
+      dispatcher.instance_variable_set(:@gotify_address, 'https://192.0.2.20/message?token=abc')
+      dispatcher.instance_variable_set(:@gotify_sslcert_path, nil)
+
+      expect(http).to receive(:use_ssl=).with(true)
+
+      dispatcher.send(:send_text_to_gotify, session)
+    end
+
+    it 'assigns the X509 cert store when gotify_sslcert_path is readable' do
+      cert_path = File.join(File.dirname(@path), 'gotify.pem')
+      File.write(cert_path, 'dummy-cert')
+      store = instance_double(OpenSSL::X509::Store, add_file: nil)
+      allow(OpenSSL::X509::Store).to receive(:new).and_return(store)
+
+      dispatcher.instance_variable_set(:@gotify_address, 'https://192.0.2.20/message?token=abc')
+      dispatcher.instance_variable_set(:@gotify_sslcert_path, cert_path)
+
+      expect(store).to receive(:add_file).with(cert_path)
+      expect(http).to receive(:verify_mode=).with(OpenSSL::SSL::VERIFY_PEER)
+      expect(http).to receive(:cert_store=).with(store)
+
+      dispatcher.send(:send_text_to_gotify, session)
+    end
+  end
 end

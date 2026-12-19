@@ -98,7 +98,7 @@ module Msf
         ip = args[0]
         if ip.blank?
           @maximum_ip = nil
-        elsif Rex::Socket.self.dotted_ip?(ip)
+        elsif Rex::Socket.dotted_ip?(ip)
           @maximum_ip = IPAddr.new(ip)
         else
           print_error('Invalid IP format')
@@ -301,11 +301,13 @@ module Msf
           priority: 10
         })
         http = Net::HTTP.new(uri_parser.host, uri_parser.port)
+        http.use_ssl = uri_parser.scheme == 'https'
         if !gotify_sslcert_path.nil? && ::File.file?(gotify_sslcert_path) && ::File.readable?(gotify_sslcert_path)
           http.use_ssl = true
           http.verify_mode = OpenSSL::SSL::VERIFY_PEER
           store = OpenSSL::X509::Store.new
           store.add_file(gotify_sslcert_path)
+          http.cert_store = store
         end
         request = Net::HTTP::Post.new(uri_parser.request_uri)
         request.content_type = 'application/json'
