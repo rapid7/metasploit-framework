@@ -90,7 +90,7 @@ class MetasploitModule < Msf::Auxiliary
 
     print_good("Flowise #{version} detected")
     if datastore['VHOST'].present? && datastore['VHOST'] != ip
-      print_warning("VHOST #{datastore['VHOST']} is sent as a Host header in the saved garak configuration but is not carried into the printed scan command, which contacts #{ip} directly and may reach a different service")
+      print_warning("VHOST #{datastore['VHOST']} is sent as a Host header in saved garak configurations (OUTPUT_YAML) and used with CONFIG_FILE. A garak_scan run without CONFIG_FILE contacts #{ip} directly, does not send it, and may reach a different service")
     end
     service_name = ssl ? 'https' : 'http'
     report_service(host: ip, port: rport, proto: 'tcp', name: service_name, info: "Flowise #{version}")

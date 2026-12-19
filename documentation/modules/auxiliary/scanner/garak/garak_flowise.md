@@ -57,7 +57,7 @@ Set `TARGETURI` to the service base path, normally `/`.
 
 For an HTTPS server, set `SSL true`. Setting only `RPORT 443` does not enable TLS: the datastore keeps `SSL false`, and a TLS proxy answers the plain HTTP request with an error, so Flowise is not detected.
 
-If `VHOST` is set, it is saved as the `Host` header in each generated configuration, so a name-based proxy routes garak to Flowise. The printed `garak_scan` command does not carry it. That command contacts the host address directly, so a name-based proxy may route it to a different service; use `CONFIG_FILE` instead.
+If `VHOST` is set, it is saved as the `Host` header in each generated configuration, so a name-based proxy routes garak to Flowise when the scan uses `CONFIG_FILE`. A `garak_scan` run without `CONFIG_FILE` contacts the host address directly and does not send it, so a name-based proxy may route that run to a different service.
 
 ## Options
 
