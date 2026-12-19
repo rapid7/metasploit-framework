@@ -93,18 +93,33 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Jobs do
       expect(jobs.keys).to eq(['0'])
     end
 
-    it 'still stops all jobs when updating persist_file fails with -K' do
+    it 'still stops all jobs and preserves persist_file when atomic replacement fails with -K' do
       stopped = []
+      original_content = '[{"mod_name":"exploit/existing"}]'
+      File.write(@persist_path, original_content)
       handler_ctx = double('HandlerModule', datastore: { 'LHOST' => '192.0.2.1' })
       jobs.add_job('first_job', [nil, handler_ctx], proc {}, proc { stopped << :first })
       jobs.add_job('second_job', [], proc {}, proc { stopped << :second })
 
-      allow(File).to receive(:write).with(@persist_path, anything).and_raise(Errno::ENOSPC, 'No space left')
+      allow(File).to receive(:rename).with(anything, @persist_path).and_raise(Errno::ENOSPC, 'No space left')
       expect(dispatcher).to receive(:print_error).with(/Failed to update persistence file/)
 
       expect { dispatcher.cmd_jobs('-K') }.to raise_error(Errno::ENOSPC)
 
       expect(stopped).to eq(%i[first second])
+      expect(jobs).to be_empty
+      expect(File.read(@persist_path)).to eq(original_content)
+      expect(Dir.children(File.dirname(@persist_path))).to eq([File.basename(@persist_path)])
+    end
+
+    it 'stops jobs with nil or non-array contexts without aborting jobs -K' do
+      stopped = []
+      jobs.add_job('nil_ctx_job', nil, proc {}, proc { stopped << :nil_ctx })
+      jobs.add_job('second_job', [], proc {}, proc { stopped << :second })
+
+      expect { dispatcher.cmd_jobs('-K') }.not_to raise_error
+
+      expect(stopped).to eq(%i[nil_ctx second])
       expect(jobs).to be_empty
     end
 

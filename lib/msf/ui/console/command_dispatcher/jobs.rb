@@ -6,6 +6,8 @@
 #
 
 
+require 'tempfile'
+
 module Msf
   module Ui
     module Console
@@ -442,7 +444,8 @@ module Msf
               job = framework.jobs[job_id.to_s]
               next unless job
 
-              ctx_1 = job.ctx[1]
+              ctx = job.ctx
+              ctx_1 = ctx.is_a?(Array) ? ctx[1] : nil
               next if ctx_1.nil? || !ctx_1.respond_to?(:datastore)
 
               options_by_id[job_id.to_s] = ctx_1.datastore.to_h
@@ -468,12 +471,26 @@ module Msf
             end
 
             content = clear_empty && persist_list.empty? ? '' : "#{JSON.pretty_generate(persist_list)}\n"
-            File.write(persist_file, content)
+            write_persist_file_atomically(persist_file, content)
             nil
           rescue StandardError => e
             print_error("Failed to update persistence file #{persist_file}: #{e.message}")
             elog("Failed to update persistence file #{persist_file}", error: e)
             e
+          end
+
+          def write_persist_file_atomically(persist_file, content)
+            tmp_file = Tempfile.new([".#{File.basename(persist_file)}", '.tmp'], File.dirname(persist_file))
+            tmp_path = tmp_file.path
+            tmp_file.write(content)
+            tmp_file.flush
+            tmp_file.close
+            File.rename(tmp_path, persist_file)
+          ensure
+            if tmp_file
+              tmp_file.close unless tmp_file.closed?
+              File.unlink(tmp_path) if tmp_path && File.exist?(tmp_path)
+            end
           end
 
           def stop_job_batch(job_ids, announce_each: false)
