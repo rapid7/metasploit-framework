@@ -152,7 +152,7 @@ module Rex
 
       # If the URL contains the parameter found to be vulnerable, it is probably a GET;
       # otherwise it is probably a POST.
-      web_vuln_info[:method] = (!parameter.empty? && url.index(parameter)) ? 'GET' : 'POST'
+      web_vuln_info[:method] = url.index(parameter) ? 'GET' : 'POST'
 
       parameter.split('&').each do |param|
         if param.index('%27') # apostrophe
@@ -264,10 +264,11 @@ module Rex
       raw_path = base_uri&.path if used_base_resource
       raw_path = '/' if raw_path.nil? || raw_path.empty?
 
+      raw_path = extract_path_and_query(raw_path)
       path, query = raw_path.split('?', 2)
       path = "/#{path}" unless path.start_with?('/')
       if (query.nil? || query.empty?) && req_target&.include?('?')
-        query = req_target.split('?', 2)[1]
+        _, query = extract_path_and_query(req_target).split('?', 2)
       elsif used_base_resource && (query.nil? || query.empty?) && base_uri&.query && !base_uri.query.empty?
         query = base_uri.query
       end
@@ -336,11 +337,25 @@ module Rex
       address
     end
 
+    def extract_path_and_query(raw_target)
+      return '/' if raw_target.nil? || raw_target.empty?
+
+      if raw_target.start_with?('http://', 'https://')
+        uri = parse_uri(raw_target)
+        return uri.request_uri if uri.respond_to?(:request_uri)
+      end
+      raw_target
+    end
+
     def address_blacklisted?(address)
-      return false unless @args[:blacklist]
+      blacklist = @args[:blacklist]
+      return false unless blacklist
+
+      entries = blacklist.is_a?(String) ? blacklist.split : Array(blacklist)
+      return false if entries.empty?
 
       target_ip = IPAddr.new(address)
-      @args[:blacklist].any? do |entry|
+      entries.any? do |entry|
         next true if entry == address
         next false unless entry.to_s.include?(':') == target_ip.ipv6?
 
