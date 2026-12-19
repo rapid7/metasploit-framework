@@ -242,6 +242,32 @@ http://localhost/index.php?-s
         expect(framework.db.workspace.vulns.map(&:name)).to include('First Scan Finding')
         expect(framework.db.workspace.vulns.map(&:name)).not_to include('Second Scan deprecated Orphan Finding')
       end
+
+      it 'skips crawler web_site creation when StartURL is empty even if a workspace service exists' do
+        report = <<~XML
+          <?xml version="1.0"?>
+          <ScanGroup ExportedOn="26/04/2023, 00:33:40">
+            <Scan>
+              <Name><![CDATA[first_scan]]></Name>
+              <StartURL><![CDATA[http://192.0.2.10]]></StartURL>
+            </Scan>
+            <Scan>
+              <Name><![CDATA[second_scan]]></Name>
+              <StartURL/>
+              <Crawler StartUrl="http://192.0.2.10">
+                <SiteFiles>
+                  <SiteFile id="1">
+                    <FullURL><![CDATA[http://192.0.2.10/admin]]></FullURL>
+                  </SiteFile>
+                </SiteFiles>
+              </Crawler>
+            </Scan>
+          </ScanGroup>
+        XML
+
+        expect { subject.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.web_sites).to be_empty
+      end
     end
   end
 end

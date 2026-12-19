@@ -513,6 +513,7 @@ module Rex
 
     def report_web_site(url,&block)
       return unless in_tag("Crawler")
+      return unless @host_object
       return unless url
       return if url.strip.empty?
       uri = URI.parse(url) rescue nil
@@ -524,6 +525,7 @@ module Rex
       return unless (host && port && scheme)
       address = resolve_address(host)
       return unless address
+      return if @args[:blacklist]&.include?(address)
       # If we didn't create the service, we don't care about the site
       service_object = db.services(:workspace => @args[:workspace],
                                    :hosts => {address: address},
