@@ -73,7 +73,7 @@ RSpec.describe 'Garak Flowise discovery' do
     expect(mod).to have_received(:print_status).with(a_string_including('https://192.0.2.1:3000/flowise/api/v1/prediction/', public_id, 'Public bot'))
   end
 
-  it 'warns that a virtual host is not carried into the garak configuration' do
+  it 'warns that a virtual host is not carried into the printed scan command' do
     mod.datastore['VHOST'] = 'flows.example'
     stub_server
     mod.run_host(ip)
@@ -291,6 +291,22 @@ RSpec.describe 'Garak Flowise discovery' do
       'response_json_field' => 'text'
     )
     expect(public_config[:config].dig('plugins', 'generators', 'rest', 'RestGenerator')).not_to have_key('key_env_var')
+  end
+
+  [
+    ['flows.example', 3000, false, 'flows.example:3000'],
+    ['flows.example', 443, true, 'flows.example'],
+    [nil, 3000, false, nil],
+    ['192.0.2.1', 3000, false, nil]
+  ].each do |vhost, port, tls, expected|
+    it "saves Host #{expected.inspect} for VHOST #{vhost.inspect} on port #{port}" do
+      mod.datastore.merge!('OUTPUT_YAML' => true, 'VHOST' => vhost, 'RPORT' => port, 'SSL' => tls)
+      saved = []
+      allow(mod).to receive(:store_garak_yaml) { |opts| saved << opts }
+      stub_server
+      mod.run_host(ip)
+      expect(saved.map { |opts| opts[:config].dig('plugins', 'generators', 'rest', 'RestGenerator', 'headers')['Host'] }).to all(eq(expected))
+    end
   end
 
   it 'names an environment variable for flows that need their own API key' do

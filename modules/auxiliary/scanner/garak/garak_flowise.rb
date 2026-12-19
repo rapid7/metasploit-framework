@@ -90,7 +90,7 @@ class MetasploitModule < Msf::Auxiliary
 
     print_good("Flowise #{version} detected")
     if datastore['VHOST'].present? && datastore['VHOST'] != ip
-      print_warning("VHOST #{datastore['VHOST']} is not carried into the garak configuration or scan command, which contact #{ip} directly and may reach a different service")
+      print_warning("VHOST #{datastore['VHOST']} is sent as a Host header in the saved garak configuration but is not carried into the printed scan command, which contacts #{ip} directly and may reach a different service")
     end
     service_name = ssl ? 'https' : 'http'
     report_service(host: ip, port: rport, proto: 'tcp', name: service_name, info: "Flowise #{version}")
@@ -116,7 +116,7 @@ class MetasploitModule < Msf::Auxiliary
     if datastore['OUTPUT_YAML']
       targets.each do |target|
         key_env_var = target[:key_required] ? 'FLOWISE_API_KEY' : nil
-        store_garak_yaml(ip: ip, namespace: 'flowise', config: generator_config(target), target_type: ENDPOINT_ALIASES.fetch('rest'), target_name: target[:endpoint], key_env_var: key_env_var)
+        store_garak_yaml(ip: ip, namespace: 'flowise', config: generator_config(target, ip), target_type: ENDPOINT_ALIASES.fetch('rest'), target_name: target[:endpoint], key_env_var: key_env_var)
       end
     end
     print_status('The module API_KEY only lists flows. A flow marked as requiring a flow API key needs that key in FLOWISE_API_KEY (exported before starting msfconsole) or on one garak_scan command; the key that lists flows may not be accepted by that flow')
@@ -155,11 +155,22 @@ class MetasploitModule < Msf::Auxiliary
     fail_with(Failure::UnexpectedReply, 'Flow discovery failed: api/v1/chatflows returned invalid gzip data')
   end
 
-  def generator_config(target)
+  # Host header value for a name-based proxy, or nil when VHOST is unset or equals the target address.
+  def vhost_header(ip)
+    vhost = datastore['VHOST'].to_s
+    return nil if vhost.empty? || vhost == ip
+
+    default_port = ssl ? 443 : 80
+    rport.to_i == default_port ? vhost : "#{vhost}:#{rport}"
+  end
+
+  def generator_config(target, ip)
     fail_with(Failure::BadConfig, 'REST_TIMEOUT must be positive') unless datastore['REST_TIMEOUT'].positive?
 
     headers = { 'Content-Type' => 'application/json' }
     headers['Authorization'] = 'Bearer $KEY' if target[:key_required]
+    vhost = vhost_header(ip)
+    headers['Host'] = vhost if vhost
     options = {
       'uri' => target[:endpoint], 'method' => 'post', 'request_timeout' => datastore['REST_TIMEOUT'],
       'headers' => headers, 'req_template_json_object' => { 'question' => '$INPUT' },
