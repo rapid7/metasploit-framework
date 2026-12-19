@@ -630,6 +630,13 @@ RSpec.describe Metasploit::Framework::CredentialCollection do
             expect(collection.empty?).to eq false
           end
         end
+
+        context 'and :prepended_creds is not empty' do
+          let(:prepended_creds) { ['test'] }
+          specify do
+            expect(collection.empty?).to eq false
+          end
+        end
       end
     end
 
