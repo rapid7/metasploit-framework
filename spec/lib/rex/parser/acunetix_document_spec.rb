@@ -199,6 +199,49 @@ http://localhost/index.php?-s
         expect(framework.db.workspace.hosts.map(&:address)).to include('127.0.0.1')
         expect(framework.db.workspace.services.map(&:port)).to include(8080)
       end
+
+      it 'does not attribute findings from a second scan with an empty StartURL to the first scan host' do
+        report = <<~XML
+          <?xml version="1.0"?>
+          <ScanGroup ExportedOn="26/04/2023, 00:33:40">
+            <Scan>
+              <Name><![CDATA[first_scan]]></Name>
+              <StartURL><![CDATA[http://192.0.2.10]]></StartURL>
+              <Crawler StartUrl="http://192.0.2.10">
+                <SiteFiles>
+                  <SiteFile id="1">
+                    <FullURL><![CDATA[http://192.0.2.10/]]></FullURL>
+                  </SiteFile>
+                </SiteFiles>
+              </Crawler>
+              <ReportItems>
+                <ReportItem id="1" color="red">
+                  <Name><![CDATA[First Scan Finding]]></Name>
+                  <Severity><![CDATA[high]]></Severity>
+                  <TechnicalDetails>#{other_vuln_xml}</TechnicalDetails>
+                  <CWEList><CWE id="20"><![CDATA[CWE-20]]></CWE></CWEList>
+                </ReportItem>
+              </ReportItems>
+            </Scan>
+            <Scan>
+              <Name><![CDATA[second_scan]]></Name>
+              <StartURL></StartURL>
+              <ReportItems>
+                <ReportItem id="2" color="red">
+                  <Name><![CDATA[Second Scan deprecated Orphan Finding]]></Name>
+                  <Severity><![CDATA[high]]></Severity>
+                  <TechnicalDetails>#{other_vuln_xml}</TechnicalDetails>
+                  <References><Reference><URL><![CDATA[http://example.invalid/ref]]></URL></Reference></References>
+                </ReportItem>
+              </ReportItems>
+            </Scan>
+          </ScanGroup>
+        XML
+
+        expect { subject.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.vulns.map(&:name)).to include('First Scan Finding')
+        expect(framework.db.workspace.vulns.map(&:name)).not_to include('Second Scan deprecated Orphan Finding')
+      end
     end
   end
 end

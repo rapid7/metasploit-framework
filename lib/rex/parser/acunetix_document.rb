@@ -33,6 +33,8 @@ module Rex
       @state[:current_tag][name] = true
       case name
       when "Scan" # Start of the thing.
+        @host_object = nil
+        @report_data = { :workspace => @args[:workspace] }
         @state[:report_item] = {}
       when "Name", "StartURL", "StartTime", "Banner", "Os", "Text", "Severity", "CWE", "URL", "Parameter"
         @state[:has_text] = true
@@ -55,6 +57,8 @@ module Rex
       case name
       when "Scan"
         # Clears most of the @state out, we're done with this web site.
+        @host_object = nil
+        @report_data = { :workspace => @args[:workspace] }
         @state.delete_if {|k| k != :current_tag}
       when "Name"
         @state[:has_text] = false
@@ -401,6 +405,7 @@ module Rex
 
     def report_other_vuln(&block)
       return if should_skip_this_page
+      return unless @host_object
       return unless @state[:vuln_info]
 
       db.emit(:vuln, @state[:vuln_info][:name], &block) if block
