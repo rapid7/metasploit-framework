@@ -305,7 +305,8 @@ RSpec.describe 'Garak Flowise discovery' do # rubocop:disable Metrics/BlockLengt
     ['flows.example', 3000, false, 'flows.example:3000'],
     ['flows.example', 443, true, 'flows.example'],
     ['2001:db8::2', 3000, false, '[2001:db8::2]:3000'],
-    [nil, 3000, false, nil], ['192.0.2.1', 3000, false, nil]
+    [nil, 3000, false, nil], ['192.0.2.1', 3000, false, nil],
+    [nil, 80, true, '192.0.2.1'], [nil, 443, false, '192.0.2.1']
   ].each do |vhost, port, tls, expected|
     it "saves Host #{expected.inspect} for VHOST #{vhost.inspect} on port #{port}" do
       mod.datastore.merge!('OUTPUT_YAML' => true, 'VHOST' => vhost, 'RPORT' => port, 'SSL' => tls)

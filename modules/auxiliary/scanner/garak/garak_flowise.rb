@@ -170,15 +170,21 @@ class MetasploitModule < Msf::Auxiliary
     fail_with(Failure::UnexpectedReply, 'Flow discovery failed: api/v1/chatflows returned invalid gzip data')
   end
 
-  # Host header value for a name-based proxy, or nil when VHOST is unset or equals the target address.
-  # This matches Rex::Proto::Http::ClientRequest#set_host_header, which sent the header during discovery:
-  # IPv6 literals are bracketed and the port is added unless it is 80 or 443.
+  # Host header value that makes the saved request match what discovery sent, or nil when an HTTP client already
+  # derives that value from the saved URL. This follows Rex::Proto::Http::ClientRequest#set_host_header: IPv6
+  # literals are bracketed and the port is added unless it is 80 or 443. The saved URL keeps the port unless it is
+  # the default for the scheme, so the two differ for port 80 with SSL and for port 443 without SSL.
   def vhost_header(ip)
     vhost = datastore['VHOST'].to_s
-    return nil if vhost.empty? || vhost == ip
+    own_address = vhost.empty? || vhost == ip
+    host = own_address ? ip : vhost
+    host = "[#{host}]" if Rex::Socket.is_ipv6?(host)
+    sent = [80, 443].include?(rport.to_i) ? host : "#{host}:#{rport}"
+    scheme_default = ssl ? 443 : 80
+    derived = rport.to_i == scheme_default ? host : "#{host}:#{rport}"
+    return nil if own_address && sent == derived
 
-    vhost = "[#{vhost}]" if Rex::Socket.is_ipv6?(vhost)
-    [80, 443].include?(rport.to_i) ? vhost : "#{vhost}:#{rport}"
+    sent
   end
 
   def generator_config(target, ip)
