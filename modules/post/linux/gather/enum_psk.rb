@@ -87,7 +87,8 @@ class MetasploitModule < Msf::Post
     psks = {}
     connection_files.each do |f|
       psk = extract_psk_from_file("#{connections_directory}/#{f}")
-      next if psk.blank?
+      # A PSK made only of spaces is valid, so don't use blank? here
+      next if psk.nil? || psk.empty?
 
       psks[f] = psk
       tbl << [f, psk]
