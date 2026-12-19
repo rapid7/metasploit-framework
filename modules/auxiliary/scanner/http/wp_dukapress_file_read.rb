@@ -46,7 +46,7 @@ class MetasploitModule < Msf::Auxiliary
     )
   end
 
-  def check
+  def check_host(_ip)
     check_plugin_version_from_readme('dukapress', '2.5.4')
   end
 

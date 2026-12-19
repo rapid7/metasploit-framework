@@ -755,6 +755,15 @@ class MsftidyRunner
     end
   end
 
+  # Scanner modules include Msf::Auxiliary::MultipleTargetHosts, which runs a check only when the
+  # module defines check_host. A scanner that defines check instead reports "does not support check".
+  def check_scanner_check_method
+    return unless @source.match?(/^\s*include\s+(?:Msf::)?Auxiliary::Scanner\b/)
+    return unless @source.match?(/^\s*def check\s*(?:\(\s*\))?\s*$/)
+
+    error('Scanner modules must define check_host(ip) instead of check, otherwise the check never runs')
+  end
+
   def check_newline_eof
     if @source !~ /(?:\r\n|\n)\z/m
       warn('Please add a newline at the end of the file')
@@ -878,6 +887,7 @@ class MsftidyRunner
     check_vuln_codes
     check_vars_get
     check_newline_eof
+    check_scanner_check_method
     check_udp_sock_get
     check_invalid_url_scheme
     check_print_debug

@@ -45,7 +45,7 @@ class MetasploitModule < Msf::Auxiliary
     )
   end
 
-  def check
+  def check_host(_ip)
     check_plugin_version_from_readme('simple-backup', '2.7.11')
   end
 

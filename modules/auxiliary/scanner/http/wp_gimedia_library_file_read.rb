@@ -46,7 +46,7 @@ class MetasploitModule < Msf::Auxiliary
     )
   end
 
-  def check
+  def check_host(_ip)
     check_plugin_version_from_readme('gi-media-library', '3.0')
   end
 

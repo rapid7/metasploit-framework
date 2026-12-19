@@ -36,6 +36,24 @@ RSpec.describe MsftidyRunner do
     end
   end
 
+  context 'with a scanner module that defines check_host' do
+    let(:scanner) { File.expand_path('modules/auxiliary/scanner_check_host.rb', FILE_FIXTURES_PATH) }
+    let(:msftidy) { described_class.new(scanner) }
+
+    it 'does not report the check method' do
+      expect(get_stdout { msftidy.run_checks }).not_to match(/check_host/)
+    end
+  end
+
+  context 'with a scanner module that defines check' do
+    let(:scanner) { File.expand_path('modules/auxiliary/scanner_check.rb', FILE_FIXTURES_PATH) }
+    let(:msftidy) { described_class.new(scanner) }
+
+    it 'ERRORs because the check would never run' do
+      expect(get_stdout { msftidy.run_checks }).to match(/ERROR.+Scanner modules must define check_host\(ip\) instead of check/)
+    end
+  end
+
   context 'with a tidy payload module' do
     let(:payload_tidy) { File.expand_path('modules/payloads/payload_tidy.rb', FILE_FIXTURES_PATH) }
     let(:msftidy) { described_class.new(payload_tidy) }

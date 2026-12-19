@@ -44,7 +44,7 @@ class MetasploitModule < Msf::Auxiliary
     )
   end
 
-  def check
+  def check_host(_ip)
     check_plugin_version_from_readme('wordpress-mobile-pack', '2.1.3')
   end
 

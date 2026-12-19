@@ -48,7 +48,7 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   # not used, but figured id include it anyways
-  def check
+  def check_host(_ip)
     res = send_request_cgi({
       'uri' => normalize_uri(target_uri.path, 'admin', 'init')
     })
@@ -64,9 +64,9 @@ class MetasploitModule < Msf::Auxiliary
     # builds of 3.0.0-beta.17.3 and lower fail:
     # npm ERR! gyp: Undefined variable standalone_static_library in binding.gyp while trying to load binding.gyp
     # however vulners shows 3.0.0 and up to 3.0.0-beta.17.4 are vulnerable
-    version = Rex::Version.new(version.dig('data', 'strapiVersion'))
+    version = version.dig('data', 'strapiVersion').to_s
     if version.start_with?('3.0.0-beta') && (Rex::Version.new(version.split('-beta.')[1]) <= Rex::Version.new('17.4'))
-      return Exploit::CheckCode::Vulnerable("Vulnerable version detected: #{version.dig('data', 'strapiVersion')}")
+      return Exploit::CheckCode::Appears("Vulnerable version detected: #{version}")
     end
 
     Exploit::CheckCode::Safe('Strapi version is not vulnerable to password reset')
