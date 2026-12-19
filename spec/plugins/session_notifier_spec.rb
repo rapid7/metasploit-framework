@@ -139,5 +139,29 @@ RSpec.describe Msf::Plugin::SessionNotifier::SessionNotifierCommandDispatcher do
 
       dispatcher.send(:notify_session, session, 'subject', 'msg')
     end
+
+    it 'fails closed without sending when a configured gotify_sslcert_path is missing' do
+      missing_cert = File.join(File.dirname(@path), 'missing-gotify.pem')
+      dispatcher.instance_variable_set(:@gotify_address, 'https://192.0.2.20/message?token=abc')
+      dispatcher.instance_variable_set(:@gotify_sslcert_path, missing_cert)
+
+      expect(dispatcher).to receive(:print_error).with(/missing or unreadable/)
+      expect(http).not_to receive(:request)
+
+      expect(dispatcher.send(:send_text_to_gotify, session)).to be_nil
+    end
+
+    it 'deletes gotify_sslcert_path from the saved INI config when cleared' do
+      cert_path = File.join(File.dirname(@path), 'gotify.pem')
+      File.write(cert_path, 'dummy-cert')
+      dispatcher.cmd_set_session_gotify_sslcert_path(cert_path)
+      dispatcher.cmd_save_session_notifier_settings
+      expect(Rex::Parser::Ini.new(@path)['SessionNotifier']['gotify_sslcert_path']).to eq(cert_path)
+
+      dispatcher.cmd_set_session_gotify_sslcert_path('')
+      dispatcher.cmd_save_session_notifier_settings
+
+      expect(Rex::Parser::Ini.new(@path)['SessionNotifier']).not_to have_key('gotify_sslcert_path')
+    end
   end
 end

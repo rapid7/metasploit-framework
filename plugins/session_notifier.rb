@@ -229,7 +229,11 @@ module Msf
         ini[name]['maximum_ip'] = maximum_ip.to_s unless maximum_ip.blank?
         ini[name]['dingtalk_webhook'] = dingtalk_webhook.to_s unless dingtalk_webhook.blank?
         ini[name]['gotify_address'] = gotify_address.to_s unless gotify_address.blank?
-        ini[name]['gotify_sslcert_path'] = gotify_sslcert_path.to_s unless gotify_sslcert_path.blank?
+        if !gotify_sslcert_path.blank?
+          ini[name]['gotify_sslcert_path'] = gotify_sslcert_path.to_s
+        elsif instance_variable_defined?(:@gotify_sslcert_path)
+          ini[name].delete('gotify_sslcert_path')
+        end
         ini[name]['serverjang_webhook'] = serverjang_webhook.to_s unless serverjang_webhook.blank?
         ini.to_file(config_file)
       end
@@ -307,7 +311,12 @@ module Msf
         http = Net::HTTP.new(uri_parser.host, uri_parser.port)
         http.use_ssl = uri_parser.scheme == 'https'
         begin
-          if !gotify_sslcert_path.nil? && ::File.file?(gotify_sslcert_path) && ::File.readable?(gotify_sslcert_path)
+          unless gotify_sslcert_path.blank?
+            unless ::File.file?(gotify_sslcert_path) && ::File.readable?(gotify_sslcert_path)
+              print_error("Failed to send Gotify notification: SSL certificate file '#{gotify_sslcert_path}' is missing or unreadable")
+              return nil
+            end
+
             http.use_ssl = true
             http.verify_mode = OpenSSL::SSL::VERIFY_PEER
             store = OpenSSL::X509::Store.new
