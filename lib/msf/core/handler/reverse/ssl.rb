@@ -9,7 +9,7 @@ module Msf
           super
           register_advanced_options(
             [
-              OptPath.new('HandlerSSLCert', [false, "Path to a SSL certificate in unified PEM format"]),
+              OptSslCert.new('HandlerSSLCert', [false, "Path to a SSL certificate and private key in unified PEM format"]),
               Opt::SSLVersion,
             ], Msf::Handler::Reverse::SSL)
 

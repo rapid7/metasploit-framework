@@ -13,7 +13,7 @@ module Msf::Payload::Adapter::Fetch::Server::Https
     )
     register_advanced_options(
       [
-        Msf::OptPath.new('FetchSSLCert', [ false, 'Path to a custom SSL certificate and matching private key in PEM format; required for the built-in server when FETCH_CHECK_CERT is true', '']),
+        Msf::OptSslCert.new('FetchSSLCert', [ false, 'Path to a custom SSL certificate and matching private key in PEM format; required for the built-in server when FETCH_CHECK_CERT is true', '']),
         Msf::OptBool.new('FetchSSLCompression', [ false, 'Enable SSL/TLS-level compression', false ]),
         Msf::OptString.new('FetchSSLCipher', [ false, 'String for SSL cipher spec - "DHE-RSA-AES256-SHA" or "ADH"']),
         Msf::OptEnum.new('FetchSSLVersion',
