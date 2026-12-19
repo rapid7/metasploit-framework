@@ -125,21 +125,14 @@ RSpec.describe Msf::RPC::RPC_Db do
   before do
     allow(framework).to receive(:db).and_return(db_manager)
     allow(::ApplicationRecord.connection_pool).to receive(:with_connection).and_yield
+    allow(::ApplicationRecord).to receive(:transaction).and_yield
   end
 
   describe '#rpc_vulns' do
     it 'eager-loads and references both :service and :host when filtering by address' do
       host = double('Mdm::Host', address: '192.0.2.10')
       svc = double('Mdm::Service', port: 443, proto: 'tcp')
-      vuln = double(
-        'Mdm::Vuln',
-        host: host,
-        service: svc,
-        refs: [],
-        created_at: Time.at(1_700_000_000),
-        name: 'Example Vuln',
-        resource: nil
-      )
+      vuln = double('Mdm::Vuln', host: host, service: svc, refs: [], created_at: Time.at(1_700_000_000), name: 'Example Vuln', resource: nil)
       query = double('ActiveRecord::Relation')
       relation = double('VulnsRelation')
 
@@ -236,6 +229,22 @@ RSpec.describe Msf::RPC::RPC_Db do
 
       expect(result[:note].first).to include(host: '192.0.2.13', ntype: 'host.os.fingerprint')
     end
+
+    it 'returns all matching service notes when filtering by ntype' do
+      host = double('Mdm::Host', address: '192.0.2.14')
+      svc = double('Mdm::Service', port: 80, proto: 'tcp')
+      note_one = note_double(host: host, service: svc, ntype: 'http.headers', data: { server: 'a' })
+      note_two = note_double(host: host, service: svc, ntype: 'http.headers', data: { server: 'b' })
+      notes_scope = double('ServiceNotesScope')
+      expect(notes_scope).to receive(:where).with(ntype: 'http.headers').and_return(relation_class.new([note_one, note_two]))
+      allow(svc).to receive(:notes).and_return(notes_scope)
+      allow(host).to receive(:services).and_return(double('ServicesCollection', find_by_proto_and_port: svc))
+      allow(db_manager).to receive(:get_host).and_return(host)
+
+      result = rpc_db.rpc_get_note({ host: '192.0.2.14', proto: 'tcp', port: 80, ntype: 'http.headers' })
+
+      expect(result[:note].map { |n| n[:data] }).to eq([{ server: 'a' }, { server: 'b' }])
+    end
   end
 
   describe '#rpc_create_credential' do
@@ -300,28 +309,21 @@ RSpec.describe Msf::RPC::RPC_Db do
       allow(query).to receive(:limit).with(100).and_return([cred])
 
       result = rpc_db.rpc_del_creds({})
-
-      expect(result).to eq(
-        {
-          result: 'success',
-          deleted: [{ user: 'charlie', pass: '', updated_at: 1_700_000_030, type: '', host: '', port: 0, proto: '', sname: '' }]
-        }
-      )
+      expected = [{ user: 'charlie', pass: '', updated_at: 1_700_000_030, type: '', host: '', port: 0, proto: '', sname: '' }]
+      expect(result).to eq({ result: 'success', deleted: expected })
     end
   end
 
   describe '#rpc_del_host' do
-    it 'deletes hosts returned in an Enumerable ActiveRecord relation for :addresses' do
+    it 'deletes hosts returned in an Enumerable relation inside a transaction for :addresses' do
       host = double('Mdm::Host', address: '192.0.2.20')
+      expect(::ApplicationRecord).to receive(:transaction).and_yield
       expect(host).to receive(:destroy)
-
       hosts_scope = double('HostsScope')
       allow(workspace).to receive(:hosts).and_return(hosts_scope)
       allow(hosts_scope).to receive(:where).with({ address: ['192.0.2.20'] }).and_return(relation_class.new([host]))
 
-      result = rpc_db.rpc_del_host({ addresses: ['192.0.2.20'] })
-
-      expect(result).to eq({ result: 'success', deleted: ['192.0.2.20'] })
+      expect(rpc_db.rpc_del_host({ addresses: ['192.0.2.20'] })).to eq({ result: 'success', deleted: ['192.0.2.20'] })
     end
 
     it 'returns failed when :addresses is not an Array' do

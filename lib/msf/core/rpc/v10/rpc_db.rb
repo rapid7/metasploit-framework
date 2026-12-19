@@ -122,7 +122,7 @@ private
 
       services.each do |s|
         if opts[:ntype]
-          nret = s.notes.find_by_ntype(opts[:ntype])
+          nret = s.notes.where(ntype: opts[:ntype])
         else
           nret = s.notes
         end
@@ -1443,9 +1443,11 @@ end
       hosts |= collect_records(hent)
     end
     deleted = []
-    hosts.each do |h|
-      deleted << h.address.to_s
-      h.destroy
+    ::ApplicationRecord.transaction do
+      hosts.each do |h|
+        h.destroy
+        deleted << h.address.to_s
+      end
     end
 
     return { :result => 'success', :deleted => deleted }
