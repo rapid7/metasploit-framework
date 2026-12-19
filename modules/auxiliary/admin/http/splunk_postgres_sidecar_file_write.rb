@@ -41,9 +41,9 @@ class MetasploitModule < Msf::Auxiliary
         'DisclosureDate' => '2026-06-10',
         'License' => MSF_LICENSE,
         'Notes' => {
-          'Stability' => [CRASH_SAFE],
+          'Stability' => [CRASH_SAFE, SERVICE_RESOURCE_LOSS],
           'Reliability' => [EVENT_DEPENDENT],
-          'SideEffects' => [ARTIFACTS_ON_DISK, CONFIG_CHANGES, SERVICE_RESOURCE_LOSS]
+          'SideEffects' => [ARTIFACTS_ON_DISK, CONFIG_CHANGES]
         }
       )
     )
