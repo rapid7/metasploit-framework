@@ -576,10 +576,6 @@ class Meterpreter < Rex::Post::Meterpreter::Client
             }
           })
 
-          if self.db_record
-            framework.db.update_session(self)
-          end
-
           # XXX: This is obsolete given the Mdm::Host.normalize_os() support for host.os.session_fingerprint
           # framework.db.update_host_via_sysinfo(:host => self, :workspace => wspace, :info => sysinfo)
 
@@ -603,6 +599,12 @@ class Meterpreter < Rex::Post::Meterpreter::Client
             framework.db.report_host(:host => nhost, :purpose => 'client' )
           end
         }
+
+        # Run the session update outside the connection block so the session database
+        # lock is acquired before a database connection is checked out.
+        if self.db_record
+          framework.db.update_session(self)
+        end
 
       end
     rescue ::Interrupt
