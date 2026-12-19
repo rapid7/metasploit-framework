@@ -345,16 +345,24 @@ class Db
       next unless framework.sessions[sid] == session
       next unless session.alive?
 
-      workspace_id = session_workspaces.fetch(session) { session_workspace_id(session) }
-      workspace_id = session_workspace_id(session) if workspace_id == WORKSPACE_LOOKUP_FAILED
-      next unless workspace_id.nil? || deleted_workspace_ids.include?(workspace_id)
-
       with_session_db_lock do
+        workspace_id = session_workspaces.fetch(session) { session_workspace_id(session) }
+        workspace_id = session_workspace_id(session) if workspace_id.nil? || workspace_id == WORKSPACE_LOOKUP_FAILED
+        next unless workspace_id.nil? || deleted_workspace_ids.include?(workspace_id)
+
+        original_db_record = session.db_record
+        closed_at = original_db_record&.closed_at
+        close_reason = original_db_record&.close_reason
+
         session.db_record = nil
         session.workspace = workspace.name
         framework.db.report_session(session: session, workspace: workspace)
         if !session.alive? && session.db_record
-          framework.db.update_session(id: session.db_record.id, closed_at: Time.now.utc, close_reason: session.db_record.close_reason)
+          framework.db.update_session(
+            id: session.db_record.id,
+            closed_at: closed_at || Time.now.utc,
+            close_reason: close_reason || session.db_record.close_reason
+          )
         end
       end
     rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e

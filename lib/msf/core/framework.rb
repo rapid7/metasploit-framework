@@ -446,10 +446,18 @@ class FrameworkEventSubscriber
   def on_session_open(session)
     opts = { :datastore => session.exploit_datastore.to_h, :critical => true }
     session_event('session_open', session, opts)
+    report_session = proc do
+      record = session.db_record
+      record_missing = record.nil? || (record.respond_to?(:destroyed?) && record.destroyed?)
+      if !record_missing && framework.db.respond_to?(:is_local?) && framework.db.is_local?
+        record_missing = !::Mdm::Session.exists?(record.id)
+      end
+      framework.db.report_session(:session => session) if record_missing
+    end
     if framework.sessions.respond_to?(:synchronize_db_records)
-      framework.sessions.synchronize_db_records { framework.db.report_session(:session => session) }
+      framework.sessions.synchronize_db_records(&report_session)
     else
-      framework.db.report_session(:session => session)
+      report_session.call
     end
   end
 
