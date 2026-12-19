@@ -105,8 +105,11 @@ class MetasploitModule < Msf::Auxiliary
     rescue Rex::ConnectionRefused => e
       print_error("Connection refused : #{e}")
       return :abort
-    rescue => e
-      vprint_status('Bad login')
+    rescue Rex::ConnectionError, EOFError, Timeout::Error, Errno::ECONNRESET => e
+      print_error("Connection failed during login: #{e.class}: #{e}")
+      return :connection_error
+    rescue StandardError => e
+      vprint_status("Bad login: #{e.message}")
       return :skip_pass
     end
   ensure
