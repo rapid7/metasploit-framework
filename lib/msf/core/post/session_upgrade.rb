@@ -126,16 +126,52 @@ module Msf::Post::SessionUpgrade
     false
   end
 
+  # True when the user did not choose LPORT, so the default may be replaced by a free port. A port the user set
+  # explicitly is never changed, because a silent change would make a failure harder to troubleshoot.
+  def automatic_lport?
+    datastore.default?('LPORT')
+  end
+
   # Starts an exploit/multi/handler as a background job to receive the upgraded session.
+  #
+  # When LPORT was not set by the user and the default port is taken, the handler is started on port 0 so the
+  # operating system assigns a free port. LPORT is then updated to the port that is really listening.
   def start_upgrade_handler(lhost)
-    payload_name = datastore['PAYLOAD']
     lport = datastore['LPORT']
 
     if check_for_listener(lhost, lport)
-      fail_with(Msf::Exploit::Failure::BadConfig, "Port #{lport} is already in use by another handler.")
+      unless automatic_lport?
+        fail_with(Msf::Exploit::Failure::BadConfig, "Port #{lport} is already in use by another handler.")
+      end
+
+      print_status("Port #{lport} is already in use by another handler, asking the operating system for a free port")
+      lport = 0
     end
 
-    print_status("Starting exploit/multi/handler on #{lhost}:#{lport}")
+    job_id = launch_upgrade_handler(lhost, lport)
+    if job_id.nil? && automatic_lport? && lport != 0
+      print_status("Port #{lport} is not available, asking the operating system for a free port")
+      lport = 0
+      job_id = launch_upgrade_handler(lhost, lport)
+    end
+
+    if job_id.nil?
+      where = lport == 0 ? 'a port assigned by the operating system' : "port #{lport}"
+      fail_with(Msf::Exploit::Failure::Unknown, "Handler failed to start on #{where}. Check the handler output above.")
+    end
+
+    @upgrade_handler_job_id = job_id
+    adopt_upgrade_handler_port(lhost, job_id) if lport == 0
+    job_id
+  end
+
+  # Starts the handler job on the given port. This waits 2 seconds for the handler to bind, so the fallback to
+  # port 0 after a failed first attempt takes about 4 seconds in total.
+  #
+  # @return [String, nil] the job ID, or nil if the handler job is gone after it had time to bind
+  def launch_upgrade_handler(lhost, lport)
+    payload_name = datastore['PAYLOAD']
+    print_status("Starting exploit/multi/handler on #{lhost}:#{lport}") unless lport == 0
 
     handler_mod = framework.exploits.create('multi/handler')
     handler_mod.datastore['PAYLOAD'] = payload_name
@@ -143,20 +179,49 @@ module Msf::Post::SessionUpgrade
     handler_mod.datastore['LPORT'] = lport
     handler_mod.datastore['ExitOnSession'] = true
 
-    handler_mod.exploit_simple({
-      'Payload' => payload_name,
-      'LocalInput' => user_input,
-      'LocalOutput' => user_output,
-      'RunAsJob' => true
-    })
+    # An interrupt that arrives while the job is being created is held back until the job ID is recorded, so the
+    # cleanup in run_upgrade can always stop the job that was started.
+    job_id = nil
+    Thread.handle_interrupt(Interrupt => :never) do
+      handler_mod.exploit_simple({
+        'Payload' => payload_name,
+        'LocalInput' => user_input,
+        'LocalOutput' => user_output,
+        'RunAsJob' => true
+      })
+      job_id = handler_mod.job_id.to_s
+      @upgrade_handler_job_id = job_id unless job_id.empty?
+    end
 
     # Allow handler time to bind; if it fails, the job disappears
     Rex::ThreadSafe.sleep(2)
-    if framework.jobs[handler_mod.job_id.to_s].nil?
-      fail_with(Msf::Exploit::Failure::Unknown, "Handler failed to start on port #{lport}. Port may be in use.")
+    if framework.jobs[job_id].nil?
+      @upgrade_handler_job_id = nil
+      return nil
     end
 
-    @upgrade_handler_job_id = handler_mod.job_id.to_s
+    job_id
+  end
+
+  # Reads the port the operating system assigned to the handler and stores it in LPORT, so that the payload
+  # that is generated next connects to the listening port.
+  def adopt_upgrade_handler_port(lhost, job_id)
+    assigned_port = poll_until_truthy(timeout: 5) do
+      # The job context starts with [exploit, payload, ...], as in check_for_listener. The handler stores the port
+      # it bound on the payload, which is the second item. The exploit module that was passed to exploit_simple is
+      # not changed, because the job runs on copies of it.
+      port = framework.jobs[job_id]&.ctx&.[](1)&.datastore&.[]('LPORT').to_i
+      port if port > 0
+    end
+
+    unless assigned_port
+      fail_with(Msf::Exploit::Failure::Unknown, 'The handler is running but its assigned port is unknown. Set LPORT manually.')
+    end
+
+    @upgrade_lport_original = { value: datastore['LPORT'], local: datastore.user_defined.key?('LPORT') }
+    datastore['LPORT'] = assigned_port
+    @upgrade_lport_adopted = true
+    print_status("Using port #{assigned_port} assigned by the operating system for the handler on #{lhost}")
   end
 
   # Polls framework.sessions for a new session ID not in the existing set.
@@ -179,7 +244,16 @@ module Msf::Post::SessionUpgrade
   end
 
   # Stops the background handler job and clears the tracking state.
+  # An LPORT that was chosen by the operating system is cleared again, so the next run starts from the default
+  # and is not treated as a port the user set. A value set on this module, including an explicit 0, is put back. A value that comes from the global datastore
+  # is left to that lookup.
   def cleanup_upgrade_handler
+    if @upgrade_lport_adopted
+      original = @upgrade_lport_original
+      original[:local] ? datastore['LPORT'] = original[:value] : datastore.unset('LPORT')
+      @upgrade_lport_adopted = false
+    end
+
     return unless @upgrade_handler_job_id
 
     if framework.jobs[@upgrade_handler_job_id]

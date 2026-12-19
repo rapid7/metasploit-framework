@@ -26,6 +26,35 @@ module Msf
         )
       end
 
+      # When the listener was asked to bind to port 0, the operating system picks the port. Read the real port
+      # from the listener and store it in LPORT, so payload generation and the handler URI use the port that is
+      # actually listening.
+      #
+      # @param requested_port [Integer] the port that was passed to the listener
+      # @return [Integer] the port the listener is bound to
+      def adopt_assigned_port(requested_port)
+        return requested_port unless requested_port == 0
+
+        assigned_port = bound_port_of(listener_sock)
+        return requested_port unless assigned_port > 0
+
+        datastore['LPORT'] = assigned_port
+        assigned_port
+      end
+
+      # Reads the port a listener is bound to. rex-socket releases without
+      # https://github.com/rapid7/rex-socket/pull/87 leave localport at 0 after binding port 0, but the socket
+      # address is correct. A listener on a pivot (Meterpreter or SSH channel) has no localport and keeps the
+      # port in its parameters.
+      #
+      # @return [Integer] the bound port, or 0 when it cannot be read
+      def bound_port_of(sock)
+        port = sock.respond_to?(:localport) ? sock.localport.to_i : 0
+        port = sock.params.localport.to_i if port <= 0 && sock.respond_to?(:params) && sock.params.respond_to?(:localport)
+        port = sock.local_address.ip_port.to_i if port <= 0 && sock.respond_to?(:local_address)
+        port
+      end
+
       # @return [Integer]
       def bind_port
         port = datastore['ReverseListenerBindPort'].to_i
@@ -64,6 +93,7 @@ module Msf
             print_error("Handler failed to bind to #{ip}:#{local_port}:- #{comm} -")
           else
             ex = false
+            local_port = adopt_assigned_port(local_port)
             via = via_string(self.listener_sock.client) if self.listener_sock.respond_to?(:client)
             print_status("Started #{human_name} handler on #{ip}:#{local_port} #{via}")
             break
