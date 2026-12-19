@@ -14,6 +14,8 @@ class MetasploitModule < Msf::Auxiliary
   # Flow types that can be run through the prediction API.
   # https://docs.flowiseai.com/api-reference/prediction
   SUPPORTED_FLOW_TYPES = %w[CHATFLOW AGENTFLOW MULTIAGENT].freeze
+  # Largest flow list that is read, compressed or not. A real list is far smaller.
+  MAX_FLOW_LIST_BYTES = 10 * 1024 * 1024
   FLOW_ID_PATTERN = /\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/i
   VERSION_PATTERN = /\A[0-9A-Za-z.+-]{1,64}\z/
 
@@ -127,6 +129,20 @@ class MetasploitModule < Msf::Auxiliary
     vprint_error("Flowise discovery request failed: #{e.message}")
   end
 
+  # Reads the flow list with a size limit before and after gzip decompression, because the server is not trusted.
+  def parse_flow_list(response)
+    body = response.body.to_s
+    too_large = 'Flow discovery failed: api/v1/chatflows returned a flow list larger than the limit'
+    fail_with(Failure::UnexpectedReply, too_large) if body.bytesize > MAX_FLOW_LIST_BYTES
+    if response.headers['Content-Encoding'].to_s.downcase == 'gzip'
+      body = Zlib::GzipReader.wrap(StringIO.new(body)) { |gzip| gzip.read(MAX_FLOW_LIST_BYTES + 1).to_s }
+      fail_with(Failure::UnexpectedReply, too_large) if body.bytesize > MAX_FLOW_LIST_BYTES
+    end
+    JSON.parse(body)
+  rescue JSON::ParserError
+    nil
+  end
+
   def flow_targets
     headers = {}
     headers['Authorization'] = "Bearer #{datastore['API_KEY']}" if datastore['API_KEY'].present?
@@ -137,8 +153,7 @@ class MetasploitModule < Msf::Auxiliary
     end
     fail_with(Failure::UnexpectedReply, "Flow discovery failed: api/v1/chatflows returned HTTP #{response.code}") unless response.code == 200
 
-    response.gzip_decode! if response.headers['Content-Encoding'].to_s.downcase == 'gzip'
-    flows = response.get_json_document
+    flows = parse_flow_list(response)
     unless flows.is_a?(Array) && flows.all? { |flow| flow.is_a?(Hash) && flow['id'].is_a?(String) && FLOW_ID_PATTERN.match?(flow['id']) && flow['name'].is_a?(String) }
       fail_with(Failure::UnexpectedReply, 'Flow discovery returned an invalid flow list')
     end

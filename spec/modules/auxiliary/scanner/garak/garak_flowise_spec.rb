@@ -1,6 +1,6 @@
 require 'spec_helper'
 
-RSpec.describe 'Garak Flowise discovery' do
+RSpec.describe 'Garak Flowise discovery' do # rubocop:disable Metrics/BlockLength
   include_context 'Msf::Simple::Framework#modules loading'
   subject(:mod) { load_and_create_module(module_type: 'auxiliary', reference_name: 'scanner/garak/garak_flowise') }
   let(:ip) { '192.0.2.1' }
@@ -179,6 +179,14 @@ RSpec.describe 'Garak Flowise discovery' do
     stub_server(list: gzip_response(flows))
     mod.run_host(ip)
     expect(target_names).to eq([public_id, protected_id].sort)
+  end
+
+  it 'refuses a flow list that is too large, before or after decompressing' do
+    big = { 'flows' => 'a' * (11 * 1024 * 1024) }
+    [response(big), gzip_response(big)].each do |list|
+      stub_server(list: list)
+      expect { mod.run_host(ip) }.to raise_error(Msf::Auxiliary::Failed, /larger than the limit/)
+    end
   end
 
   it 'fails on invalid gzip data in the flow list' do
