@@ -136,7 +136,7 @@ module Msf
               when "-K"
                 print_line("Stopping all jobs...")
                 framework.jobs.each_key do |i|
-                  framework.jobs.stop_job(i)
+                  stop_job_safely(i)
                 end
                 File.write(Msf::Config.persist_file, '') if File.writable?(Msf::Config.persist_file)
               when "-i"
@@ -232,7 +232,7 @@ module Msf
                 job_id = job_id.to_i < 0 ? framework.jobs.keys[job_id.to_i] : job_id
                 if framework.jobs.key?(job_id)
                   print_status("Stopping job #{job_id}")
-                  framework.jobs.stop_job(job_id)
+                  stop_job_safely(job_id)
                 else
                   print_error("Invalid job identifier: #{job_id}")
                 end
@@ -448,6 +448,14 @@ module Msf
             tab_complete_generic(fmt, str, words)
           end
 
+          private
+
+          def stop_job_safely(job_id)
+            framework.jobs.stop_job(job_id)
+          rescue StandardError => e
+            print_error("Failed to stop job #{job_id}: #{e.message}")
+            elog("Failed to stop job #{job_id}", error: e)
+          end
         end
       end
     end
