@@ -9,9 +9,9 @@ module Msf::DBManager::Import::Nuclei
   # @param args [Hash] Import options including :data, :workspace, :blacklist, and :task.
   # @yieldparam type [Symbol] Event type (for example :address).
   # @yieldparam data [Object] Event payload.
-  # @raise [Msf::DBImportError] When the input is not valid Nuclei JSON.
+  # @raise [Msf::DBImportError] When the input is not valid Nuclei JSON or contains invalid entries.
   # @return [void]
-  def import_nuclei_json(args = {}, &block)
+  def import_nuclei_json(args = {}, &)
     wspace = Msf::Util::DBManager.process_opts_workspace(args, framework).name
     bl = validate_ips(args[:blacklist]) ? args[:blacklist].split : []
 
@@ -25,9 +25,7 @@ module Msf::DBManager::Import::Nuclei
       raise Msf::DBImportError, 'Invalid Nuclei JSON: expected a JSON array'
     end
 
-    entries.each do |data|
-      import_nuclei_entry(data, wspace, bl, args, &block)
-    end
+    persist_nuclei_entries(entries, wspace, bl, args, &)
   end
 
   # Imports Nuclei scan results in JSON Lines (JSONL) format.
@@ -35,9 +33,9 @@ module Msf::DBManager::Import::Nuclei
   # @param args [Hash] Import options including :data, :workspace, :blacklist, and :task.
   # @yieldparam type [Symbol] Event type (for example :address).
   # @yieldparam data [Object] Event payload.
-  # @raise [Msf::DBImportError] When a line is not valid JSON.
+  # @raise [Msf::DBImportError] When a line is not valid JSON or contains invalid entries.
   # @return [void]
-  def import_nuclei_jsonl(args = {}, &block)
+  def import_nuclei_jsonl(args = {}, &)
     wspace = Msf::Util::DBManager.process_opts_workspace(args, framework).name
     bl = validate_ips(args[:blacklist]) ? args[:blacklist].split : []
 
@@ -51,20 +49,26 @@ module Msf::DBManager::Import::Nuclei
       end
     end
 
-    entries.each do |data|
-      import_nuclei_entry(data, wspace, bl, args, &block)
-    end
+    persist_nuclei_entries(entries, wspace, bl, args, &)
   end
 
   private
 
-  def import_nuclei_entry(data, wspace, blacklist, args, &block)
-    return unless data.is_a?(Hash) && data.present?
+  def persist_nuclei_entries(entries, wspace, blacklist, args, &block)
+    records = entries.filter_map { |data| build_nuclei_record(data, wspace, blacklist, args) }
+
+    records.each do |record|
+      yield(:address, record[:ip]) if block
+      msf_import_note(record[:note])
+      msf_import_vuln(record[:vuln]) if record[:vuln]
+    end
+  end
+
+  def build_nuclei_record(data, wspace, blacklist, args)
+    return nil unless data.is_a?(Hash) && data.present?
 
     ip = data['ip']
-    return if ip.blank? || blacklist.include?(ip)
-
-    yield(:address, ip) if block
+    return nil if ip.blank? || blacklist.include?(ip)
 
     vhost, port, service = parse_nuclei_target(data['matched-at'].presence || data['host'], entry_ip: ip)
 
@@ -91,30 +95,31 @@ module Msf::DBManager::Import::Nuclei
       task: args[:task]
     }
 
-    msf_import_note(note)
+    vuln = nil
+    if %w[low medium high critical].include?(severity)
+      raise Msf::DBImportError, 'Invalid Nuclei entry: reportable vulnerability is missing a name' if name.blank?
 
-    return unless %w[low medium high critical].include?(severity)
+      references = Array(info['reference']).compact
+      curl_command = data['curl-command']
+      extracted_results = data['extracted-results']
+      proof = [curl_command, extracted_results].join("\n\n")
 
-    references = Array(info['reference']).compact
-    curl_command = data['curl-command']
-    extracted_results = data['extracted-results']
-    proof = [curl_command, extracted_results].join("\n\n")
+      vuln = {
+        workspace: wspace,
+        host: ip,
+        vhost: vhost,
+        port: port,
+        proto: 'tcp',
+        sname: service,
+        name: name,
+        info: desc_text,
+        proof: proof,
+        refs: references,
+        task: args[:task]
+      }
+    end
 
-    vuln = {
-      workspace: wspace,
-      host: ip,
-      vhost: vhost,
-      port: port,
-      proto: 'tcp',
-      sname: service,
-      name: name,
-      info: desc_text,
-      proof: proof,
-      refs: references,
-      task: args[:task]
-    }
-
-    msf_import_vuln(vuln)
+    { ip: ip, note: note, vuln: vuln }
   end
 
   def parse_nuclei_target(target, entry_ip: nil)
@@ -129,8 +134,8 @@ module Msf::DBManager::Import::Nuclei
     uri = URI.parse(raw)
     vhost = uri.host&.delete_prefix('[')&.delete_suffix(']')
     [vhost, uri.port.to_i, uri.scheme]
-  rescue URI::InvalidURIError
-    [nil, 0, nil]
+  rescue URI::InvalidURIError => e
+    raise Msf::DBImportError, "Invalid Nuclei target URI '#{target}': #{e.message}"
   end
 
   def bracket_ipv6_target(raw, entry_ip = nil)
@@ -138,18 +143,20 @@ module Msf::DBManager::Import::Nuclei
 
     if raw.count(':') > 1
       host_part, _sep, port_part = raw.rpartition(':')
-      if port_part.match?(/\A\d+\z/) && valid_ip?(host_part) && (entry_ip == host_part || !valid_ip?(raw))
+      parsed_host = parse_ip(host_part)
+      if port_part.match?(/\A\d+\z/) && parsed_host && (parse_ip(entry_ip) == parsed_host || parse_ip(raw).nil?)
         return "[#{host_part}]:#{port_part}"
       end
     end
 
-    valid_ip?(raw) && raw.include?(':') ? "[#{raw}]" : raw
+    parse_ip(raw) && raw.include?(':') ? "[#{raw}]" : raw
   end
 
-  def valid_ip?(value)
-    IPAddr.new(value)
-    true
+  def parse_ip(value)
+    return nil if value.blank?
+
+    IPAddr.new(value.to_s.strip)
   rescue IPAddr::InvalidAddressError
-    false
+    nil
   end
 end

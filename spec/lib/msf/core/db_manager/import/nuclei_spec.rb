@@ -91,19 +91,61 @@ RSpec.describe Msf::DBManager::Import::Nuclei do
       expect(importer.vulns).to be_empty
     end
 
-    it 'disambiguates compressed IPv6 host:port when host matches ip' do
+    it 'disambiguates compressed IPv6 host:port when host matches ip across case differences' do
       payload = [
         {
           'template-id' => 'ssh-banner',
           'ip' => '2001:db8::1',
-          'matched-at' => '2001:db8::1:22',
+          'matched-at' => '2001:DB8::1:22',
           'info' => { 'name' => 'SSH Banner', 'severity' => 'info' }
         }
       ].to_json
 
       importer.import_nuclei_json(data: payload)
 
-      expect(importer.notes.first).to include(vhost: '2001:db8::1', port: 22, sname: 'tcp')
+      expect(importer.notes.first).to include(vhost: '2001:DB8::1', port: 22, sname: 'tcp')
+    end
+
+    it 'raises Msf::DBImportError before writing any records when an entry has an invalid target URI' do
+      payload = [
+        {
+          'template-id' => 'valid-first',
+          'ip' => '192.0.2.10',
+          'matched-at' => 'http://192.0.2.10:80/',
+          'info' => { 'name' => 'Valid', 'severity' => 'low' }
+        },
+        {
+          'template-id' => 'bad-uri',
+          'ip' => '192.0.2.11',
+          'matched-at' => 'http://bad host/path',
+          'info' => { 'name' => 'Bad URI', 'severity' => 'high' }
+        }
+      ].to_json
+
+      expect { importer.import_nuclei_json(data: payload) }.to raise_error(Msf::DBImportError, /Invalid Nuclei target URI/)
+      expect(importer.notes).to be_empty
+      expect(importer.vulns).to be_empty
+    end
+
+    it 'raises Msf::DBImportError before writing any records when a reportable vuln is missing a name' do
+      payload = [
+        {
+          'template-id' => 'valid-first',
+          'ip' => '192.0.2.10',
+          'matched-at' => 'http://192.0.2.10:80/',
+          'info' => { 'name' => 'Valid', 'severity' => 'low' }
+        },
+        {
+          'template-id' => 'missing-name',
+          'ip' => '192.0.2.11',
+          'matched-at' => 'http://192.0.2.11:80/',
+          'info' => { 'severity' => 'high' }
+        }
+      ].to_json
+
+      expect { importer.import_nuclei_json(data: payload) }.to raise_error(Msf::DBImportError, /missing a name/)
+      expect(importer.notes).to be_empty
+      expect(importer.vulns).to be_empty
     end
 
     it 'preserves already bracketed IPv6 targets with and without ports' do
