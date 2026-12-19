@@ -132,8 +132,10 @@ class MetasploitModule < Msf::Auxiliary
     def_args = {
       return_result: false,
       scope: Net::LDAP::SearchScope_WholeSubtree,
-      # build a filter that searches for any object that contains at least one of the attributes we're interested in
-      filter: "(|#{password_attributes.map { "(#{_1}=*)" }.join})"
+      # build a filter that searches for any object that contains at least one of the attributes we're interested in.
+      # msds-managedpassword must be excluded here because AD rejects (msds-managedpassword=*) with WRONG_MATCH_OPER;
+      # it is queried separately via (objectClass=msDS-GroupManagedServiceAccount).
+      filter: "(|#{(password_attributes - ['msds-managedpassword']).map { "(#{_1}=*)" }.join})"
     }
 
     begin
@@ -152,10 +154,13 @@ class MetasploitModule < Msf::Auxiliary
       print_error("Host timeout reached while searching '#{base_dn}'")
       return entries_returned
     ensure
+      op_result = ldap.get_operation_result
       if entries_returned > 0
         print_status("Found #{entries_returned} entries and #{creds_found} credentials in '#{base_dn}'.")
-      elsif ldap.get_operation_result.code == 0
+      elsif op_result.code == 0
         print_error("No entries returned for '#{base_dn}'.")
+      else
+        print_error("LDAP search failed for '#{base_dn}': #{op_result.message} (code #{op_result.code})#{op_result.error_message.present? ? " - #{op_result.error_message}" : ''}")
       end
     end
 
