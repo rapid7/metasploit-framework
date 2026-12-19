@@ -37,12 +37,16 @@ RSpec.describe Metasploit::Framework::LoginScanner::SNMP do
   end
 
   def build_snmp_packet(community:, value_asn1:, error_status: 0, oid: '1.3.6.1.2.1.1.1.0', pdu_tag: 2, version: 0)
+    version_asn1 = version.is_a?(OpenSSL::ASN1::ASN1Data) ? version : OpenSSL::ASN1::Integer(version)
+    community_asn1 = community.is_a?(OpenSSL::ASN1::ASN1Data) ? community : OpenSSL::ASN1::OctetString(community)
+    error_asn1 = error_status.is_a?(OpenSSL::ASN1::ASN1Data) ? error_status : OpenSSL::ASN1::Integer(error_status)
+
     OpenSSL::ASN1::Sequence([
-      OpenSSL::ASN1::Integer(version),
-      OpenSSL::ASN1::OctetString(community),
+      version_asn1,
+      community_asn1,
       OpenSSL::ASN1::Set.new([
         OpenSSL::ASN1::Integer(1),
-        OpenSSL::ASN1::Integer(error_status),
+        error_asn1,
         OpenSSL::ASN1::Integer(0),
         OpenSSL::ASN1::Sequence([
           OpenSSL::ASN1::Sequence([
@@ -110,6 +114,53 @@ RSpec.describe Metasploit::Framework::LoginScanner::SNMP do
       allow(sock).to receive(:timed_recvfrom).and_return(
         [echo_pkt, ['AF_INET', 161, '192.0.2.10', '192.0.2.10']],
         [wrong_oid_pkt, ['AF_INET', 161, '192.0.2.10', '192.0.2.10']],
+        [nil, nil]
+      )
+
+      snmp_scanner.send(:process_responses, 0.01)
+
+      expect(snmp_scanner.queued_results).to be_empty
+    end
+
+    it 'ignores responses with non-Integer error-status or version fields' do
+      str_error_pkt = build_snmp_packet(
+        community: 'public',
+        error_status: OpenSSL::ASN1::OctetString('abc'),
+        value_asn1: OpenSSL::ASN1::OctetString('Linux router')
+      )
+      str_version_pkt = build_snmp_packet(
+        community: 'public',
+        version: OpenSSL::ASN1::OctetString('v1'),
+        value_asn1: OpenSSL::ASN1::OctetString('Linux router')
+      )
+      allow(sock).to receive(:timed_recvfrom).and_return(
+        [str_error_pkt, ['AF_INET', 161, '192.0.2.10', '192.0.2.10']],
+        [str_version_pkt, ['AF_INET', 161, '192.0.2.10', '192.0.2.10']],
+        [nil, nil]
+      )
+
+      snmp_scanner.send(:process_responses, 0.01)
+
+      expect(snmp_scanner.queued_results).to be_empty
+    end
+
+    it 'ignores responses whose community or sysDescr.0 value is not an ASN.1 OctetString' do
+      oid_val_pkt = build_snmp_packet(
+        community: 'public',
+        value_asn1: OpenSSL::ASN1.ObjectId('1.2.3.4')
+      )
+      app_val_pkt = build_snmp_packet(
+        community: 'public',
+        value_asn1: OpenSSL::ASN1::ASN1Data.new("\xC0\x00\x02\x01", 0, :APPLICATION)
+      )
+      non_octet_comm_pkt = build_snmp_packet(
+        community: OpenSSL::ASN1::ObjectId('1.2.3.4'),
+        value_asn1: OpenSSL::ASN1::OctetString('Linux router')
+      )
+      allow(sock).to receive(:timed_recvfrom).and_return(
+        [oid_val_pkt, ['AF_INET', 161, '192.0.2.10', '192.0.2.10']],
+        [app_val_pkt, ['AF_INET', 161, '192.0.2.10', '192.0.2.10']],
+        [non_octet_comm_pkt, ['AF_INET', 161, '192.0.2.10', '192.0.2.10']],
         [nil, nil]
       )
 

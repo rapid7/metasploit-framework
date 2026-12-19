@@ -222,7 +222,15 @@ module Metasploit
           res
         end
 
-        # Process any responses on the UDP socket and queue the results
+        # Process any responses on the socket and queue matching login results.
+        # When +write_probe+ is false (read phase), responses with a non-zero
+        # error status or blank sysDescr.0 proof are ignored; when true (write
+        # probe phase), error responses such as noWritable (17) are kept so
+        # callers can distinguish read-write access.
+        #
+        # @param timeout [Float] Socket receive timeout in seconds.
+        # @param write_probe [Boolean] Whether responses come from a write probe.
+        # @return [void]
         def process_responses(timeout = 1.0, write_probe: false)
           while (res = recv_wrapper(sock, 65535, timeout))
 
@@ -335,36 +343,56 @@ module Metasploit
           ]).to_der
         end
 
-        # Parse a SNMP reply from a packet and return a response hash or nil
+        # Parse an SNMPv1/v2c GetResponse message (RFC 1157 / RFC 1901 / RFC 3416)
+        # for sysDescr.0 and return a normalized response hash or nil.
+        #
+        # @param pkt [String] Raw DER-encoded SNMP packet bytes.
+        # @return [Hash, nil] Parsed fields (+:error+, +:community+, +:proof+, +:version+), or nil if invalid.
         def parse_snmp_response(pkt)
           asn = OpenSSL::ASN1.decode(pkt)
           return unless asn.is_a?(OpenSSL::ASN1::Sequence)
 
-          snmp_vers = asn.value[0]&.value&.to_i
-          snmp_comm = asn.value[1]&.value
+          # SNMP Message: SEQUENCE { version INTEGER, community OCTET STRING, data ANY } (RFC 1157 / RFC 1901)
+          version_asn = asn.value[0]
+          comm_asn = asn.value[1]
           pdu = asn.value[2]
+          return unless version_asn.is_a?(OpenSSL::ASN1::Integer) && comm_asn.is_a?(OpenSSL::ASN1::OctetString)
+          # GetResponse-PDU / Response-PDU uses context-specific tag [2] (RFC 1157 Sec. 4.1 / RFC 3416 Sec. 3)
           return unless pdu&.tag_class == :CONTEXT_SPECIFIC && pdu.tag == SNMP_GET_RESPONSE_TAG
+          return unless pdu.value.is_a?(Array)
 
-          snmp_error = pdu.value[1]&.value&.to_i
-          snmp_data = pdu.value[3]&.value&.first
-          return unless snmp_error && snmp_comm && snmp_data
+          error_asn = pdu.value[1]
+          varbind_list = pdu.value[3]&.value
+          return unless error_asn.is_a?(OpenSSL::ASN1::Integer) && varbind_list.is_a?(Array)
 
-          snmp_oid = snmp_data.value[0]&.value
+          snmp_data = varbind_list.first
+          return unless snmp_data.is_a?(OpenSSL::ASN1::Sequence) && snmp_data.value.is_a?(Array)
+          return unless snmp_data.value[0].is_a?(OpenSSL::ASN1::ObjectId)
+
+          snmp_oid = snmp_data.value[0].value
           snmp_val = snmp_data.value[1]
           return unless snmp_oid == SYS_DESCR_OID && valid_sys_descr_asn1?(snmp_val)
 
-          snmp_vers = snmp_vers == 0 ? '1' : '2c'
+          snmp_vers = version_asn.value.to_i == 0 ? '1' : '2c'
 
-          { error: snmp_error, community: snmp_comm.to_s, proof: snmp_val.value.to_s, version: snmp_vers }
+          {
+            error: error_asn.value.to_i,
+            community: comm_asn.value.to_s,
+            proof: snmp_val.value.to_s,
+            version: snmp_vers
+          }
         rescue StandardError
           nil
         end
 
+        # Validate that a decoded sysDescr.0 varbind value is an ASN.1 OCTET STRING.
+        # RFC 3418 defines sysDescr as DisplayString (an OCTET STRING per RFC 2579),
+        # so Null, SNMPv2c context-specific exceptions, OIDs, and APPLICATION tags are rejected.
+        #
+        # @param asn_value [OpenSSL::ASN1::ASN1Data, nil] Decoded ASN.1 varbind value.
+        # @return [Boolean] True if +asn_value+ is an +OpenSSL::ASN1::OctetString+ with universal tag class.
         def valid_sys_descr_asn1?(asn_value)
-          return false if asn_value.nil? || asn_value.is_a?(OpenSSL::ASN1::Null)
-          return false if asn_value.tag_class == :CONTEXT_SPECIFIC
-
-          asn_value.value.is_a?(String)
+          asn_value.is_a?(OpenSSL::ASN1::OctetString) && asn_value.tag_class == :UNIVERSAL
         end
 
         # Create a new socket for this scanner
