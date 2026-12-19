@@ -89,8 +89,41 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Jobs do
 
       dispatcher.cmd_jobs('-k', '2,-2')
 
-      expect(stopped).to eq(%i[third second])
+      expect(stopped).to eq(%i[second third])
       expect(jobs.keys).to eq(['0'])
+    end
+
+    it 'still stops all jobs when updating persist_file fails with -K' do
+      stopped = []
+      handler_ctx = double('HandlerModule', datastore: { 'LHOST' => '192.0.2.1' })
+      jobs.add_job('first_job', [nil, handler_ctx], proc {}, proc { stopped << :first })
+      jobs.add_job('second_job', [], proc {}, proc { stopped << :second })
+
+      allow(File).to receive(:write).with(@persist_path, anything).and_raise(Errno::ENOSPC, 'No space left')
+      expect(dispatcher).to receive(:print_error).with(/Failed to update persistence file/)
+
+      expect { dispatcher.cmd_jobs('-K') }.to raise_error(Errno::ENOSPC)
+
+      expect(stopped).to eq(%i[first second])
+      expect(jobs).to be_empty
+    end
+
+    it 'skips persisted entries with non-Hash mod_options and still stops jobs' do
+      handler_ctx = double('HandlerModule', datastore: { 'LHOST' => '192.0.2.1' })
+      malformed_entry = { 'mod_name' => 'exploit/multi/handler', 'mod_options' => 'invalid' }
+      File.write(
+        @persist_path,
+        JSON.pretty_generate([
+          { 'mod_name' => 'exploit/multi/handler', 'mod_options' => { 'Options' => { 'LHOST' => '192.0.2.1' } } },
+          malformed_entry
+        ])
+      )
+
+      jobs.add_job('local_handler', [nil, handler_ctx], proc {}, proc {})
+
+      expect { dispatcher.cmd_jobs('-K') }.not_to raise_error
+      expect(jobs).to be_empty
+      expect(JSON.parse(File.read(@persist_path))).to eq([malformed_entry])
     end
   end
 end

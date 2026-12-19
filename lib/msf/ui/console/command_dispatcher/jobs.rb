@@ -136,8 +136,11 @@ module Msf
               when "-K"
                 print_line("Stopping all jobs...")
                 job_ids = framework.jobs.keys
-                remove_persisted_jobs(job_ids, clear_empty: true)
+                options_by_id = snapshot_job_options(job_ids)
                 first_error = stop_job_batch(job_ids)
+                removed_options = options_by_id.reject { |id, _| framework.jobs.key?(id.to_s) }.values
+                persist_error = remove_persisted_options(removed_options, clear_empty: true)
+                first_error ||= persist_error
                 raise first_error if first_error
               when "-i"
                 # Defer printing anything until the end of option parsing
@@ -206,8 +209,11 @@ module Msf
               print_status("Stopping the following job(s): #{job_list.join(', ')}")
 
               resolved_job_ids = resolve_job_ids(job_list).uniq
-              remove_persisted_jobs(resolved_job_ids)
+              options_by_id = snapshot_job_options(resolved_job_ids)
               first_error = stop_job_batch(resolved_job_ids, announce_each: true)
+              removed_options = options_by_id.reject { |id, _| framework.jobs.key?(id.to_s) }.values
+              persist_error = remove_persisted_options(removed_options)
+              first_error ||= persist_error
               raise first_error if first_error
             end
 
@@ -430,9 +436,23 @@ module Msf
             end
           end
 
-          def remove_persisted_jobs(job_ids, clear_empty: false)
+          def snapshot_job_options(job_ids)
+            options_by_id = {}
+            job_ids.each do |job_id|
+              job = framework.jobs[job_id.to_s]
+              next unless job
+
+              ctx_1 = job.ctx[1]
+              next if ctx_1.nil? || !ctx_1.respond_to?(:datastore)
+
+              options_by_id[job_id.to_s] = ctx_1.datastore.to_h
+            end
+            options_by_id
+          end
+
+          def remove_persisted_options(stopped_options, clear_empty: false)
             persist_file = Msf::Config.persist_file
-            return if clear_empty && !File.writable?(persist_file)
+            return nil if clear_empty && !File.writable?(persist_file)
 
             begin
               persist_list = JSON.parse(File.read(persist_file))
@@ -441,21 +461,19 @@ module Msf
               persist_list = []
             end
 
-            job_ids.each do |job_id|
-              job = framework.jobs[job_id.to_s]
-              next unless job
-
-              ctx_1 = job.ctx[1]
-              next if ctx_1.nil? || !ctx_1.respond_to?(:datastore)
-
-              payload_option = ctx_1.datastore.to_h
+            unless stopped_options.empty?
               persist_list.delete_if do |pjob|
-                pjob.is_a?(Hash) && pjob.dig('mod_options', 'Options') == payload_option
+                pjob.is_a?(Hash) && pjob['mod_options'].is_a?(Hash) && stopped_options.include?(pjob['mod_options']['Options'])
               end
             end
 
             content = clear_empty && persist_list.empty? ? '' : "#{JSON.pretty_generate(persist_list)}\n"
             File.write(persist_file, content)
+            nil
+          rescue StandardError => e
+            print_error("Failed to update persistence file #{persist_file}: #{e.message}")
+            elog("Failed to update persistence file #{persist_file}", error: e)
+            e
           end
 
           def stop_job_batch(job_ids, announce_each: false)
