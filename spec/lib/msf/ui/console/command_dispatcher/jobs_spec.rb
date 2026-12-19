@@ -112,6 +112,21 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Jobs do
       expect(Dir.children(File.dirname(@persist_path))).to eq([File.basename(@persist_path)])
     end
 
+    it 'unlinks the temp file and preserves the write error if close also raises during persist update' do
+      original_content = '[{"mod_name":"exploit/existing"}]'
+      File.write(@persist_path, original_content)
+      jobs.add_job('first_job', [], proc {}, proc {})
+
+      tmp_file = Tempfile.new(['.persist', '.tmp'], File.dirname(@persist_path))
+      allow(Tempfile).to receive(:new).and_return(tmp_file)
+      allow(tmp_file).to receive(:write).and_raise(Errno::ENOSPC, 'No space left')
+      allow(tmp_file).to receive(:close).and_raise(Errno::EIO, 'Input/output error')
+
+      expect { dispatcher.cmd_jobs('-K') }.to raise_error(Errno::ENOSPC, /No space left/)
+      expect(File.exist?(tmp_file.path)).to be(false)
+      expect(File.read(@persist_path)).to eq(original_content)
+    end
+
     it 'stops jobs with nil or non-array contexts without aborting jobs -K' do
       stopped = []
       jobs.add_job('nil_ctx_job', nil, proc {}, proc { stopped << :nil_ctx })

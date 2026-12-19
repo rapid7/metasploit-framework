@@ -137,10 +137,9 @@ module Msf
                 kill_job = true
               when "-K"
                 print_line("Stopping all jobs...")
-                job_ids = framework.jobs.keys
-                options_by_id = snapshot_job_options(job_ids)
+                job_ids, options_by_id = snapshot_jobs
                 first_error = stop_job_batch(job_ids)
-                removed_options = options_by_id.reject { |id, _| framework.jobs.key?(id.to_s) }.values
+                removed_options = options_by_id.reject { |id, _| framework.jobs.key?(id) }.values
                 persist_error = remove_persisted_options(removed_options, clear_empty: true)
                 first_error ||= persist_error
                 raise first_error if first_error
@@ -211,9 +210,9 @@ module Msf
               print_status("Stopping the following job(s): #{job_list.join(', ')}")
 
               resolved_job_ids = resolve_job_ids(job_list).uniq
-              options_by_id = snapshot_job_options(resolved_job_ids)
+              resolved_job_ids, options_by_id = snapshot_jobs(resolved_job_ids)
               first_error = stop_job_batch(resolved_job_ids, announce_each: true)
-              removed_options = options_by_id.reject { |id, _| framework.jobs.key?(id.to_s) }.values
+              removed_options = options_by_id.reject { |id, _| framework.jobs.key?(id) }.values
               persist_error = remove_persisted_options(removed_options)
               first_error ||= persist_error
               raise first_error if first_error
@@ -438,19 +437,22 @@ module Msf
             end
           end
 
-          def snapshot_job_options(job_ids)
+          def snapshot_jobs(job_ids = nil)
+            selected_ids = []
             options_by_id = {}
-            job_ids.each do |job_id|
-              job = framework.jobs[job_id.to_s]
+            pairs = job_ids ? job_ids.map { |id| [id.to_s, framework.jobs[id.to_s]] } : framework.jobs.each.to_a
+
+            pairs.each do |job_id, job|
+              selected_ids << job_id
               next unless job
 
               ctx = job.ctx
               ctx_1 = ctx.is_a?(Array) ? ctx[1] : nil
               next if ctx_1.nil? || !ctx_1.respond_to?(:datastore)
 
-              options_by_id[job_id.to_s] = ctx_1.datastore.to_h
+              options_by_id[job_id] = ctx_1.datastore.to_h
             end
-            options_by_id
+            [selected_ids, options_by_id]
           end
 
           def remove_persisted_options(stopped_options, clear_empty: false)
@@ -482,14 +484,27 @@ module Msf
           def write_persist_file_atomically(persist_file, content)
             tmp_file = Tempfile.new([".#{File.basename(persist_file)}", '.tmp'], File.dirname(persist_file))
             tmp_path = tmp_file.path
-            tmp_file.write(content)
-            tmp_file.flush
-            tmp_file.close
-            File.rename(tmp_path, persist_file)
-          ensure
-            if tmp_file
-              tmp_file.close unless tmp_file.closed?
-              File.unlink(tmp_path) if tmp_path && File.exist?(tmp_path)
+            failed = false
+            begin
+              tmp_file.write(content)
+              tmp_file.flush
+              tmp_file.close
+              File.rename(tmp_path, persist_file)
+            rescue StandardError
+              failed = true
+              raise
+            ensure
+              begin
+                tmp_file.close unless tmp_file.closed?
+              rescue StandardError
+                raise unless failed
+              ensure
+                begin
+                  File.unlink(tmp_path) if tmp_path && File.exist?(tmp_path)
+                rescue StandardError
+                  raise unless failed
+                end
+              end
             end
           end
 
