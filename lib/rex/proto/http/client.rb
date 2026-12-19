@@ -21,7 +21,8 @@ module Rex
         # Creates a new client instance
         #
         # @param [Rex::Proto::Http::HttpSubscriber] subscriber A subscriber to Http requests/responses
-        def initialize(host, port = 80, context = {}, ssl = nil, ssl_version = nil, proxies = nil, username = '', password = '', kerberos_authenticator: nil, comm: nil, subscriber: nil, sslkeylogfile: nil)
+        # @param [String, nil] ssl_cipher OpenSSL cipher list for the TLS connection, or nil for the default
+        def initialize(host, port = 80, context = {}, ssl = nil, ssl_version = nil, proxies = nil, username = '', password = '', kerberos_authenticator: nil, comm: nil, subscriber: nil, sslkeylogfile: nil, ssl_cipher: nil)
           self.hostname = host
           self.port = port.to_i
           self.context = context
@@ -34,6 +35,7 @@ module Rex
           self.comm = comm
           self.subscriber = subscriber || HttpSubscriber.new
           self.sslkeylogfile = sslkeylogfile
+          self.ssl_cipher = ssl_cipher
 
           # Take ClientRequest's defaults, but override with our own
           self.config = Http::ClientRequest::DefaultConfig.merge({
@@ -183,6 +185,7 @@ module Rex
             'Context' => context,
             'SSL' => ssl,
             'SSLVersion' => ssl_version,
+            'SSLCipher' => ssl_cipher,
             'SSLKeyLogFile' => sslkeylogfile,
             'Proxies' => proxies,
             'Timeout' => timeout,
@@ -738,7 +741,7 @@ module Rex
         protected
 
         # https
-        attr_accessor :ssl, :ssl_version # :nodoc:
+        attr_accessor :ssl, :ssl_version, :ssl_cipher # :nodoc:
 
         attr_accessor :hostname, :port # :nodoc:
 
