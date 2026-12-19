@@ -138,19 +138,19 @@ RSpec.describe Rex::Parser::WapitiDocument do
         expect(framework.db.workspace.web_vulns.first).to have_attributes(name: 'SQL Injection', port: 8443, ssl: true, path: '/items.php', query: 'id=1', pname: 'id')
       end
 
-      it 'unescapes shell-escaped curl URLs before resolving endpoint and query' do
+      it 'unescapes shell-escaped curl URLs and preserves apostrophes in double quotes' do
         escaped_report = <<~XML
           <?xml version="1.0"?><report type="security">
             <report_infos><info name="target">http://app.example.test/</info></report_infos>
             <vulnerabilities><vulnerability name="XSS"><entries><entry>
-              <method>GET</method><path>/search</path><level>2</level><info>Escaped curl</info>
-              <curl_command><![CDATA[curl "https://app.example.test:8443/search?q=a\\!1\\$2"]]></curl_command>
+              <method>GET</method><path>/it's</path><level>2</level><info>Escaped curl</info>
+              <curl_command><![CDATA[curl "https://app.example.test:8443/it's?q=a\\!1\\$2"]]></curl_command>
             </entry></entries></vulnerability></vulnerabilities>
           </report>
         XML
 
         expect { subject.parse(escaped_report) }.not_to raise_error
-        expect(framework.db.workspace.web_vulns.first).to have_attributes(port: 8443, ssl: true, path: '/search', query: 'q=a!1$2')
+        expect(framework.db.workspace.web_vulns.first).to have_attributes(port: 8443, ssl: true, path: "/it's", query: 'q=a!1$2')
       end
 
       it 'prefers the entry curl URL scheme and port over the report target URL' do
@@ -230,6 +230,21 @@ RSpec.describe Rex::Parser::WapitiDocument do
 
         expect { subject.parse(proxy_report) }.not_to raise_error
         expect(framework.db.workspace.web_vulns.first).to have_attributes(host: '192.0.2.30', port: 8443, ssl: true, path: '/files/read', query: 'name=etc')
+      end
+
+      it 'falls back to report target when an entry URL lacks a hostname' do
+        malformed_req_report = <<~XML
+          <?xml version="1.0"?><report type="security">
+            <report_infos><info name="target">http://app.example.test/</info></report_infos>
+            <vulnerabilities><vulnerability name="XSS"><entries><entry>
+              <method>GET</method><level>2</level><info>Missing host in req</info>
+              <http_request><![CDATA[GET https:///items?id=1 HTTP/1.1]]></http_request>
+            </entry></entries></vulnerability></vulnerabilities>
+          </report>
+        XML
+
+        expect { subject.parse(malformed_req_report) }.not_to raise_error
+        expect(framework.db.workspace.web_vulns.first).to have_attributes(host: '192.0.2.10', port: 80, ssl: false, path: '/items', query: 'id=1')
       end
     end
 

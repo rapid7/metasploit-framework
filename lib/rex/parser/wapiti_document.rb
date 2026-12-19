@@ -241,10 +241,10 @@ module Rex
     end
 
     def extract_entry_target
-      target_uri = parse_uri(@state[:target_url])
+      target_uri = parse_endpoint_uri(@state[:target_url])
       curl_uri = parse_curl_uri(@state[:curl_command])
       req_method, req_target, host_header = parse_http_request(@state[:http_request])
-      req_uri = parse_uri(req_target) if req_target&.match?(%r{\Ahttps?://}i)
+      req_uri = parse_endpoint_uri(req_target) if req_target&.match?(%r{\Ahttps?://}i)
 
       base_uri = curl_uri || req_uri || target_uri
       ssl = base_uri&.scheme == 'https'
@@ -291,8 +291,14 @@ module Rex
     def parse_curl_uri(curl_command)
       return nil if curl_command.nil? || curl_command.strip.empty?
 
-      match = curl_command.match(%r{https?://(?:\\.|[^\s"'\\])+})
-      match ? parse_uri(match[0].gsub(/\\(.)/, '\1')) : nil
+      raw_url = if (match = curl_command.match(%r{"(https?://(?:\\.|[^"\s\\])+)"}))
+                  match[1].gsub(/\\(.)/, '\1')
+                elsif (match = curl_command.match(%r{'(https?://[^'\s]+)'}))
+                  match[1]
+                elsif (match = curl_command.match(%r{https?://(?:\\.|[^\s"'\\])+}))
+                  match[0].gsub(/\\(.)/, '\1')
+                end
+      parse_endpoint_uri(raw_url)
     end
 
     def parse_http_request(raw_request)
@@ -305,6 +311,13 @@ module Rex
       host_line = header_lines.find { |line| line.match?(/\Ahost:\s*/i) }
       host_header = host_line&.sub(/\Ahost:\s*/i, '')&.strip
       [req_method, req_target, host_header]
+    end
+
+    def parse_endpoint_uri(raw)
+      uri = parse_uri(raw)
+      return nil if uri.nil? || uri.hostname.nil? || uri.hostname.empty?
+
+      uri
     end
 
     def parse_uri(raw)
@@ -325,7 +338,8 @@ module Rex
       return @reported_sites[key] if @reported_sites.key?(key)
 
       db.emit(:address, address, &block) if block
-      site = db_report(:web_site, { host: address, port: port, vhost: vhost, ssl: ssl })
+      site_result = db_report(:web_site, { host: address, port: port, vhost: vhost, ssl: ssl })
+      site = site_result.is_a?(Hash) ? site_result[:web_site] : site_result
       @reported_sites[key] = site
       site
     end
@@ -338,7 +352,7 @@ module Rex
       rescue StandardError
         nil
       end
-      @resolv_cache[host] = address
+      @resolv_cache[host] = address if address && !address.empty?
       address
     end
 
