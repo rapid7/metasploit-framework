@@ -125,9 +125,11 @@ module Msf
         cert_path = args[0]
         if cert_path.blank?
           @gotify_sslcert_path = nil
+          @gotify_sslcert_cleared = true
           print_status('Set Gotify ssl_mode OFF!')
         elsif ::File.file?(cert_path) && ::File.readable?(cert_path)
           @gotify_sslcert_path = cert_path
+          @gotify_sslcert_cleared = false
           print_status("Set Gotify ssl_mode ON! Your cert path is #{gotify_sslcert_path}")
         else
           print_error("Invalid or unreadable Gotify SSL certificate path: #{cert_path}")
@@ -233,8 +235,10 @@ module Msf
         ini[name]['gotify_address'] = gotify_address.to_s unless gotify_address.blank?
         if !gotify_sslcert_path.blank?
           ini[name]['gotify_sslcert_path'] = gotify_sslcert_path.to_s
-        elsif instance_variable_defined?(:@gotify_sslcert_path)
+          @gotify_sslcert_cleared = false
+        elsif @gotify_sslcert_cleared
           ini[name].delete('gotify_sslcert_path')
+          @gotify_sslcert_cleared = false
         end
         ini[name]['serverjang_webhook'] = serverjang_webhook.to_s unless serverjang_webhook.blank?
         ini.to_file(config_file)
@@ -313,13 +317,12 @@ module Msf
         http = Net::HTTP.new(uri_parser.host, uri_parser.port)
         http.use_ssl = uri_parser.scheme == 'https'
         begin
-          unless gotify_sslcert_path.blank?
+          if uri_parser.scheme == 'https' && !gotify_sslcert_path.blank?
             unless ::File.file?(gotify_sslcert_path) && ::File.readable?(gotify_sslcert_path)
               print_error("Failed to send Gotify notification: SSL certificate file '#{gotify_sslcert_path}' is missing or unreadable")
               return nil
             end
 
-            http.use_ssl = true
             http.verify_mode = OpenSSL::SSL::VERIFY_PEER
             store = OpenSSL::X509::Store.new
             store.add_file(gotify_sslcert_path)

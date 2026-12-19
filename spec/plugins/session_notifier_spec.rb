@@ -162,6 +162,26 @@ RSpec.describe Msf::Plugin::SessionNotifier::SessionNotifierCommandDispatcher do
       dispatcher.cmd_save_session_notifier_settings
 
       expect(Rex::Parser::Ini.new(@path)['SessionNotifier']).not_to have_key('gotify_sslcert_path')
+
+      ini = Rex::Parser::Ini.new(@path)
+      ini['SessionNotifier']['gotify_sslcert_path'] = cert_path
+      ini.to_file(@path)
+      dispatcher.cmd_save_session_notifier_settings
+
+      expect(Rex::Parser::Ini.new(@path)['SessionNotifier']['gotify_sslcert_path']).to eq(cert_path)
+    end
+
+    it 'does not force SSL for http Gotify URLs even when gotify_sslcert_path is set' do
+      cert_path = File.join(File.dirname(@path), 'gotify.pem')
+      File.write(cert_path, 'dummy-cert')
+      dispatcher.instance_variable_set(:@gotify_address, 'http://192.0.2.20/message?token=abc')
+      dispatcher.instance_variable_set(:@gotify_sslcert_path, cert_path)
+
+      expect(http).to receive(:use_ssl=).with(false)
+      expect(http).not_to receive(:cert_store=)
+      expect(http).to receive(:request).and_return(response)
+
+      dispatcher.send(:send_text_to_gotify, session)
     end
 
     it 'preserves existing gotify_sslcert_path when given a non-blank unreadable replacement path' do
