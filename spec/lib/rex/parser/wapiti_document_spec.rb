@@ -124,35 +124,33 @@ RSpec.describe Rex::Parser::WapitiDocument do
         expect(framework.db.workspace.web_vulns).to be_empty
       end
 
-      it 'falls back to curl_command URL when target info and http_request are omitted' do
+      it 'recovers endpoint and query from curl_command when http_request is omitted, even if path is present' do
         curl_only_report = <<~XML
-          <?xml version="1.0"?>
-          <report type="security">
-            <vulnerabilities>
-              <vulnerability name="SQL Injection">
-                <entries>
-                  <entry>
-                    <method>GET</method>
-                    <level>4</level>
-                    <parameter>id</parameter>
-                    <info>SQLi via id</info>
-                    <curl_command><![CDATA[curl "https://app.example.test:8443/items.php?id=1"]]></curl_command>
-                  </entry>
-                </entries>
-              </vulnerability>
-            </vulnerabilities>
+          <?xml version="1.0"?><report type="security">
+            <vulnerabilities><vulnerability name="SQL Injection"><entries><entry>
+              <method>GET</method><path>/items.php</path><level>4</level><parameter>id</parameter><info>SQLi via id</info>
+              <curl_command><![CDATA[curl "https://app.example.test:8443/items.php?id=1"]]></curl_command>
+            </entry></entries></vulnerability></vulnerabilities>
           </report>
         XML
 
         expect { subject.parse(curl_only_report) }.not_to raise_error
-        expect(framework.db.workspace.web_vulns.first).to have_attributes(
-          name: 'SQL Injection',
-          port: 8443,
-          ssl: true,
-          path: '/items.php',
-          query: 'id=1',
-          pname: 'id'
-        )
+        expect(framework.db.workspace.web_vulns.first).to have_attributes(name: 'SQL Injection', port: 8443, ssl: true, path: '/items.php', query: 'id=1', pname: 'id')
+      end
+
+      it 'unescapes shell-escaped curl URLs before resolving endpoint and query' do
+        escaped_report = <<~XML
+          <?xml version="1.0"?><report type="security">
+            <report_infos><info name="target">http://app.example.test/</info></report_infos>
+            <vulnerabilities><vulnerability name="XSS"><entries><entry>
+              <method>GET</method><path>/search</path><level>2</level><info>Escaped curl</info>
+              <curl_command><![CDATA[curl "https://app.example.test:8443/search?q=a\\!1\\$2"]]></curl_command>
+            </entry></entries></vulnerability></vulnerabilities>
+          </report>
+        XML
+
+        expect { subject.parse(escaped_report) }.not_to raise_error
+        expect(framework.db.workspace.web_vulns.first).to have_attributes(port: 8443, ssl: true, path: '/search', query: 'q=a!1$2')
       end
 
       it 'prefers the entry curl URL scheme and port over the report target URL' do
@@ -218,19 +216,20 @@ RSpec.describe Rex::Parser::WapitiDocument do
         expect(framework.db.workspace.web_vulns.first).to have_attributes(name: 'Cross Site Scripting', host: '192.0.2.25', port: 9443, path: '/indented', query: 'q=1')
       end
 
-      it 'extracts path and query cleanly from absolute-URI HTTP request targets' do
+      it 'retains authority, port, SSL, path, and query from absolute-URI HTTP request targets' do
+        allow(Rex::Socket).to receive(:resolv_to_dotted).with('proxy.example.test').and_return('192.0.2.30')
         proxy_report = <<~XML
           <?xml version="1.0"?><report type="security">
-            <report_infos><info name="target">https://app.example.test:8443/</info></report_infos>
+            <report_infos><info name="target">http://app.example.test/</info></report_infos>
             <vulnerabilities><vulnerability name="Path Traversal"><entries><entry>
               <method>GET</method><level>3</level><info>Traversal</info>
-              <http_request><![CDATA[GET https://app.example.test:8443/files/read?name=etc HTTP/1.1\nhost: app.example.test:8443]]></http_request>
+              <http_request><![CDATA[GET https://proxy.example.test:8443/files/read?name=etc HTTP/1.1]]></http_request>
             </entry></entries></vulnerability></vulnerabilities>
           </report>
         XML
 
         expect { subject.parse(proxy_report) }.not_to raise_error
-        expect(framework.db.workspace.web_vulns.first).to have_attributes(path: '/files/read', query: 'name=etc')
+        expect(framework.db.workspace.web_vulns.first).to have_attributes(host: '192.0.2.30', port: 8443, ssl: true, path: '/files/read', query: 'name=etc')
       end
     end
 

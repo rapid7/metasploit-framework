@@ -142,8 +142,8 @@ module Rex
 
       proto = url.split(':')[0]
       url_parts = url.split('/')
-      path = '/' + (url_parts[3..]&.join('/').to_s)
-      query = url.split('?', 2)[1]
+      path = "/#{url_parts[3..]&.join('/')}"
+      query = url.split('?')[1]
 
       web_vuln_info = {}
       web_vuln_info[:web_site] = "#{proto}://#{host}:#{port}"
@@ -244,8 +244,9 @@ module Rex
       target_uri = parse_uri(@state[:target_url])
       curl_uri = parse_curl_uri(@state[:curl_command])
       req_method, req_target, host_header = parse_http_request(@state[:http_request])
+      req_uri = parse_uri(req_target) if req_target&.match?(%r{\Ahttps?://}i)
 
-      base_uri = curl_uri || target_uri
+      base_uri = curl_uri || req_uri || target_uri
       ssl = base_uri&.scheme == 'https'
       header_uri = parse_uri("#{ssl ? 'https' : 'http'}://#{host_header}") if host_header && !host_header.empty?
 
@@ -269,8 +270,12 @@ module Rex
       path = "/#{path}" unless path.start_with?('/')
       if (query.nil? || query.empty?) && req_target&.include?('?')
         _, query = extract_path_and_query(req_target).split('?', 2)
-      elsif used_base_resource && (query.nil? || query.empty?) && base_uri&.query && !base_uri.query.empty?
-        query = base_uri.query
+      elsif (query.nil? || query.empty?) && (req_target.nil? || req_target.empty?)
+        if curl_uri&.query && !curl_uri.query.empty?
+          query = curl_uri.query
+        elsif used_base_resource && base_uri&.query && !base_uri.query.empty?
+          query = base_uri.query
+        end
       end
 
       {
@@ -286,8 +291,8 @@ module Rex
     def parse_curl_uri(curl_command)
       return nil if curl_command.nil? || curl_command.strip.empty?
 
-      match = curl_command.match(%r{https?://[^\s"']+})
-      match ? parse_uri(match[0]) : nil
+      match = curl_command.match(%r{https?://(?:\\.|[^\s"'\\])+})
+      match ? parse_uri(match[0].gsub(/\\(.)/, '\1')) : nil
     end
 
     def parse_http_request(raw_request)
@@ -340,7 +345,7 @@ module Rex
     def extract_path_and_query(raw_target)
       return '/' if raw_target.nil? || raw_target.empty?
 
-      if raw_target.start_with?('http://', 'https://')
+      if raw_target.match?(%r{\Ahttps?://}i)
         uri = parse_uri(raw_target)
         return uri.request_uri if uri.respond_to?(:request_uri)
       end
