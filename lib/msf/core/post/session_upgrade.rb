@@ -179,16 +179,19 @@ module Msf::Post::SessionUpgrade
     handler_mod.datastore['LPORT'] = lport
     handler_mod.datastore['ExitOnSession'] = true
 
-    handler_mod.exploit_simple({
-      'Payload' => payload_name,
-      'LocalInput' => user_input,
-      'LocalOutput' => user_output,
-      'RunAsJob' => true
-    })
-
-    # Record the job before waiting, so cleanup can stop it if the wait is interrupted
-    job_id = handler_mod.job_id.to_s
-    @upgrade_handler_job_id = job_id unless job_id.empty?
+    # An interrupt that arrives while the job is being created is held back until the job ID is recorded, so the
+    # cleanup in run_upgrade can always stop the job that was started.
+    job_id = nil
+    Thread.handle_interrupt(Interrupt => :never) do
+      handler_mod.exploit_simple({
+        'Payload' => payload_name,
+        'LocalInput' => user_input,
+        'LocalOutput' => user_output,
+        'RunAsJob' => true
+      })
+      job_id = handler_mod.job_id.to_s
+      @upgrade_handler_job_id = job_id unless job_id.empty?
+    end
 
     # Allow handler time to bind; if it fails, the job disappears
     Rex::ThreadSafe.sleep(2)

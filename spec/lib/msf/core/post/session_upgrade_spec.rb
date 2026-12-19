@@ -213,6 +213,19 @@ RSpec.describe Msf::Post::SessionUpgrade do
       expect(subject.instance_variable_get(:@upgrade_handler_job_id)).to eq('42')
     end
 
+    it 'holds back an interrupt that arrives while the job is being created' do
+      main = Thread.current
+      allow(handler_mod).to receive(:exploit_simple) do
+        Thread.new { main.raise(Interrupt) }.join
+        sleep 0.2
+        expect(subject.instance_variable_get(:@upgrade_handler_job_id)).to be_nil
+      end
+
+      expect { subject.send(:start_upgrade_handler, '192.0.2.1') }.to raise_error(Interrupt)
+
+      expect(subject.instance_variable_get(:@upgrade_handler_job_id)).to eq('42')
+    end
+
     it 'does not keep a job that is gone after the wait' do
       allow(mock_jobs).to receive(:[]).and_return(nil)
 
