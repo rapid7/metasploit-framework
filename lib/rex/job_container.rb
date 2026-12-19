@@ -74,8 +74,9 @@ class JobContainer < Hash
       begin
         j.stop
       ensure
-        remove_job(j)
+        removed = remove_job(j)
       end
+      removed
     end
   end
 

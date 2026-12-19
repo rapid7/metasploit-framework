@@ -6,11 +6,15 @@ RSpec.describe Rex::JobContainer do
   subject(:container) { described_class.new }
 
   describe '#stop_job' do
-    it 'removes the job after stopping it normally' do
+    it 'removes and returns the job after stopping it normally' do
       job = container.add_job('clean_job', [], proc {}, proc {})
 
-      expect { container.stop_job(job.jid) }.not_to raise_error
+      expect(container.stop_job(job.jid)).to eq(job)
       expect(container).to be_empty
+    end
+
+    it 'returns nil for an unknown job identifier' do
+      expect(container.stop_job('999')).to be_nil
     end
 
     it 'still removes the job from the container when cleanup raises an error' do

@@ -135,10 +135,10 @@ module Msf
                 kill_job = true
               when "-K"
                 print_line("Stopping all jobs...")
-                framework.jobs.each_key do |i|
-                  stop_job_safely(i)
-                end
-                File.write(Msf::Config.persist_file, '') if File.writable?(Msf::Config.persist_file)
+                job_ids = framework.jobs.keys
+                remove_persisted_jobs(job_ids, clear_empty: true)
+                first_error = stop_job_batch(job_ids)
+                raise first_error if first_error
               when "-i"
                 # Defer printing anything until the end of option parsing
                 # so we can check for the verbose flag.
@@ -205,38 +205,10 @@ module Msf
 
               print_status("Stopping the following job(s): #{job_list.join(', ')}")
 
-              # Remove  the persistent job when match the option of payload.
-              begin
-                persist_list = JSON.parse(File.read(Msf::Config.persist_file))
-              rescue Errno::ENOENT, JSON::ParserError
-                persist_list = []
-              end
-
-              # Remove persistence by job id.
-              job_list.map(&:to_s).each do |job_id|
-                job_id = job_id.to_i < 0 ? framework.jobs.keys[job_id.to_i] : job_id
-                if framework.jobs.key?(job_id)
-                  ctx_1 = framework.jobs[job_id.to_s].ctx[1]
-                  next if ctx_1.nil? || !ctx_1.respond_to?(:datastore)  # next if no payload context in the job
-                  payload_option = ctx_1.datastore
-                  persist_list.delete_if{|pjob|pjob['mod_options']['Options'] == payload_option.to_h}
-                end
-              end
-              # Write persist job back to config file.
-              File.open(Msf::Config.persist_file,"w") do |file|
-                file.puts(JSON.pretty_generate(persist_list))
-              end
-
-              # Stop the job by job id.
-              job_list.map(&:to_s).each do |job_id|
-                job_id = job_id.to_i < 0 ? framework.jobs.keys[job_id.to_i] : job_id
-                if framework.jobs.key?(job_id)
-                  print_status("Stopping job #{job_id}")
-                  stop_job_safely(job_id)
-                else
-                  print_error("Invalid job identifier: #{job_id}")
-                end
-              end
+              resolved_job_ids = resolve_job_ids(job_list).uniq
+              remove_persisted_jobs(resolved_job_ids)
+              first_error = stop_job_batch(resolved_job_ids, announce_each: true)
+              raise first_error if first_error
             end
 
           end
@@ -450,11 +422,66 @@ module Msf
 
           private
 
+          def resolve_job_ids(job_list)
+            current_keys = framework.jobs.keys
+            job_list.map do |raw_id|
+              job_id = raw_id.to_s
+              job_id.to_i < 0 ? (current_keys[job_id.to_i] || job_id) : job_id
+            end
+          end
+
+          def remove_persisted_jobs(job_ids, clear_empty: false)
+            persist_file = Msf::Config.persist_file
+            return if clear_empty && !File.writable?(persist_file)
+
+            begin
+              persist_list = JSON.parse(File.read(persist_file))
+              persist_list = [] unless persist_list.is_a?(Array)
+            rescue Errno::ENOENT, JSON::ParserError
+              persist_list = []
+            end
+
+            job_ids.each do |job_id|
+              job = framework.jobs[job_id.to_s]
+              next unless job
+
+              ctx_1 = job.ctx[1]
+              next if ctx_1.nil? || !ctx_1.respond_to?(:datastore)
+
+              payload_option = ctx_1.datastore.to_h
+              persist_list.delete_if do |pjob|
+                pjob.is_a?(Hash) && pjob.dig('mod_options', 'Options') == payload_option
+              end
+            end
+
+            content = clear_empty && persist_list.empty? ? '' : "#{JSON.pretty_generate(persist_list)}\n"
+            File.write(persist_file, content)
+          end
+
+          def stop_job_batch(job_ids, announce_each: false)
+            first_error = nil
+            job_ids.each do |job_id|
+              if announce_each
+                unless framework.jobs.key?(job_id)
+                  print_error("Invalid job identifier: #{job_id}")
+                  next
+                end
+                print_status("Stopping job #{job_id}")
+              end
+
+              error = stop_job_safely(job_id)
+              first_error ||= error
+            end
+            first_error
+          end
+
           def stop_job_safely(job_id)
             framework.jobs.stop_job(job_id)
+            nil
           rescue StandardError => e
             print_error("Failed to stop job #{job_id}: #{e.message}")
             elog("Failed to stop job #{job_id}", error: e)
+            e
           end
         end
       end

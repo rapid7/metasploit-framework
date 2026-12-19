@@ -12,7 +12,7 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Jobs do
   around do |example|
     Dir.mktmpdir do |dir|
       @persist_path = File.join(dir, 'persist')
-      File.write(@persist_path, '[{"mod_name":"exploit/test"}]')
+      File.write(@persist_path, '[]')
       example.run
     end
   end
@@ -27,33 +27,70 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Jobs do
   end
 
   describe '#cmd_jobs' do
-    it 'stops all remaining jobs and clears persist_file when one job cleanup raises with -K' do
+    it 'stops all remaining jobs, clears matched persisted entries, and re-raises the first error with -K' do
       stopped = []
-      jobs.add_job('failing_cleanup', [], proc {}, proc { raise StandardError, 'connection refused' })
+      handler_ctx = double('HandlerModule', datastore: { 'LHOST' => '192.0.2.1' })
+      File.write(
+        @persist_path,
+        JSON.pretty_generate([{ 'mod_name' => 'exploit/multi/handler', 'mod_options' => { 'Options' => { 'LHOST' => '192.0.2.1' } } }])
+      )
+
+      jobs.add_job('failing_cleanup', [nil, handler_ctx], proc {}, proc { raise StandardError, 'connection refused' })
       jobs.add_job('second_job', [], proc {}, proc { stopped << :second })
       jobs.add_job('third_job', [], proc {}, proc { stopped << :third })
 
       expect(dispatcher).to receive(:print_error).with('Failed to stop job 0: connection refused')
       expect(dispatcher).to receive(:elog).with('Failed to stop job 0', error: instance_of(StandardError))
 
-      dispatcher.cmd_jobs('-K')
+      expect { dispatcher.cmd_jobs('-K') }.to raise_error(StandardError, 'connection refused')
 
       expect(stopped).to eq(%i[second third])
       expect(jobs).to be_empty
       expect(File.read(@persist_path)).to eq('')
     end
 
-    it 'continues stopping subsequent jobs when one job cleanup raises with -k' do
+    it 'preserves unrelated persisted entries when stopping all jobs with -K' do
+      handler_ctx = double('HandlerModule', datastore: { 'LHOST' => '192.0.2.1' })
+      unrelated_entry = { 'mod_name' => 'exploit/multi/handler', 'mod_options' => { 'Options' => { 'LHOST' => '192.0.2.2' } } }
+      File.write(
+        @persist_path,
+        JSON.pretty_generate([
+          { 'mod_name' => 'exploit/multi/handler', 'mod_options' => { 'Options' => { 'LHOST' => '192.0.2.1' } } },
+          unrelated_entry
+        ])
+      )
+
+      jobs.add_job('local_handler', [nil, handler_ctx], proc {}, proc {})
+
+      dispatcher.cmd_jobs('-K')
+
+      expect(jobs).to be_empty
+      expect(JSON.parse(File.read(@persist_path))).to eq([unrelated_entry])
+    end
+
+    it 'continues stopping subsequent jobs and re-raises the first error with -k' do
       stopped = []
       jobs.add_job('failing_cleanup', [], proc {}, proc { raise StandardError, 'timeout' })
       jobs.add_job('second_job', [], proc {}, proc { stopped << :second })
 
       expect(dispatcher).to receive(:print_error).with('Failed to stop job 0: timeout')
 
-      dispatcher.cmd_jobs('-k', '0,1')
+      expect { dispatcher.cmd_jobs('-k', '0,1') }.to raise_error(StandardError, 'timeout')
 
       expect(stopped).to eq([:second])
       expect(jobs).to be_empty
+    end
+
+    it 'resolves negative job indices once before removing jobs with -k' do
+      stopped = []
+      jobs.add_job('first_job', [], proc {}, proc { stopped << :first })
+      jobs.add_job('second_job', [], proc {}, proc { stopped << :second })
+      jobs.add_job('third_job', [], proc {}, proc { stopped << :third })
+
+      dispatcher.cmd_jobs('-k', '2,-2')
+
+      expect(stopped).to eq(%i[third second])
+      expect(jobs.keys).to eq(['0'])
     end
   end
 end
