@@ -293,6 +293,9 @@ class SessionManager < Hash
   # Serialize database-record checks and assignments that must stay consistent
   # with workspace recovery writes performed by other callers.
   #
+  # @yield Runs the given block while holding the session database lock.
+  # @return [Object] The value returned by the block.
+  #
   def synchronize_db_records(&)
     mutex.synchronize(&)
   end

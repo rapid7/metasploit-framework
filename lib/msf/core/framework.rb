@@ -446,7 +446,11 @@ class FrameworkEventSubscriber
   def on_session_open(session)
     opts = { :datastore => session.exploit_datastore.to_h, :critical => true }
     session_event('session_open', session, opts)
-    framework.db.report_session(:session => session)
+    if framework.sessions.respond_to?(:synchronize_db_records)
+      framework.sessions.synchronize_db_records { framework.db.report_session(:session => session) }
+    else
+      framework.db.report_session(:session => session)
+    end
   end
 
   ##

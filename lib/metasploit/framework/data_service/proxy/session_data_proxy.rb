@@ -54,7 +54,7 @@ module SessionDataProxy
         # a record that workspace recovery reported.
         if is_msf_session
           assign_db_record = proc do
-            if msf_session.db_record.nil? || msf_session.db_record.id == original_db_record_id
+            if msf_session.db_record && original_db_record_id && msf_session.db_record.id == original_db_record_id
               msf_session.db_record = mdm_session
             end
           end

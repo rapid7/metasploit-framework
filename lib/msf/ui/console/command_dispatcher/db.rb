@@ -353,7 +353,7 @@ class Db
         session.db_record = nil
         session.workspace = workspace.name
         framework.db.report_session(session: session, workspace: workspace)
-        unless session.alive?
+        if !session.alive? && session.db_record
           framework.db.update_session(id: session.db_record.id, closed_at: Time.now.utc, close_reason: session.db_record.close_reason)
         end
       end
@@ -362,6 +362,11 @@ class Db
     end
   end
 
+  # Run a block while holding the session database lock.
+  #
+  # @yield Runs the given block while holding the session database lock.
+  # @return [Object] The value returned by the block.
+  #
   def with_session_db_lock(&)
     if framework.sessions.respond_to?(:synchronize_db_records)
       framework.sessions.synchronize_db_records(&)

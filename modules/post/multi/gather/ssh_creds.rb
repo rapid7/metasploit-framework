@@ -135,7 +135,8 @@ class MetasploitModule < Msf::Post
   end
 
   def recover_session_origin
-    return false unless session_db_id.nil? && framework.db&.active
+    return true unless session_db_id.nil?
+    return false unless framework.db&.active
 
     workspace = framework.db.workspace
     with_session_db_lock do
@@ -150,6 +151,11 @@ class MetasploitModule < Msf::Post
     false
   end
 
+  # Run a block while holding the session database lock.
+  #
+  # @yield Runs the given block while holding the session database lock.
+  # @return [Object] The value returned by the block.
+  #
   def with_session_db_lock(&)
     if framework.sessions.respond_to?(:synchronize_db_records)
       framework.sessions.synchronize_db_records(&)
