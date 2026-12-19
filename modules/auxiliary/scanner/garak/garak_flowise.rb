@@ -156,12 +156,14 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   # Host header value for a name-based proxy, or nil when VHOST is unset or equals the target address.
+  # This matches Rex::Proto::Http::ClientRequest#set_host_header, which sent the header during discovery:
+  # IPv6 literals are bracketed and the port is added unless it is 80 or 443.
   def vhost_header(ip)
     vhost = datastore['VHOST'].to_s
     return nil if vhost.empty? || vhost == ip
 
-    default_port = ssl ? 443 : 80
-    rport.to_i == default_port ? vhost : "#{vhost}:#{rport}"
+    vhost = "[#{vhost}]" if Rex::Socket.is_ipv6?(vhost)
+    [80, 443].include?(rport.to_i) ? vhost : "#{vhost}:#{rport}"
   end
 
   def generator_config(target, ip)
