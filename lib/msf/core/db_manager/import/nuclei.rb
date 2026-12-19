@@ -41,15 +41,17 @@ module Msf::DBManager::Import::Nuclei
     wspace = Msf::Util::DBManager.process_opts_workspace(args, framework).name
     bl = validate_ips(args[:blacklist]) ? args[:blacklist].split : []
 
-    args[:data].to_s.each_line do |line|
+    entries = args[:data].to_s.each_line.filter_map do |line|
       next if line.strip.blank?
 
       begin
-        data = JSON.parse(line)
+        JSON.parse(line)
       rescue JSON::ParserError => e
         raise Msf::DBImportError, "Invalid Nuclei JSONL: #{e.message}"
       end
+    end
 
+    entries.each do |data|
       import_nuclei_entry(data, wspace, bl, args, &block)
     end
   end
@@ -64,7 +66,7 @@ module Msf::DBManager::Import::Nuclei
 
     yield(:address, ip) if block
 
-    vhost, port, service = parse_nuclei_target(data['matched-at'] || data['host'])
+    vhost, port, service = parse_nuclei_target(data['matched-at'].presence || data['host'], entry_ip: ip)
 
     template_id = data['template-id']
     matcher_name = data['matcher-name']
@@ -115,12 +117,12 @@ module Msf::DBManager::Import::Nuclei
     msf_import_vuln(vuln)
   end
 
-  def parse_nuclei_target(target)
+  def parse_nuclei_target(target, entry_ip: nil)
     return [nil, 0, nil] if target.blank?
 
     raw = target.to_s.strip
     unless raw.include?('://')
-      raw = bracket_ipv6_target(raw)
+      raw = bracket_ipv6_target(raw, entry_ip)
       raw = "tcp://#{raw}"
     end
 
@@ -131,14 +133,17 @@ module Msf::DBManager::Import::Nuclei
     [nil, 0, nil]
   end
 
-  def bracket_ipv6_target(raw)
-    return (raw.include?(':') ? "[#{raw}]" : raw) if valid_ip?(raw)
-    return raw unless raw.count(':') > 1 && !raw.start_with?('[')
+  def bracket_ipv6_target(raw, entry_ip = nil)
+    return raw if raw.start_with?('[')
 
-    host_part, _sep, port_part = raw.rpartition(':')
-    return raw unless port_part.match?(/\A\d+\z/) && valid_ip?(host_part)
+    if raw.count(':') > 1
+      host_part, _sep, port_part = raw.rpartition(':')
+      if port_part.match?(/\A\d+\z/) && valid_ip?(host_part) && (entry_ip == host_part || !valid_ip?(raw))
+        return "[#{host_part}]:#{port_part}"
+      end
+    end
 
-    "[#{host_part}]:#{port_part}"
+    valid_ip?(raw) && raw.include?(':') ? "[#{raw}]" : raw
   end
 
   def valid_ip?(value)

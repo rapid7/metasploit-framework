@@ -74,11 +74,12 @@ RSpec.describe Msf::DBManager::Import::Nuclei do
       )
     end
 
-    it 'does not crash when matched-at and info are missing' do
+    it 'does not crash when matched-at is missing or empty and falls back to host' do
       payload = [
         {
           'template-id' => 'dns-check',
           'ip' => '192.0.2.20',
+          'matched-at' => '',
           'host' => '2001:db8::1'
         }
       ].to_json
@@ -88,6 +89,43 @@ RSpec.describe Msf::DBManager::Import::Nuclei do
       expect(importer.notes.size).to eq(1)
       expect(importer.notes.first).to include(host: '192.0.2.20', vhost: '2001:db8::1', port: 0, sname: 'tcp')
       expect(importer.vulns).to be_empty
+    end
+
+    it 'disambiguates compressed IPv6 host:port when host matches ip' do
+      payload = [
+        {
+          'template-id' => 'ssh-banner',
+          'ip' => '2001:db8::1',
+          'matched-at' => '2001:db8::1:22',
+          'info' => { 'name' => 'SSH Banner', 'severity' => 'info' }
+        }
+      ].to_json
+
+      importer.import_nuclei_json(data: payload)
+
+      expect(importer.notes.first).to include(vhost: '2001:db8::1', port: 22, sname: 'tcp')
+    end
+
+    it 'preserves already bracketed IPv6 targets with and without ports' do
+      payload = [
+        {
+          'template-id' => 'bare-bracketed',
+          'ip' => '2001:db8::1',
+          'matched-at' => '[2001:db8::1]',
+          'info' => { 'name' => 'Bare Bracketed', 'severity' => 'info' }
+        },
+        {
+          'template-id' => 'port-bracketed',
+          'ip' => '2001:db8::1',
+          'matched-at' => '[2001:db8::1]:22',
+          'info' => { 'name' => 'Port Bracketed', 'severity' => 'info' }
+        }
+      ].to_json
+
+      importer.import_nuclei_json(data: payload)
+
+      expect(importer.notes[0]).to include(vhost: '2001:db8::1', port: 0, sname: 'tcp')
+      expect(importer.notes[1]).to include(vhost: '2001:db8::1', port: 22, sname: 'tcp')
     end
 
     it 'handles unbracketed full IPv6 host:port in matched-at' do
@@ -147,8 +185,15 @@ RSpec.describe Msf::DBManager::Import::Nuclei do
       expect(importer.vulns.map { |v| v[:host] }).to eq(['192.0.2.10'])
     end
 
-    it 'raises Msf::DBImportError on malformed JSONL lines' do
-      expect { importer.import_nuclei_jsonl(data: "{bad}\n") }.to raise_error(Msf::DBImportError, /Invalid Nuclei JSONL/)
+    it 'raises Msf::DBImportError before writing any records when a later JSONL line is malformed' do
+      lines = [
+        { 'template-id' => 't1', 'ip' => '192.0.2.10', 'matched-at' => 'http://192.0.2.10:80/', 'info' => { 'name' => 'One', 'severity' => 'high' } }.to_json,
+        '{bad}'
+      ].join("\n")
+
+      expect { importer.import_nuclei_jsonl(data: lines) }.to raise_error(Msf::DBImportError, /Invalid Nuclei JSONL/)
+      expect(importer.notes).to be_empty
+      expect(importer.vulns).to be_empty
     end
   end
 end
