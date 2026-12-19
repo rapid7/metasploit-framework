@@ -498,6 +498,7 @@ class RPC_Module < RPC_Base
   def rpc_execute(mtype, mname, opts)
     _validate_options!(opts)
     mod = _find_module(mtype,mname)
+    _validate_array_options!(opts, mod, mtype)
 
     case mtype
       when 'exploit'
@@ -528,6 +529,7 @@ class RPC_Module < RPC_Base
   def rpc_check(mtype, mname, opts)
     _validate_options!(opts)
     mod = _find_module(mtype, mname)
+    _validate_array_options!(opts, mod, mtype)
     error(500, Msf::Exploit::CheckCode::Unsupported.message) unless mod.has_check?
     case mtype
     when 'exploit'
@@ -742,6 +744,7 @@ private
   RPC_MODULE_OPTIONS_MAX_KEYS = 100
   RPC_MODULE_OPTIONS_KEY_MAX_LENGTH = 128
   RPC_MODULE_OPTIONS_VALUE_MAX_BYTES = 8 * 1024
+  RPC_MODULE_OPTIONS_ARRAY_MAX_ITEMS = 100
   RPC_MODULE_OPTION_SCALAR_TYPES = [String, Integer, Float, TrueClass, FalseClass, NilClass].freeze
 
   def _validate_options!(opts)
@@ -758,11 +761,43 @@ private
       if key.to_s.length > RPC_MODULE_OPTIONS_KEY_MAX_LENGTH
         error(400, "Module option key too long (max #{RPC_MODULE_OPTIONS_KEY_MAX_LENGTH} chars)")
       end
-      unless RPC_MODULE_OPTION_SCALAR_TYPES.any? { |klass| value.is_a?(klass) }
+      if value.is_a?(Array)
+        if value.size > RPC_MODULE_OPTIONS_ARRAY_MAX_ITEMS
+          error(400, "Module option #{key} array has too many items (max #{RPC_MODULE_OPTIONS_ARRAY_MAX_ITEMS})")
+        end
+        unless value.all? { |item| RPC_MODULE_OPTION_SCALAR_TYPES.any? { |klass| item.is_a?(klass) } }
+          error(400, "Invalid module option value for #{key}: array elements must be scalars")
+        end
+        if value.sum { |item| item.to_s.bytesize } > RPC_MODULE_OPTIONS_VALUE_MAX_BYTES
+          error(400, "Module option #{key} array value exceeds #{RPC_MODULE_OPTIONS_VALUE_MAX_BYTES} bytes")
+        end
+      elsif !RPC_MODULE_OPTION_SCALAR_TYPES.any? { |klass| value.is_a?(klass) }
         error(400, "Invalid module option value for #{key}: must be a scalar")
       end
       if value.is_a?(String) && value.bytesize > RPC_MODULE_OPTIONS_VALUE_MAX_BYTES
         error(400, "Module option #{key} string value exceeds #{RPC_MODULE_OPTIONS_VALUE_MAX_BYTES} bytes")
+      end
+    end
+  end
+
+  def _validate_array_options!(opts, mod, mtype)
+    payload = nil
+    if ['exploit', 'evasion'].include?(mtype) && opts.values.any? { |value| value.is_a?(Array) }
+      opts['PAYLOAD'] = Msf::Payload.choose_payload(mod) if mtype == 'exploit' && opts['PAYLOAD'].blank?
+      payload = framework.payloads.create(opts['PAYLOAD']) if opts['PAYLOAD'].is_a?(String)
+    end
+
+    opts.each do |key, value|
+      next unless value.is_a?(Array)
+
+      option_name = key.to_s
+      module_option = mod.options.find { |name, _option| name.casecmp?(option_name) }&.last
+      payload_option = payload&.options&.find { |name, _option| name.casecmp?(option_name) }&.last
+      unless module_option.is_a?(Msf::OptArray) || payload_option.is_a?(Msf::OptArray)
+        error(400, "Invalid module option value for #{key}: arrays require an OptArray option")
+      end
+      if option_name.casecmp?('AutoLoadExtensions') && !value.all? { |member| member.is_a?(String) }
+        error(400, "Invalid module option value for #{key}: extension names must be strings")
       end
     end
   end
