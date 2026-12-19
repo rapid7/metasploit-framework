@@ -268,6 +268,50 @@ http://localhost/index.php?-s
         expect { subject.parse(report) }.not_to raise_error
         expect(framework.db.workspace.web_sites).to be_empty
       end
+
+      it 'clears crawler context when a blacklisted FullURL follows an allowed FullURL without inputs' do
+        doc = Rex::Parser::AcunetixDocument.new(acunetix_args.merge(blacklist: ['192.0.2.99']), framework.db)
+        parser = ::Nokogiri::XML::SAX::Parser.new(doc)
+        report = <<~XML
+          <?xml version="1.0"?>
+          <ScanGroup ExportedOn="26/04/2023, 00:33:40">
+            <Scan>
+              <Name><![CDATA[blacklist_form_scan]]></Name>
+              <StartURL><![CDATA[http://192.0.2.10]]></StartURL>
+              <Crawler StartUrl="http://192.0.2.10">
+                <SiteFiles>
+                  <SiteFile id="1">
+                    <FullURL><![CDATA[http://192.0.2.10/allowed]]></FullURL>
+                  </SiteFile>
+                  <SiteFile id="2">
+                    <FullURL><![CDATA[http://192.0.2.99/blocked?secret=1]]></FullURL>
+                    <Inputs>
+                      <Variable Name="token" Type="POST"/>
+                    </Inputs>
+                  </SiteFile>
+                </SiteFiles>
+              </Crawler>
+            </Scan>
+          </ScanGroup>
+        XML
+
+        expect { parser.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.web_sites.map(&:vhost)).to include('192.0.2.10')
+        expect(framework.db.workspace.web_sites.map(&:vhost)).not_to include('192.0.2.99')
+        expect(framework.db.workspace.web_forms).to be_empty
+      end
+
+      it 'excludes scheme-less host:port StartURL targets covered by a blacklist CIDR range' do
+        doc = Rex::Parser::AcunetixDocument.new(acunetix_args.merge(blacklist: ['192.0.2.0/24']), framework.db)
+        parser = ::Nokogiri::XML::SAX::Parser.new(doc)
+        report = acunetix_other_vuln_report
+                 .gsub('http://192.168.200.142', '192.0.2.10:8080')
+                 .gsub('192.168.200.142', '192.0.2.10')
+
+        expect { parser.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.hosts).to be_empty
+        expect(framework.db.workspace.services).to be_empty
+      end
     end
   end
 end

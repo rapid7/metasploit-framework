@@ -465,6 +465,27 @@ module Rex
       ( real_method && real_method[1] ) ? real_method[1] : "GET"
     end
 
+    def host_is_okay
+      return false unless @report_data[:host]
+      return false unless valid_ip(@report_data[:host])
+      return false unless @report_data[:state] == Msf::HostState::Alive
+
+      !address_blacklisted?(@report_data[:host])
+    end
+
+    def address_blacklisted?(address)
+      return false unless @args[:blacklist]
+
+      @args[:blacklist].any? do |entry|
+        next true if entry == address
+
+        walker = Rex::Socket::RangeWalker.new(entry)
+        walker.valid? && walker.include?(address)
+      rescue StandardError
+        false
+      end
+    end
+
     def report_host(&block)
       return unless @report_data[:host]
       return unless in_tag("Scan")
@@ -525,7 +546,11 @@ module Rex
       return unless (host && port && scheme)
       address = resolve_address(host)
       return unless address
-      return if @args[:blacklist]&.include?(address)
+      if address_blacklisted?(address)
+        @state[:web_site] = nil
+        @state[:fullurl] = nil
+        return
+      end
       # If we didn't create the service, we don't care about the site
       service_object = db.services(:workspace => @args[:workspace],
                                    :hosts => {address: address},
