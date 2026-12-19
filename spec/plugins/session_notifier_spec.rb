@@ -81,6 +81,15 @@ RSpec.describe Msf::Plugin::SessionNotifier::SessionNotifierCommandDispatcher do
 
       dispatcher.cmd_set_session_maximum_ip('not-an-ip')
     end
+
+    it 'prints an error and preserves maximum_ip for zero-padded IPv4 addresses rejected by IPAddr' do
+      dispatcher.cmd_set_session_maximum_ip('192.0.2.50')
+      expect(dispatcher).to receive(:print_error).with('Invalid IP format')
+
+      dispatcher.cmd_set_session_maximum_ip('192.000.2.50')
+
+      expect(dispatcher.maximum_ip).to eq(IPAddr.new('192.0.2.50'))
+    end
   end
 
   describe '#send_text_to_gotify' do
@@ -116,6 +125,19 @@ RSpec.describe Msf::Plugin::SessionNotifier::SessionNotifierCommandDispatcher do
       expect(http).to receive(:cert_store=).with(store)
 
       dispatcher.send(:send_text_to_gotify, session)
+    end
+
+    it 'reports Gotify TLS verification errors without blocking ServerJang notifications' do
+      dispatcher.instance_variable_set(:@gotify_address, 'https://192.0.2.20/message?token=abc')
+      dispatcher.instance_variable_set(:@serverjang_webhook, 'https://192.0.2.30/send')
+      allow(dispatcher).to receive(:in_range?).with(session).and_return(true)
+      allow(dispatcher).to receive(:validate_sms_settings?).and_return(false)
+      allow(http).to receive(:request).and_raise(OpenSSL::SSL::SSLError, 'certificate verify failed')
+
+      expect(dispatcher).to receive(:print_error).with('Failed to send Gotify notification: certificate verify failed')
+      expect(dispatcher).to receive(:send_text_to_serverjang).with(session)
+
+      dispatcher.send(:notify_session, session, 'subject', 'msg')
     end
   end
 end

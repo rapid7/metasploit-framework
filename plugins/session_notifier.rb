@@ -99,7 +99,11 @@ module Msf
         if ip.blank?
           @maximum_ip = nil
         elsif Rex::Socket.dotted_ip?(ip)
-          @maximum_ip = IPAddr.new(ip)
+          begin
+            @maximum_ip = IPAddr.new(ip)
+          rescue IPAddr::InvalidAddressError
+            print_error('Invalid IP format')
+          end
         else
           print_error('Invalid IP format')
         end
@@ -302,17 +306,22 @@ module Msf
         })
         http = Net::HTTP.new(uri_parser.host, uri_parser.port)
         http.use_ssl = uri_parser.scheme == 'https'
-        if !gotify_sslcert_path.nil? && ::File.file?(gotify_sslcert_path) && ::File.readable?(gotify_sslcert_path)
-          http.use_ssl = true
-          http.verify_mode = OpenSSL::SSL::VERIFY_PEER
-          store = OpenSSL::X509::Store.new
-          store.add_file(gotify_sslcert_path)
-          http.cert_store = store
+        begin
+          if !gotify_sslcert_path.nil? && ::File.file?(gotify_sslcert_path) && ::File.readable?(gotify_sslcert_path)
+            http.use_ssl = true
+            http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+            store = OpenSSL::X509::Store.new
+            store.add_file(gotify_sslcert_path)
+            http.cert_store = store
+          end
+          request = Net::HTTP::Post.new(uri_parser.request_uri)
+          request.content_type = 'application/json'
+          request.body = json_post_data
+          res = http.request(request)
+        rescue OpenSSL::OpenSSLError, Net::ProtocolError, IOError, SystemCallError, SocketError, Timeout::Error => e
+          print_error("Failed to send Gotify notification: #{e.message}")
+          return nil
         end
-        request = Net::HTTP::Post.new(uri_parser.request_uri)
-        request.content_type = 'application/json'
-        request.body = json_post_data
-        res = http.request(request)
         if res.nil? || res.body.blank?
           print_error('No response received from the Gotify server!')
           return nil
