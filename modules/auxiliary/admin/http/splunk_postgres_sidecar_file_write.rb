@@ -42,7 +42,7 @@ class MetasploitModule < Msf::Auxiliary
         'License' => MSF_LICENSE,
         'Notes' => {
           'Stability' => [CRASH_SAFE],
-          'Reliability' => [],
+          'Reliability' => [EVENT_DEPENDENT],
           'SideEffects' => [ARTIFACTS_ON_DISK, CONFIG_CHANGES, SERVICE_RESOURCE_LOSS]
         }
       )
