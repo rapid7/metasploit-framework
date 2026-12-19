@@ -177,5 +177,162 @@ http://localhost/index.php?-s
         expect(framework.db.workspace.vulns.first.name).to eq('PHP-CGI remote code execution')
       end
     end
+
+    context 'when StartURL omits the URL scheme and includes a port' do
+      it 'defaults host:port values like 192.0.2.10:8080 to http without raising URI::InvalidURIError' do
+        report = acunetix_other_vuln_report
+                 .gsub('http://192.168.200.142', '192.0.2.10:8080')
+                 .gsub('192.168.200.142', '192.0.2.10')
+
+        expect { subject.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.hosts.map(&:address)).to include('192.0.2.10')
+        expect(framework.db.workspace.services.map(&:port)).to include(8080)
+      end
+
+      it 'defaults localhost:8080 to http instead of mistaking localhost for a URI scheme' do
+        allow(Rex::Socket).to receive(:resolv_to_dotted).with('localhost').and_return('127.0.0.1')
+        report = acunetix_other_vuln_report
+                 .gsub('http://192.168.200.142', 'localhost:8080')
+                 .gsub('192.168.200.142', 'localhost')
+
+        expect { subject.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.hosts.map(&:address)).to include('127.0.0.1')
+        expect(framework.db.workspace.services.map(&:port)).to include(8080)
+      end
+
+      it 'does not attribute findings from a second scan with an empty StartURL to the first scan host' do
+        report = <<~XML
+          <?xml version="1.0"?>
+          <ScanGroup ExportedOn="26/04/2023, 00:33:40">
+            <Scan>
+              <Name><![CDATA[first_scan]]></Name>
+              <StartURL><![CDATA[http://192.0.2.10]]></StartURL>
+              <Crawler StartUrl="http://192.0.2.10">
+                <SiteFiles>
+                  <SiteFile id="1">
+                    <FullURL><![CDATA[http://192.0.2.10/]]></FullURL>
+                  </SiteFile>
+                </SiteFiles>
+              </Crawler>
+              <ReportItems>
+                <ReportItem id="1" color="red">
+                  <Name><![CDATA[First Scan Finding]]></Name>
+                  <Severity><![CDATA[high]]></Severity>
+                  <TechnicalDetails>#{other_vuln_xml}</TechnicalDetails>
+                  <CWEList><CWE id="20"><![CDATA[CWE-20]]></CWE></CWEList>
+                </ReportItem>
+              </ReportItems>
+            </Scan>
+            <Scan>
+              <Name><![CDATA[second_scan]]></Name>
+              <StartURL></StartURL>
+              <ReportItems>
+                <ReportItem id="2" color="red">
+                  <Name><![CDATA[Second Scan deprecated Orphan Finding]]></Name>
+                  <Severity><![CDATA[high]]></Severity>
+                  <TechnicalDetails>#{other_vuln_xml}</TechnicalDetails>
+                  <References><Reference><URL><![CDATA[http://example.invalid/ref]]></URL></Reference></References>
+                </ReportItem>
+              </ReportItems>
+            </Scan>
+          </ScanGroup>
+        XML
+
+        expect { subject.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.vulns.map(&:name)).to include('First Scan Finding')
+        expect(framework.db.workspace.vulns.map(&:name)).not_to include('Second Scan deprecated Orphan Finding')
+      end
+
+      it 'skips crawler web_site creation when StartURL is empty even if a workspace service exists' do
+        report = <<~XML
+          <?xml version="1.0"?>
+          <ScanGroup ExportedOn="26/04/2023, 00:33:40">
+            <Scan>
+              <Name><![CDATA[first_scan]]></Name>
+              <StartURL><![CDATA[http://192.0.2.10]]></StartURL>
+            </Scan>
+            <Scan>
+              <Name><![CDATA[second_scan]]></Name>
+              <StartURL/>
+              <Crawler StartUrl="http://192.0.2.10">
+                <SiteFiles>
+                  <SiteFile id="1">
+                    <FullURL><![CDATA[http://192.0.2.10/admin]]></FullURL>
+                  </SiteFile>
+                </SiteFiles>
+              </Crawler>
+            </Scan>
+          </ScanGroup>
+        XML
+
+        expect { subject.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.web_sites).to be_empty
+      end
+
+      def crawler_form_report(second_full_url)
+        <<~XML
+          <?xml version="1.0"?>
+          <ScanGroup ExportedOn="26/04/2023, 00:33:40">
+            <Scan>
+              <Name><![CDATA[form_scan]]></Name>
+              <StartURL><![CDATA[http://192.0.2.10]]></StartURL>
+              <Crawler StartUrl="http://192.0.2.10">
+                <SiteFiles>
+                  <SiteFile id="1"><FullURL><![CDATA[http://192.0.2.10/allowed]]></FullURL></SiteFile>
+                  <SiteFile id="2">
+                    <FullURL><![CDATA[#{second_full_url}]]></FullURL>
+                    <Inputs><Variable Name="token" Type="POST"/></Inputs>
+                  </SiteFile>
+                </SiteFiles>
+              </Crawler>
+            </Scan>
+          </ScanGroup>
+        XML
+      end
+
+      it 'clears crawler context when a blacklisted FullURL follows an allowed FullURL without inputs' do
+        doc = Rex::Parser::AcunetixDocument.new(acunetix_args.merge(blacklist: ['192.0.2.99']), framework.db)
+        parser = ::Nokogiri::XML::SAX::Parser.new(doc)
+
+        expect { parser.parse(crawler_form_report('http://192.0.2.99/blocked?secret=1')) }.not_to raise_error
+        expect(framework.db.workspace.web_sites.map(&:vhost)).to include('192.0.2.10')
+        expect(framework.db.workspace.web_sites.map(&:vhost)).not_to include('192.0.2.99')
+        expect(framework.db.workspace.web_forms).to be_empty
+      end
+
+      it 'excludes scheme-less host:port StartURL targets covered by a blacklist CIDR range' do
+        doc = Rex::Parser::AcunetixDocument.new(acunetix_args.merge(blacklist: ['192.0.2.0/24']), framework.db)
+        parser = ::Nokogiri::XML::SAX::Parser.new(doc)
+        report = acunetix_other_vuln_report
+                 .gsub('http://192.168.200.142', '192.0.2.10:8080')
+                 .gsub('192.168.200.142', '192.0.2.10')
+
+        expect { parser.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.hosts).to be_empty
+        expect(framework.db.workspace.services).to be_empty
+      end
+
+      it 'does not exclude IPv4 StartURL targets when the blacklist only contains an IPv6 CIDR range' do
+        doc = Rex::Parser::AcunetixDocument.new(acunetix_args.merge(blacklist: ['::/0']), framework.db)
+        parser = ::Nokogiri::XML::SAX::Parser.new(doc)
+        report = acunetix_other_vuln_report
+                 .gsub('http://192.168.200.142', '192.0.2.10:8080')
+                 .gsub('192.168.200.142', '192.0.2.10')
+
+        expect { parser.parse(report) }.not_to raise_error
+        expect(framework.db.workspace.hosts.map(&:address)).to include('192.0.2.10')
+      end
+
+      it 'clears crawler context when an unresolvable FullURL follows an allowed FullURL without inputs' do
+        allow(Rex::Socket).to receive(:resolv_to_dotted).with('192.0.2.10').and_return('192.0.2.10')
+        allow(Rex::Socket).to receive(:resolv_to_dotted).with('unresolvable.invalid').and_return(nil)
+        doc = Rex::Parser::AcunetixDocument.new(acunetix_args, framework.db)
+        parser = ::Nokogiri::XML::SAX::Parser.new(doc)
+
+        expect { parser.parse(crawler_form_report('http://unresolvable.invalid/missing?secret=1')) }.not_to raise_error
+        expect(framework.db.workspace.web_sites.map(&:vhost)).to include('192.0.2.10')
+        expect(framework.db.workspace.web_forms).to be_empty
+      end
+    end
   end
 end
