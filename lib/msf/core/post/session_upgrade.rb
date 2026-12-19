@@ -186,11 +186,18 @@ module Msf::Post::SessionUpgrade
       'RunAsJob' => true
     })
 
+    # Record the job before waiting, so cleanup can stop it if the wait is interrupted
+    job_id = handler_mod.job_id.to_s
+    @upgrade_handler_job_id = job_id unless job_id.empty?
+
     # Allow handler time to bind; if it fails, the job disappears
     Rex::ThreadSafe.sleep(2)
-    return nil if framework.jobs[handler_mod.job_id.to_s].nil?
+    if framework.jobs[job_id].nil?
+      @upgrade_handler_job_id = nil
+      return nil
+    end
 
-    handler_mod.job_id.to_s
+    job_id
   end
 
   # Reads the port the operating system assigned to the handler and stores it in LPORT, so that the payload
@@ -208,6 +215,7 @@ module Msf::Post::SessionUpgrade
       fail_with(Msf::Exploit::Failure::Unknown, 'The handler is running but its assigned port is unknown. Set LPORT manually.')
     end
 
+    @upgrade_lport_original = { value: datastore['LPORT'], default: datastore.default?('LPORT') }
     datastore['LPORT'] = assigned_port
     @upgrade_lport_adopted = true
     print_status("Using port #{assigned_port} assigned by the operating system for the handler on #{lhost}")
@@ -234,10 +242,11 @@ module Msf::Post::SessionUpgrade
 
   # Stops the background handler job and clears the tracking state.
   # An LPORT that was chosen by the operating system is cleared again, so the next run starts from the default
-  # and is not treated as a port the user set.
+  # and is not treated as a port the user set. A value the user set, including an explicit 0, is put back.
   def cleanup_upgrade_handler
     if @upgrade_lport_adopted
-      datastore.unset('LPORT')
+      original = @upgrade_lport_original
+      original[:default] ? datastore.unset('LPORT') : datastore['LPORT'] = original[:value]
       @upgrade_lport_adopted = false
     end
 

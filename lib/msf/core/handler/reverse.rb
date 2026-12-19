@@ -36,6 +36,9 @@ module Msf
         return requested_port unless requested_port == 0
 
         assigned_port = listener_sock.localport.to_i
+        # rex-socket releases without https://github.com/rapid7/rex-socket/pull/87 leave localport at 0 after binding
+        # port 0, but the socket address is correct, so read the port from there.
+        assigned_port = listener_sock.local_address.ip_port.to_i if assigned_port <= 0 && listener_sock.respond_to?(:local_address)
         return requested_port unless assigned_port > 0
 
         datastore['LPORT'] = assigned_port

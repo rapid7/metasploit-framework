@@ -205,6 +205,22 @@ RSpec.describe Msf::Post::SessionUpgrade do
       }.to raise_error(Msf::Post::Failed, /already in use/)
     end
 
+    it 'records the job before waiting, so cleanup can stop it if the wait is interrupted' do
+      allow(Rex::ThreadSafe).to receive(:sleep).and_raise(Interrupt)
+
+      expect { subject.send(:start_upgrade_handler, '192.0.2.1') }.to raise_error(Interrupt)
+
+      expect(subject.instance_variable_get(:@upgrade_handler_job_id)).to eq('42')
+    end
+
+    it 'does not keep a job that is gone after the wait' do
+      allow(mock_jobs).to receive(:[]).and_return(nil)
+
+      expect { subject.send(:start_upgrade_handler, '192.0.2.1') }.to raise_error(Msf::Post::Failed)
+
+      expect(subject.instance_variable_get(:@upgrade_handler_job_id)).to be_nil
+    end
+
     it 'raises failure when handler job disappears after start' do
       allow(mock_jobs).to receive(:[]).and_return(nil)
       expect {
@@ -282,6 +298,18 @@ RSpec.describe Msf::Post::SessionUpgrade do
         expect(ports_used).to eq([43_210])
         expect(subject.datastore.default?('LPORT')).to be(true)
         expect(subject.datastore['LPORT']).to eq(4444)
+      end
+
+      it 'puts back an explicit LPORT of 0 after the run' do
+        subject.datastore['LPORT'] = 0
+        allow(mock_jobs).to receive(:stop_job)
+
+        subject.send(:start_upgrade_handler, '192.0.2.1')
+        expect(subject.datastore['LPORT']).to eq(43_210)
+        subject.send(:cleanup_upgrade_handler)
+
+        expect(subject.datastore['LPORT']).to eq(0)
+        expect(subject.datastore.default?('LPORT')).to be(false)
       end
 
       it 'does not clear an LPORT that was never adopted' do
