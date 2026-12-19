@@ -48,9 +48,9 @@ private
     [result]
   end
 
-  def opts_to_hosts(opts)
+  def opts_to_hosts(opts, wspace = nil)
   ::ApplicationRecord.connection_pool.with_connection {
-    wspace = find_workspace(opts[:workspace])
+    wspace ||= find_workspace(opts[:workspace])
     hosts  = []
     if opts[:host] or opts[:address]
       host = opts[:host] || opts[:address]
@@ -67,9 +67,9 @@ private
   }
   end
 
-  def opts_to_services(hosts,opts)
+  def opts_to_services(hosts, opts, wspace = nil)
   ::ApplicationRecord.connection_pool.with_connection {
-    wspace = find_workspace(opts[:workspace])
+    wspace ||= find_workspace(opts[:workspace])
     services = []
     if opts[:host] or opts[:address] or opts[:addresses]
       return services if hosts.count < 1
@@ -129,7 +129,8 @@ private
         notes |= collect_records(nret)
       end
     else
-      notes = collect_records(host.notes)
+      host_notes = opts[:ntype] ? host.notes.where(ntype: opts[:ntype]) : host.notes
+      notes = collect_records(host_notes)
     end
     notes
   }
@@ -1004,8 +1005,8 @@ end
 
     notes.each do |n|
       note = {}
-      host = n.host
-      note[:host] = host.address || "unknown"
+      host = n.host || n.service&.host
+      note[:host] = host&.address || "unknown"
       if n.service
         note[:port] = n.service.port
         note[:proto] = n.service.proto
@@ -1238,14 +1239,14 @@ end
     vulns = []
 
     if opts[:host] or opts[:address] or opts[:addresses]
-      hosts = opts_to_hosts(opts)
+      hosts = opts_to_hosts(opts, wspace)
     end
 
     if opts[:port] or opts[:proto]
       if opts[:host] or opts[:address] or opts[:addresses]
-        services = opts_to_services(hosts, opts)
+        services = opts_to_services(hosts, opts, wspace)
       else
-        services = opts_to_services([], opts)
+        services = opts_to_services([], opts, wspace)
       end
     end
 
@@ -1843,7 +1844,7 @@ end
     clients = []
 
     if opts[:host] or opts[:address] or opts[:addresses]
-      hosts = opts_to_hosts(opts)
+      hosts = opts_to_hosts(opts, wspace)
     else
       hosts = wspace.hosts
     end

@@ -92,10 +92,33 @@ RSpec.describe Msf::RPC::RPC_Db do
 
   subject(:rpc_db) { described_class.new(service) }
 
+  def service_double(host, port: 80, name: 'http', info: 'nginx')
+    stub_record_attributes(
+      double('Mdm::Service', host: host),
+      created_at: Time.at(1_700_000_000),
+      updated_at: Time.at(1_700_000_000),
+      port: port,
+      proto: 'tcp',
+      state: 'open',
+      name: name,
+      info: info
+    )
+  end
+
+  def note_double(host:, service:, ntype:, data: { server: 'test' })
+    stub_record_attributes(
+      double('Mdm::Note', host: host, service: service),
+      created_at: Time.at(1_700_000_000),
+      updated_at: Time.at(1_700_000_000),
+      ntype: ntype,
+      data: data,
+      critical: false,
+      seen: false
+    )
+  end
+
   def stub_record_attributes(record, attrs)
-    attrs.each do |key, value|
-      allow(record).to receive(:[]).with(key).and_return(value)
-    end
+    attrs.each { |key, value| allow(record).to receive(:[]).with(key).and_return(value) }
     record
   end
 
@@ -136,16 +159,7 @@ RSpec.describe Msf::RPC::RPC_Db do
   describe '#rpc_get_service' do
     it 'joins :host when ordering workspace services by hosts.address' do
       host = double('Mdm::Host', address: '192.0.2.10')
-      svc = stub_record_attributes(
-        double('Mdm::Service', host: host),
-        created_at: Time.at(1_700_000_000),
-        updated_at: Time.at(1_700_000_000),
-        port: 22,
-        proto: 'tcp',
-        state: 'open',
-        name: 'ssh',
-        info: 'OpenSSH'
-      )
+      svc = service_double(host, port: 22, name: 'ssh', info: 'OpenSSH')
       services_scope = double('ServicesScope')
       query = double('ActiveRecord::Relation')
       allow(db_manager).to receive(:get_host).and_return(nil)
@@ -162,16 +176,7 @@ RSpec.describe Msf::RPC::RPC_Db do
 
     it 'returns matching service details for a host lookup' do
       host = double('Mdm::Host', address: '192.0.2.11')
-      svc = stub_record_attributes(
-        double('Mdm::Service', host: host),
-        created_at: Time.at(1_700_000_000),
-        updated_at: Time.at(1_700_000_000),
-        port: 80,
-        proto: 'tcp',
-        state: 'open',
-        name: 'http',
-        info: 'nginx'
-      )
+      svc = service_double(host, port: 80, name: 'http', info: 'nginx')
       allow(host).to receive(:services).and_return(double('ServicesCollection', find_by_proto_and_port: svc))
       allow(db_manager).to receive(:get_host).and_return(host)
 
@@ -195,15 +200,7 @@ RSpec.describe Msf::RPC::RPC_Db do
     it 'collects notes from Enumerable service associations when ntype is omitted' do
       host = double('Mdm::Host', address: '192.0.2.10')
       svc = double('Mdm::Service', port: 443, proto: 'tcp')
-      note = stub_record_attributes(
-        double('Mdm::Note', host: host, service: svc),
-        created_at: Time.at(1_700_000_000),
-        updated_at: Time.at(1_700_000_000),
-        ntype: 'http.headers',
-        data: { server: 'test' },
-        critical: false,
-        seen: false
-      )
+      note = note_double(host: host, service: svc, ntype: 'http.headers')
       allow(svc).to receive(:notes).and_return(relation_class.new([note]))
       allow(host).to receive(:services).and_return(double('ServicesCollection', find_by_proto_and_port: svc))
       allow(db_manager).to receive(:get_host).and_return(host)
@@ -213,30 +210,42 @@ RSpec.describe Msf::RPC::RPC_Db do
       expect(result[:note].length).to eq(1)
       expect(result[:note].first[:ntype]).to eq('http.headers')
     end
+
+    it 'resolves the host from the associated service for service-only notes when ntype is omitted' do
+      host = double('Mdm::Host', address: '192.0.2.12')
+      svc = double('Mdm::Service', port: 8443, proto: 'tcp', host: host)
+      note = note_double(host: nil, service: svc, ntype: 'http.headers', data: { server: 'nginx' })
+      allow(svc).to receive(:notes).and_return(relation_class.new([note]))
+      allow(host).to receive(:services).and_return(double('ServicesCollection', find_by_proto_and_port: svc))
+      allow(db_manager).to receive(:get_host).and_return(host)
+
+      result = rpc_db.rpc_get_note({ host: '192.0.2.12', proto: 'tcp', port: 8443 })
+
+      expect(result[:note].first).to include(host: '192.0.2.12', port: 8443, ntype: 'http.headers')
+    end
+
+    it 'filters host notes by ntype when proto and port are not both provided' do
+      host = double('Mdm::Host', address: '192.0.2.13')
+      note = note_double(host: host, service: nil, ntype: 'host.os.fingerprint', data: { os: 'Linux' })
+      notes_scope = double('HostNotesScope')
+      expect(notes_scope).to receive(:where).with(ntype: 'host.os.fingerprint').and_return(relation_class.new([note]))
+      allow(host).to receive(:notes).and_return(notes_scope)
+      allow(db_manager).to receive(:get_host).and_return(host)
+
+      result = rpc_db.rpc_get_note({ host: '192.0.2.13', ntype: 'host.os.fingerprint' })
+
+      expect(result[:note].first).to include(host: '192.0.2.13', ntype: 'host.os.fingerprint')
+    end
   end
 
   describe '#rpc_create_credential' do
     it 'sets host to a string instead of a two-element array when login fields are provided' do
-      core = double(
-        'Core',
-        public: double('Public', username: 'alice'),
-        private: double('Private', data: 'secret', type: 'Metasploit::Credential::Password'),
-        realm: nil
-      )
-      login_service = double('Service', host: double('Host', address: '192.0.2.15'), name: 'ssh')
-      login = double('Login', service: login_service, status: 'Successful')
-
+      core = double('Core', public: double('Public', username: 'alice'), private: double('Private', data: 'secret', type: 'Metasploit::Credential::Password'), realm: nil)
+      login = double('Login', service: double('Service', host: double('Host', address: '192.0.2.15'), name: 'ssh'), status: 'Successful')
       allow(rpc_db).to receive(:create_credential).and_return(core)
       allow(rpc_db).to receive(:create_credential_login).and_return(login)
 
-      result = rpc_db.rpc_create_credential(
-        {
-          'username' => 'alice',
-          'private_data' => 'secret',
-          'last_attempted_at' => '2026-01-01T00:00:00Z',
-          'status' => 'Successful'
-        }
-      )
+      result = rpc_db.rpc_create_credential('username' => 'alice', 'private_data' => 'secret', 'last_attempted_at' => '2026-01-01T00:00:00Z', 'status' => 'Successful')
 
       expect(result).to include(host: '192.0.2.15', sname: 'ssh', status: 'Successful')
     end
@@ -398,6 +407,22 @@ RSpec.describe Msf::RPC::RPC_Db do
       result = rpc_db.rpc_del_client({ 'host' => '192.0.2.60', 'ua_name' => 'Firefox' })
 
       expect(result).to eq({ result: 'success', deleted: [{ address: '192.0.2.60', ua_string: 'Mozilla/5.0' }] })
+    end
+
+    it 'preserves the initially resolved workspace for host lookups when no workspace is passed' do
+      other_workspace = double('Mdm::Workspace', name: 'other')
+      host = double('Mdm::Host', address: '192.0.2.61')
+      client = double('Mdm::Client', host: host, ua_string: 'Curl/8.0')
+      expect(client).to receive(:destroy)
+
+      allow(host).to receive(:clients).and_return(relation_class.new([client]))
+      allow(workspace).to receive(:hosts).and_return(double('HostsScope', find_by_address: host))
+      expect(other_workspace).not_to receive(:hosts)
+      allow(db_manager).to receive(:workspace).and_return(workspace, other_workspace)
+
+      result = rpc_db.rpc_del_client({ 'host' => '192.0.2.61' })
+
+      expect(result).to eq({ result: 'success', deleted: [{ address: '192.0.2.61', ua_string: 'Curl/8.0' }] })
     end
   end
 end
