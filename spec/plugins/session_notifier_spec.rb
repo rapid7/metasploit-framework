@@ -163,5 +163,27 @@ RSpec.describe Msf::Plugin::SessionNotifier::SessionNotifierCommandDispatcher do
 
       expect(Rex::Parser::Ini.new(@path)['SessionNotifier']).not_to have_key('gotify_sslcert_path')
     end
+
+    it 'preserves existing gotify_sslcert_path when given a non-blank unreadable replacement path' do
+      cert_path = File.join(File.dirname(@path), 'gotify.pem')
+      File.write(cert_path, 'dummy-cert')
+      dispatcher.cmd_set_session_gotify_sslcert_path(cert_path)
+      missing_path = File.join(File.dirname(@path), 'nonexistent.pem')
+
+      expect(dispatcher).to receive(:print_error).with("Invalid or unreadable Gotify SSL certificate path: #{missing_path}")
+
+      dispatcher.cmd_set_session_gotify_sslcert_path(missing_path)
+
+      expect(dispatcher.gotify_sslcert_path).to eq(cert_path)
+    end
+
+    it 'handles non-hash JSON responses from Gotify without raising' do
+      dispatcher.instance_variable_set(:@gotify_address, 'https://192.0.2.20/message?token=abc')
+      allow(http).to receive(:request).and_return(instance_double(Net::HTTPOK, body: 'null'))
+
+      expect(dispatcher).to receive(:print_status).with('Failed to send notification.')
+
+      dispatcher.send(:send_text_to_gotify, session)
+    end
   end
 end

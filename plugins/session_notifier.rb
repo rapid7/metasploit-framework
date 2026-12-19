@@ -123,12 +123,14 @@ module Msf
 
       def cmd_set_session_gotify_sslcert_path(*args)
         cert_path = args[0]
-        if !cert_path.blank? && ::File.file?(cert_path) && ::File.readable?(cert_path)
+        if cert_path.blank?
+          @gotify_sslcert_path = nil
+          print_status('Set Gotify ssl_mode OFF!')
+        elsif ::File.file?(cert_path) && ::File.readable?(cert_path)
           @gotify_sslcert_path = cert_path
           print_status("Set Gotify ssl_mode ON! Your cert path is #{gotify_sslcert_path}")
         else
-          @gotify_sslcert_path = nil
-          print_status('Set Gotify ssl_mode OFF!')
+          print_error("Invalid or unreadable Gotify SSL certificate path: #{cert_path}")
         end
       end
 
@@ -337,7 +339,7 @@ module Msf
         end
         begin
           body = JSON.parse(res.body)
-          print_status((body['priority'] == 10) ? 'Session notified to Gotify.' : 'Failed to send notification.')
+          print_status((body.is_a?(Hash) && body['priority'] == 10) ? 'Session notified to Gotify.' : 'Failed to send notification.')
         rescue JSON::ParserError
           print_error("Couldn't parse the JSON returned from the Gotify server!")
         end
