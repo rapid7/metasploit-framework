@@ -105,7 +105,7 @@ module Rex
           when Time
             value.utc.iso8601
           when String
-            serialize_string(value, redact_binary: redact_binary)
+            serialize_string(value, redact_binary: redact_binary, element: element, attribute: attribute)
           when Symbol
             value.to_s
           when Integer
@@ -161,11 +161,27 @@ module Rex
           value.respond_to?(:name) && value.respond_to?(:value) && value.respond_to?(:description)
         end
 
-        def serialize_string(value, redact_binary:)
+        SENSITIVE_ATTRIBUTES = {
+          Rex::Proto::Kerberos::Model::EncryptionKey => %i[value].freeze,
+          Rex::Proto::Kerberos::Model::Checksum => %i[checksum].freeze,
+          Rex::Proto::Kerberos::Model::EncryptedData => %i[cipher].freeze
+        }.freeze
+
+        def serialize_string(value, redact_binary:, element: nil, attribute: nil)
+          if redact_binary && sensitive_attribute?(element, attribute)
+            return "[binary #{value.bytesize} bytes]"
+          end
+
           return value if printable_string?(value)
           return "[binary #{value.bytesize} bytes]" if redact_binary
 
           "[binary #{value.bytesize} bytes: #{value.unpack1('H*')}]"
+        end
+
+        def sensitive_attribute?(element, attribute)
+          return false if element.nil? || attribute.nil?
+
+          SENSITIVE_ATTRIBUTES[element.class]&.include?(attribute)
         end
 
         def printable_string?(value)
