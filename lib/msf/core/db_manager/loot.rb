@@ -1,3 +1,5 @@
+require 'msf/util/loot_file'
+
 module Msf::DBManager::Loot
   #
   # Find or create a loot matching this type/data
@@ -101,6 +103,7 @@ module Msf::DBManager::Loot
   #
   # @param opts [Hash] Hash containing the updated values. Key should match the attribute to update. Must contain :id of record to update.
   # @return [Mdm::Loot] The updated Mdm::Loot object.
+  # @raise [ArgumentError] If a path change does not rename a regular file within the loot directory.
   def update_loot(opts)
     ::ApplicationRecord.connection_pool.with_connection {
       wspace = Msf::Util::DBManager.process_opts_workspace(opts, framework, false)
@@ -113,10 +116,15 @@ module Msf::DBManager::Loot
       id = opts.delete(:id)
       loot = Mdm::Loot.find(id)
 
-      # If the user updates the path attribute (or filename) we need to update the file
-      # on disk to reflect that.
-      if opts[:path] && File.exist?(loot.path)
-        File.rename(loot.path, opts[:path])
+      if opts.key?(:path) && opts[:path] != loot.path
+        source = Msf::Util::LootFile.existing_path(loot.path)
+        raise ArgumentError, 'Loot can only be renamed if it is a regular file in the loot directory.' unless source
+
+        destination = Msf::Util::LootFile.path_in_directory(opts[:path])
+        raise ArgumentError, 'The new loot path must name a file directly inside the loot directory.' unless destination
+
+        File.rename(source, destination) unless source == destination
+        opts[:path] = destination
       end
 
       loot.update!(opts)
