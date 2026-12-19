@@ -13,8 +13,9 @@ The PostgreSQL sidecar is enabled by default on Splunk Enterprise (`[postgres] d
 = false` in `server.conf`) and listens on loopback; Splunk Web performs the proxy hop.
 Created and truncated files are owned by the `splunk` service account.
 
-This module supports Linux targets (POSIX absolute paths) and processes a single host
-per run.
+This module supports Linux targets (POSIX absolute paths). Each module invocation
+handles one host, but a console `run` over a RHOSTS range processes every resolved
+host, applying the FILEPATH operation to all of them.
 
 ### Docker lab
 
