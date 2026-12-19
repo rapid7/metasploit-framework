@@ -48,7 +48,7 @@ RSpec.describe 'WinRM Login Scanner' do
     it 'requires PASSWORD by default when not using Kerberos' do
       mod.datastore['PASSWORD'] = ''
 
-      expect { mod.check_winrm_parameters }.to raise_error(Msf::Exploit::Failure::BadConfig, /PASSWORD/)
+      expect { mod.check_winrm_parameters }.to raise_error(Msf::Auxiliary::Scanner::AttemptFailed, /PASSWORD/)
     end
 
     it 'allows blank PASSWORD when require_password is false' do
@@ -62,7 +62,7 @@ RSpec.describe 'WinRM Login Scanner' do
       mod.datastore['Winrm::Rhostname'] = ''
 
       expect { mod.check_winrm_parameters(require_password: false) }.to raise_error(
-        Msf::Exploit::Failure::BadConfig,
+        Msf::Auxiliary::Scanner::AttemptFailed,
         /Winrm::Rhostname/
       )
     end
@@ -81,7 +81,7 @@ RSpec.describe 'WinRM Login Scanner' do
       mod.datastore['Winrm::Auth'] = Msf::Exploit::Remote::AuthOption::KERBEROS
       mod.datastore['Winrm::Rhostname'] = ''
 
-      expect { mod.run }.to raise_error(Msf::Exploit::Failure::BadConfig, /Winrm::Rhostname/)
+      expect { mod.run }.to raise_error(Msf::Auxiliary::Scanner::AttemptFailed, /Winrm::Rhostname/)
     end
   end
 
