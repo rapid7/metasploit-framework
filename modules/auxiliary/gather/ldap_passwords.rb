@@ -83,6 +83,7 @@ class MetasploitModule < Msf::Auxiliary
 
     entries_returned = 0
     @ldap_search_failed = false
+    @ldap_search_timed_out = false
 
     ldap_connect do |ldap|
       validate_bind_success!(ldap)
@@ -120,6 +121,7 @@ class MetasploitModule < Msf::Auxiliary
     # Safe if server did not return anything
     unless entries_returned > 0
       fail_with(Failure::UnexpectedReply, 'LDAP search failed') if @ldap_search_failed
+      fail_with(Failure::TimeoutExpired, 'The timeout expired while searching directory') if @ldap_search_timed_out
       fail_with(Failure::NotVulnerable, 'Server did not return any data, seems to be safe')
     end
   rescue Timeout::Error
@@ -155,6 +157,7 @@ class MetasploitModule < Msf::Auxiliary
         search_completed = true
       end
     rescue Timeout::Error
+      @ldap_search_timed_out = true
       print_error("Host timeout reached while searching '#{base_dn}'")
       return entries_returned
     ensure
