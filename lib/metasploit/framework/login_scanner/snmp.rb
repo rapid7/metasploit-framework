@@ -17,6 +17,8 @@ module Metasploit
         DEFAULT_PROTOCOL = 'udp'.freeze
         DEFAULT_VERSION = '1'.freeze
         DEFAULT_QUEUE_SIZE = 100
+        SYS_DESCR_OID = '1.3.6.1.2.1.1.1.0'.freeze
+        SNMP_GET_RESPONSE_TAG = 2
         LIKELY_PORTS = [ 161, 162 ].freeze
         LIKELY_SERVICE_NAMES = [ 'snmp' ].freeze
         PRIVATE_TYPES = [ :password ].freeze
@@ -138,12 +140,13 @@ module Metasploit
               version: result[:snmp_version],
               community: result[:community],
               type: 'write',
-              data: result[:proof]
+              data: result[:proof],
+              write_probe: true
             )
           end
 
           # Catch any stragglers
-          process_logins(final: true)
+          process_logins(final: true, write_probe: true)
 
           # Mark any results from our write scan as read-write in our found credentials
           queued_results.select { |r| [0, 17].include? r[:snmp_error] }.map { |r| r[:community] }.uniq.each do |c|
@@ -187,7 +190,7 @@ module Metasploit
 
           return if self.queued_credentials.empty?
 
-          process_responses(0.01)
+          process_responses(0.01, write_probe: opts[:write_probe])
 
           until self.queued_credentials.empty?
             action, community, version, data = self.queued_credentials.pop
@@ -199,7 +202,7 @@ module Metasploit
             end
             sleep_between_attempts
           end
-          process_responses(1.0)
+          process_responses(1.0, write_probe: opts[:write_probe])
         end
 
         def recv_wrapper(sock, max_size, timeout)
@@ -220,8 +223,7 @@ module Metasploit
         end
 
         # Process any responses on the UDP socket and queue the results
-        def process_responses(timeout = 1.0)
-          queue = []
+        def process_responses(timeout = 1.0, write_probe: false)
           while (res = recv_wrapper(sock, 65535, timeout))
 
             # Ignore invalid responses
@@ -230,11 +232,9 @@ module Metasploit
             # Ignore empty responses
             next if !(res[0] && !res[0].empty?)
 
-            # Trim the IPv6-compat prefix off if needed
-            shost = res[1].sub(/^::ffff:/, '')
-
             response = parse_snmp_response(res[0])
             next unless response
+            next if !write_probe && (response[:error] != 0 || response[:proof].strip.empty?)
 
             self.queued_results << {
               community: response[:community],
@@ -307,7 +307,7 @@ module Metasploit
               OpenSSL::ASN1::Integer(0),
               OpenSSL::ASN1::Sequence([
                 OpenSSL::ASN1::Sequence([
-                  OpenSSL::ASN1.ObjectId('1.3.6.1.2.1.1.1.0'),
+                  OpenSSL::ASN1.ObjectId(SYS_DESCR_OID),
                   OpenSSL::ASN1.Null(nil)
                 ])
               ]),
@@ -327,7 +327,7 @@ module Metasploit
               OpenSSL::ASN1::Integer(0),
               OpenSSL::ASN1::Sequence([
                 OpenSSL::ASN1::Sequence([
-                  OpenSSL::ASN1.ObjectId('1.3.6.1.2.1.1.1.0'),
+                  OpenSSL::ASN1.ObjectId(SYS_DESCR_OID),
                   OpenSSL::ASN1::OctetString(data)
                 ])
               ]),
@@ -337,49 +337,34 @@ module Metasploit
 
         # Parse a SNMP reply from a packet and return a response hash or nil
         def parse_snmp_response(pkt)
-          asn = begin
-            OpenSSL::ASN1.decode(pkt)
-          rescue StandardError
-            nil
-          end
-          return if !asn
+          asn = OpenSSL::ASN1.decode(pkt)
+          return unless asn.is_a?(OpenSSL::ASN1::Sequence)
 
-          snmp_vers = begin
-            asn.value[0].value.to_i
-          rescue StandardError
-            nil
-          end
-          snmp_comm = begin
-            asn.value[1].value
-          rescue StandardError
-            nil
-          end
-          snmp_error = begin
-            asn.value[2].value[1].value.to_i
-          rescue StandardError
-            nil
-          end
-          snmp_data = begin
-            asn.value[2].value[3].value[0]
-          rescue StandardError
-            nil
-          end
-          snmp_oid = begin
-            snmp_data.value[0].value
-          rescue StandardError
-            nil
-          end
-          snmp_info = begin
-            snmp_data.value[1].value.to_s
-          rescue StandardError
-            nil
-          end
+          snmp_vers = asn.value[0]&.value&.to_i
+          snmp_comm = asn.value[1]&.value
+          pdu = asn.value[2]
+          return unless pdu&.tag_class == :CONTEXT_SPECIFIC && pdu.tag == SNMP_GET_RESPONSE_TAG
 
-          return if !(snmp_error && snmp_comm && snmp_data && snmp_oid && snmp_info)
+          snmp_error = pdu.value[1]&.value&.to_i
+          snmp_data = pdu.value[3]&.value&.first
+          return unless snmp_error && snmp_comm && snmp_data
+
+          snmp_oid = snmp_data.value[0]&.value
+          snmp_val = snmp_data.value[1]
+          return unless snmp_oid == SYS_DESCR_OID && valid_sys_descr_asn1?(snmp_val)
 
           snmp_vers = snmp_vers == 0 ? '1' : '2c'
 
-          { error: snmp_error, community: snmp_comm, proof: snmp_info, version: snmp_vers }
+          { error: snmp_error, community: snmp_comm.to_s, proof: snmp_val.value.to_s, version: snmp_vers }
+        rescue StandardError
+          nil
+        end
+
+        def valid_sys_descr_asn1?(asn_value)
+          return false if asn_value.nil? || asn_value.is_a?(OpenSSL::ASN1::Null)
+          return false if asn_value.tag_class == :CONTEXT_SPECIFIC
+
+          asn_value.value.is_a?(String)
         end
 
         # Create a new socket for this scanner
