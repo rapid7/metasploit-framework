@@ -98,8 +98,12 @@ module Msf
         ip = args[0]
         if ip.blank?
           @maximum_ip = nil
-        elsif Rex::Socket.self.dotted_ip?(ip)
-          @maximum_ip = IPAddr.new(ip)
+        elsif Rex::Socket.dotted_ip?(ip)
+          begin
+            @maximum_ip = IPAddr.new(ip)
+          rescue IPAddr::InvalidAddressError
+            print_error('Invalid IP format')
+          end
         else
           print_error('Invalid IP format')
         end
@@ -119,12 +123,16 @@ module Msf
 
       def cmd_set_session_gotify_sslcert_path(*args)
         cert_path = args[0]
-        if !cert_path.blank? && ::File.file?(cert_path) && ::File.readable?(cert_path)
+        if cert_path.blank?
+          @gotify_sslcert_path = nil
+          @gotify_sslcert_dirty = true
+          print_status('Set Gotify ssl_mode OFF!')
+        elsif ::File.file?(cert_path) && ::File.readable?(cert_path)
           @gotify_sslcert_path = cert_path
+          @gotify_sslcert_dirty = true
           print_status("Set Gotify ssl_mode ON! Your cert path is #{gotify_sslcert_path}")
         else
-          @gotify_sslcert_path = nil
-          print_status('Set Gotify ssl_mode OFF!')
+          print_error("Invalid or unreadable Gotify SSL certificate path: #{cert_path}")
         end
       end
 
@@ -225,9 +233,16 @@ module Msf
         ini[name]['maximum_ip'] = maximum_ip.to_s unless maximum_ip.blank?
         ini[name]['dingtalk_webhook'] = dingtalk_webhook.to_s unless dingtalk_webhook.blank?
         ini[name]['gotify_address'] = gotify_address.to_s unless gotify_address.blank?
-        ini[name]['gotify_sslcert_path'] = gotify_sslcert_path.to_s unless gotify_sslcert_path.blank?
+        if @gotify_sslcert_dirty
+          if gotify_sslcert_path.blank?
+            ini[name].delete('gotify_sslcert_path')
+          else
+            ini[name]['gotify_sslcert_path'] = gotify_sslcert_path.to_s
+          end
+        end
         ini[name]['serverjang_webhook'] = serverjang_webhook.to_s unless serverjang_webhook.blank?
         ini.to_file(config_file)
+        @gotify_sslcert_dirty = false
       end
 
       def load_settings_from_config
@@ -301,23 +316,34 @@ module Msf
           priority: 10
         })
         http = Net::HTTP.new(uri_parser.host, uri_parser.port)
-        if !gotify_sslcert_path.nil? && ::File.file?(gotify_sslcert_path) && ::File.readable?(gotify_sslcert_path)
-          http.use_ssl = true
-          http.verify_mode = OpenSSL::SSL::VERIFY_PEER
-          store = OpenSSL::X509::Store.new
-          store.add_file(gotify_sslcert_path)
+        http.use_ssl = uri_parser.scheme == 'https'
+        begin
+          if uri_parser.scheme == 'https' && !gotify_sslcert_path.blank?
+            unless ::File.file?(gotify_sslcert_path) && ::File.readable?(gotify_sslcert_path)
+              print_error("Failed to send Gotify notification: SSL certificate file '#{gotify_sslcert_path}' is missing or unreadable")
+              return nil
+            end
+
+            http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+            store = OpenSSL::X509::Store.new
+            store.add_file(gotify_sslcert_path)
+            http.cert_store = store
+          end
+          request = Net::HTTP::Post.new(uri_parser.request_uri)
+          request.content_type = 'application/json'
+          request.body = json_post_data
+          res = http.request(request)
+        rescue OpenSSL::OpenSSLError, Net::ProtocolError, IOError, SystemCallError, SocketError, Timeout::Error => e
+          print_error("Failed to send Gotify notification: #{e.message}")
+          return nil
         end
-        request = Net::HTTP::Post.new(uri_parser.request_uri)
-        request.content_type = 'application/json'
-        request.body = json_post_data
-        res = http.request(request)
         if res.nil? || res.body.blank?
           print_error('No response received from the Gotify server!')
           return nil
         end
         begin
           body = JSON.parse(res.body)
-          print_status((body['priority'] == 10) ? 'Session notified to Gotify.' : 'Failed to send notification.')
+          print_status((body.is_a?(Hash) && body['priority'] == 10) ? 'Session notified to Gotify.' : 'Failed to send notification.')
         rescue JSON::ParserError
           print_error("Couldn't parse the JSON returned from the Gotify server!")
         end
