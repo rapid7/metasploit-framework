@@ -127,6 +127,21 @@ RSpec.describe Msf::DBManager::Import::Nuclei do
       expect(importer.vulns).to be_empty
     end
 
+    it 'raises Msf::DBImportError when an entry has an invalid target URI component' do
+      payload = [
+        {
+          'template-id' => 'bad-component',
+          'ip' => '192.0.2.11',
+          'matched-at' => 'mailto://192.0.2.10',
+          'info' => { 'name' => 'Bad Component', 'severity' => 'high' }
+        }
+      ].to_json
+
+      expect { importer.import_nuclei_json(data: payload) }.to raise_error(Msf::DBImportError, /Invalid Nuclei target URI/)
+      expect(importer.notes).to be_empty
+      expect(importer.vulns).to be_empty
+    end
+
     it 'raises Msf::DBImportError before writing any records when a reportable vuln is missing a name' do
       payload = [
         {

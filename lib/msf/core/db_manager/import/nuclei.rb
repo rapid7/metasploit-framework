@@ -134,7 +134,7 @@ module Msf::DBManager::Import::Nuclei
     uri = URI.parse(raw)
     vhost = uri.host&.delete_prefix('[')&.delete_suffix(']')
     [vhost, uri.port.to_i, uri.scheme]
-  rescue URI::InvalidURIError => e
+  rescue URI::InvalidURIError, URI::InvalidComponentError => e
     raise Msf::DBImportError, "Invalid Nuclei target URI '#{target}': #{e.message}"
   end
 
