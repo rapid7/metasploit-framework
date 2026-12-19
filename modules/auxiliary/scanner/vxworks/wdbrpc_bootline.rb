@@ -50,7 +50,7 @@ class MetasploitModule < Msf::Auxiliary
 
       batch.each do |ip|
         begin
-          udp_sock.sendto(create_probe(ip), ip, datastore['RPORT'].to_i, 0)
+          udp_sock.send(create_probe(ip), 0, ip, datastore['RPORT'].to_i)
         rescue ::Interrupt
           raise $!
         rescue ::Rex::HostUnreachable, ::Rex::ConnectionTimeout, ::Rex::ConnectionRefused
@@ -158,16 +158,16 @@ class MetasploitModule < Msf::Auxiliary
       # is no harm in trying multiple offsets
 
       # Most common mapping is 0x700 (M68k, ARM, etc)
-      @udp_sock.sendto(wdbrpc_request_memread(res[:rt_membase] + 0x700, 512), pkt[1], datastore['RPORT'].to_i, 0)
+          @udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x700, 512), 0, pkt[1], datastore['RPORT'].to_i)
 
       # PowerPC uses 0x4200
-      @udp_sock.sendto(wdbrpc_request_memread(res[:rt_membase] + 0x4200, 512), pkt[1], datastore['RPORT'].to_i, 0)
+          @udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x4200, 512), 0, pkt[1], datastore['RPORT'].to_i)
 
       # PC x86 uses 0x1200
-      @udp_sock.sendto(wdbrpc_request_memread(res[:rt_membase] + 0x1200, 512), pkt[1], datastore['RPORT'].to_i, 0)
+          @udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x1200, 512), 0, pkt[1], datastore['RPORT'].to_i)
 
       # SPARC-lite uses 0x600
-      @udp_sock.sendto(wdbrpc_request_memread(res[:rt_membase] + 0x600, 512), pkt[1], datastore['RPORT'].to_i, 0)
+      @udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x600, 512), 0, pkt[1], datastore['RPORT'].to_i)
     end
   end
 
