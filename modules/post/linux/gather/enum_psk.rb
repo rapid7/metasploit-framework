@@ -3,6 +3,8 @@
 # Current source: https://github.com/rapid7/metasploit-framework
 ##
 
+require 'csv'
+
 class MetasploitModule < Msf::Post
   include Msf::Post::File
   include Msf::Post::Linux::Priv
@@ -101,11 +103,17 @@ class MetasploitModule < Msf::Post
 
     print_line("\n#{tbl}")
 
+    # Build the CSV from the exact PSKs, since tbl.to_csv collapses whitespace too
+    csv = CSV.generate(force_quotes: true) do |rows|
+      rows << tbl.columns
+      psks.each { |name, psk| rows << [name, psk] }
+    end
+
     p = store_loot(
       'linux.psk.creds',
       'text/csv',
       session,
-      tbl.to_csv,
+      csv,
       'wireless_credentials.txt'
     )
 
