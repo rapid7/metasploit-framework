@@ -84,7 +84,9 @@ class MetasploitModule < Msf::Auxiliary
     OpenSSL::PKey.read(key.public_to_der)
   end
 
-  # Find the hash used to sign the target certificate, e.g. sha256WithRSAEncryption or ecdsa-with-SHA256
+  # Find the hash used to sign the target certificate, e.g. sha256WithRSAEncryption or ecdsa-with-SHA256.
+  # Uses SHA-256 when the name has no SHA-2 hash in it, such as SHA-1 or RSASSA-PSS signatures.
+  # SHA-512/224 and SHA-512/256 become SHA-512, because OpenSSL can't use them with EC keys.
   def signature_hash(cert)
     cert.signature_algorithm[/sha(?:224|256|384|512)/i]&.downcase || 'sha256'
   end
@@ -104,6 +106,10 @@ class MetasploitModule < Msf::Auxiliary
         ca_key = OpenSSL::PKey.read(File.read(datastore['PRIVKEY']), datastore['PRIVKEY_PASSWORD'])
       else
         ca_key = OpenSSL::PKey.read(File.read(datastore['PRIVKEY']))
+      end
+      unless ca_key.is_a?(OpenSSL::PKey::RSA) || ca_key.is_a?(OpenSSL::PKey::EC)
+        print_error("PRIVKEY must be an RSA or EC key, not #{ca_key.oid}")
+        return
       end
       ca = OpenSSL::X509::Certificate.new(File.read(datastore['CA_CERT']))
     elsif !datastore['PRIVKEY'].nil? || !datastore['CA_CERT'].nil?
