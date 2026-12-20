@@ -75,9 +75,13 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   # A login page that names Splunk is the only product evidence available
-  # without credentials.
-  def splunk_login_page?
-    res = send_unauthenticated('method' => 'GET', 'uri' => normalize_uri(target_uri.path, 'en-US', 'account', 'login'))
+  # without credentials. The response is returned so callers can tell a
+  # connection failure apart from a product mismatch.
+  def splunk_login_page
+    send_unauthenticated('method' => 'GET', 'uri' => normalize_uri(target_uri.path, 'en-US', 'account', 'login'))
+  end
+
+  def splunk_response?(res)
     res && res.code == 200 && (res.body.to_s.include?('Splunk') || res.headers.to_s.include?('Splunk'))
   end
 
@@ -88,7 +92,9 @@ class MetasploitModule < Msf::Auxiliary
   def check
     # Identify the product first: a generic HTTP 400 or catch-all 200 from an
     # unrelated server must not be reported as a vulnerable Splunk instance.
-    return Exploit::CheckCode::Unknown('The target does not appear to be Splunk Enterprise') unless splunk_login_page?
+    res = splunk_login_page
+    return Exploit::CheckCode::Unknown('Connection failed') unless res
+    return Exploit::CheckCode::Unknown('The target does not appear to be Splunk Enterprise') unless splunk_response?(res)
 
     # A malformed request distinguishes a reachable, unauthenticated endpoint
     # (HTTP 400) from a patched one that requires authentication (401/403).
@@ -126,7 +132,9 @@ class MetasploitModule < Msf::Auxiliary
   def run
     # Do not create vulnerability or service records for a host that has not
     # been identified as Splunk independently of the endpoint's reply.
-    unless splunk_login_page?
+    res = splunk_login_page
+    fail_with(Failure::Unreachable, 'Connection failed') unless res
+    unless splunk_response?(res)
       fail_with(Failure::Unknown, 'The target does not appear to be Splunk Enterprise')
     end
 
@@ -190,7 +198,9 @@ class MetasploitModule < Msf::Auxiliary
         host: rhost,
         port: rport,
         proto: 'tcp',
-        type: 'splunk.cve_2026_20253',
+        # Key the note to this operation: a shared type would let a later run
+        # overwrite the earlier operation's evidence in the workspace.
+        type: "splunk.cve_2026_20253.#{json['id']}",
         data: { action: action, path: path, backup_id: json['id'], state: json['state'] }
       )
     when 401, 403
