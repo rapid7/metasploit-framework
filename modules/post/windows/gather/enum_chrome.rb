@@ -284,7 +284,7 @@ class MetasploitModule < Msf::Post
       print_error("Cannot impersonate: #{e.message}")
       begin
         session.sys.config.revert_to_self
-      rescue Rex::Post::Meterpreter::RequestError => revert_err
+      rescue Rex::Post::Meterpreter::RequestError, Rex::TimeoutError => revert_err
         vprint_warning("Failed to revert token: #{revert_err.message}")
       end
       return false
@@ -404,7 +404,7 @@ class MetasploitModule < Msf::Post
     if @token_stolen
       begin
         session.sys.config.revert_to_self
-      rescue Rex::Post::Meterpreter::RequestError => e
+      rescue Rex::Post::Meterpreter::RequestError, Rex::TimeoutError => e
         vprint_warning("Failed to revert token: #{e.message}")
       ensure
         @token_stolen = false
