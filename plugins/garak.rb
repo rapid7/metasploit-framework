@@ -40,7 +40,7 @@ module Msf
         print_line('Use garak_options [scan] to inspect available options.')
         print_line('Set defaults with garak_set OPTION VALUE; override them per command with OPTION=VALUE.')
         print_line('Example: garak_scan RHOSTS= TARGET_TYPE=test.Blank TARGET_NAME=blank PROBES=probes.test.Blank VERBOSE=true')
-        print_line('Discover targets with auxiliary/scanner/garak/garak_ollama, garak_llama, or garak_langflow.')
+        print_line('Discover targets with auxiliary/scanner/garak/garak_ollama, garak_llama, garak_langflow, garak_vllm, garak_litellm, or garak_flowise.')
         print_line('Example: garak_import REPORT_FILE=/path/to/report.jsonl DB_HOST=192.0.2.1')
         print_line('Garak runs locally and connects directly to models; Metasploit routing does not apply.')
         print_line('Select an inherited provider credential with API_KEY_ENV, or pass API_KEY to one garak_scan command.')
