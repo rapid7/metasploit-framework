@@ -284,6 +284,7 @@ class MetasploitModule < Msf::Post
       print_error("Cannot impersonate: #{e.message}")
       begin
         session.sys.config.getsid
+        session.sys.config.getuid
       rescue Rex::Post::Meterpreter::RequestError
         begin
           session.sys.config.revert_to_self
