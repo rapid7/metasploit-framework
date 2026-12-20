@@ -118,8 +118,12 @@ RSpec.describe Msf::Db::PostgresPR::Connection do
       { info: 'aarch64', expected: ARCH_AARCH64 },
       { info: 'arm64', expected: ARCH_AARCH64 },
       { info: 'arm', expected: ARCH_ARMLE },
+      { info: 'armv6', expected: ARCH_ARMLE },
+      { info: 'armv7', expected: ARCH_ARMLE },
+      { info: 'armv7a', expected: ARCH_ARMLE },
       { info: 'armv7l', expected: ARCH_ARMLE },
       { info: 'armbe', expected: ARCH_ARMBE },
+      { info: 'armv7b', expected: ARCH_ARMBE },
       { info: 'sparc', expected: ARCH_SPARC },
       { info: 'sparc64', expected: ARCH_SPARC64 },
       { info: 'ppc', expected: ARCH_PPC },
@@ -145,6 +149,10 @@ RSpec.describe Msf::Db::PostgresPR::Connection do
       { version: 'PostgreSQL 9.4.26 on x86_64-pc-linux-gnu (Debian 9.4.26-1.pgdg90+1), compiled by gcc (Debian 6.3.0-18+deb9u1) 6.3.0 20170516, 64-bit', expected: { arch: 'x86_64', platform: 'Linux' } },
       { version: 'PostgreSQL 14.11 (Debian 14.11-1.pgdg120+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14) 12.2.0, 64-bit', expected: { arch: 'x86_64', platform: 'Linux' } },
       { version: 'PostgreSQL 14.11 (Homebrew) on x86_64-apple-darwin22.6.0, compiled by Apple clang version 15.0.0 (clang-1500.1.0.2.5), 64-bit', expected: { arch: 'x86_64', platform: 'OSX' } },
+      { version: 'PostgreSQL 16.0, compiled by Visual C++ build 1937, 64-bit', expected: { arch: 'x86_64', platform: 'Windows' } },
+      { version: 'PostgreSQL 10.5, compiled by Visual C++ build 1800, 32-bit', expected: { arch: 'x86', platform: 'Windows' } },
+      { version: 'PostgreSQL 16.2 on armv7-alpine-linux-musleabihf, compiled by gcc (Alpine 13.2.1_git20240309) 13.2.1 20240309, 32-bit', expected: { arch: 'armle', platform: 'Linux' } },
+      { version: 'PostgreSQL 16.2 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 12.2.0, 64-bit', expected: { arch: 'aarch64', platform: 'Linux' } },
       {
         version: 'PostgreSQL 14.11 (Homebrew) <arch>-<platform>, compiled by <platform> clang version 15.0.0 (clang-1500.1.0.2.5), <arch>',
         expected: {

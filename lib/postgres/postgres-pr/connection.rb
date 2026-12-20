@@ -188,7 +188,7 @@ class Connection
       ARCH_AARCH64
     when 'armbe', 'armeb', /\Aarmv\d+.*b\z/
       ARCH_ARMBE
-    when 'arm', 'armle', 'armel', 'armhf', /\Aarmv\d+.*l\z/
+    when 'arm', 'armle', 'armel', 'armhf', /\Aarmv\d+.*l\z/, /\Aarmv[0-7]a?\z/
       ARCH_ARMLE
     when 'sparc64', 'sparcv9'
       ARCH_SPARC64
@@ -235,13 +235,14 @@ class Connection
     result = {}
 
     query_result = query('select version()').rows[0][0]
-    match_platform_and_arch = query_result.match(/on (?<architecture>\w+)-\w+-(?<platform>\w+)/)
-
-    if match_platform_and_arch.nil?
-      arch = platform = query_result
-    else
+    if (match_platform_and_arch = query_result.match(/on (?<architecture>\w+)-\w+-(?<platform>\w+)/))
       arch = match_platform_and_arch[:architecture]
       platform = match_platform_and_arch[:platform]
+    elsif (match_msvc = query_result.match(/compiled by Visual C\+\+.*?,\s*(?<bits>32|64)-bit/i))
+      arch = match_msvc[:bits] == '64' ? 'x86_64' : 'x86'
+      platform = 'windows'
+    else
+      arch = platform = query_result
     end
 
     result[:arch] = map_compile_arch_to_architecture(arch)

@@ -67,7 +67,7 @@ module Rex
             ARCH_AARCH64
           when 'armbe', 'armeb', /\Aarmv\d+.*b\z/
             ARCH_ARMBE
-          when 'arm', 'armle', 'armel', 'armhf', /\Aarmv\d+.*l\z/
+          when 'arm', 'armle', 'armel', 'armhf', /\Aarmv\d+.*l\z/, /\Aarmv[0-7]a?\z/
             ARCH_ARMLE
           when 'sparc64', 'sparcv9'
             ARCH_SPARC64
