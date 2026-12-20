@@ -33,9 +33,15 @@ RSpec.describe Rex::Proto::MSSQL::Client do
   describe '#map_compile_arch_to_architecture' do
     [
       { info: 'x64', expected: ARCH_X86_64 },
+      { info: 'x86_64', expected: ARCH_X86_64 },
+      { info: 'amd64', expected: ARCH_X86_64 },
       { info: 'x86', expected: ARCH_X86 },
-      { info: '64', expected: ARCH_X86_64 },
-      { info: '32-bit', expected: ARCH_X86 },
+      { info: 'Intel X86', expected: ARCH_X86 },
+      { info: 'i686', expected: ARCH_X86 },
+      { info: 'arm64', expected: ARCH_AARCH64 },
+      { info: 'aarch64', expected: ARCH_AARCH64 },
+      { info: '64', expected: '64' },
+      { info: '32-bit', expected: '32-bit' },
     ].each do |test|
       it "correctly identifies '#{test[:info]}' as '#{test[:expected]}'" do
         expect(subject.map_compile_arch_to_architecture(test[:info])).to eq(test[:expected])

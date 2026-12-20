@@ -58,27 +58,52 @@ module Rex
 
           compile_arch = compile_arch.downcase.encode(::Encoding::BINARY)
 
-          if compile_arch.match?('sparc')
-            if compile_arch.include?('64')
-              arch = ARCH_SPARC64
-            else
-              arch = ARCH_SPARC
-            end
-          elsif compile_arch.match?('arm')
-            if compile_arch.match?('64')
-              arch = ARCH_AARCH64
-            elsif compile_arch.match?('arm')
-              arch = ARCH_ARMLE
-            end
-          elsif compile_arch.match?('64')
-            arch = ARCH_X86_64
-          elsif compile_arch.match?('86') || compile_arch.match?('i686')
-            arch = ARCH_X86
+          case compile_arch.strip
+          when 'x86_64', 'x86_x64', 'x64', 'amd64'
+            ARCH_X86_64
+          when 'x86', /\Ai[3-6]86\z/
+            ARCH_X86
+          when 'aarch64', 'arm64'
+            ARCH_AARCH64
+          when 'armbe', 'armeb', /\Aarmv\d+.*b\z/
+            ARCH_ARMBE
+          when 'arm', 'armle', 'armel', 'armhf', /\Aarmv\d+.*l\z/
+            ARCH_ARMLE
+          when 'sparc64', 'sparcv9'
+            ARCH_SPARC64
+          when 'sparc'
+            ARCH_SPARC
+          when 'mips64le', 'mips64el'
+            ARCH_MIPS64LE
+          when 'mips64'
+            ARCH_MIPS64
+          when 'mipsle', 'mipsel'
+            ARCH_MIPSLE
+          when 'mipsbe'
+            ARCH_MIPSBE
+          when 'mips'
+            ARCH_MIPS
+          when 'ppc64le', 'powerpc64le'
+            ARCH_PPC64LE
+          when 'ppc64', 'powerpc64'
+            ARCH_PPC64
+          when 'ppc', 'powerpc'
+            ARCH_PPC
+          when 'riscv64be'
+            ARCH_RISCV64BE
+          when 'riscv64', 'riscv64le'
+            ARCH_RISCV64LE
+          when 'riscv32be'
+            ARCH_RISCV32BE
+          when 'riscv32', 'riscv32le'
+            ARCH_RISCV32LE
+          when 'loongarch64'
+            ARCH_LOONGARCH64
+          when 's390x', 'zarch'
+            ARCH_ZARCH
           else
-            arch = compile_arch
+            compile_arch
           end
-
-          arch
         end
 
         # @return [Hash] Detect the platform and architecture of the MySQL server:

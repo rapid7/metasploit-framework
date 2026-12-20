@@ -131,18 +131,16 @@ module Rex
 
           arch_data = server_info.downcase.encode(::Encoding::BINARY)
 
-          if arch_data.match?('x64')
-            arch = ARCH_X86_64
-          elsif arch_data.match?('x86')
-            arch = ARCH_X86
-          elsif arch_data.match?('64')
-            arch = ARCH_X86_64
-          elsif arch_data.match?('32-bit')
-            arch = ARCH_X86
+          case arch_data
+          when /\b(?:x86_64|x86_x64|x64|amd64)\b/
+            ARCH_X86_64
+          when /\b(?:x86|i[3-6]86)\b/
+            ARCH_X86
+          when /\b(?:aarch64|arm64)\b/
+            ARCH_AARCH64
           else
-            arch = arch_data
+            arch_data
           end
-          arch
         end
 
         # @return [Hash] Detect the platform and architecture of the MSSQL server:
