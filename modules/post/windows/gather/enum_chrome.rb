@@ -278,9 +278,15 @@ class MetasploitModule < Msf::Post
     print_status("Impersonating token: #{target_pid}")
     begin
       session.sys.config.steal_token(target_pid)
+      @token_stolen = true
       return true
     rescue Rex::Post::Meterpreter::RequestError => e
       print_error("Cannot impersonate: #{e.message}")
+      begin
+        session.sys.config.revert_to_self
+      rescue Rex::Post::Meterpreter::RequestError => revert_err
+        vprint_warning("Failed to revert token: #{revert_err.message}")
+      end
       return false
     end
   end
@@ -330,6 +336,7 @@ class MetasploitModule < Msf::Post
     ]
 
     @old_pid = nil
+    @token_stolen = false
     migrate_success = false
 
     # If we can impersonate a token, we use that first.
@@ -391,5 +398,18 @@ class MetasploitModule < Msf::Post
       print_status('Migrating back...')
       migrate(@old_pid)
     end
+  end
+
+  def cleanup
+    if @token_stolen
+      begin
+        session.sys.config.revert_to_self
+      rescue Rex::Post::Meterpreter::RequestError => e
+        vprint_warning("Failed to revert token: #{e.message}")
+      ensure
+        @token_stolen = false
+      end
+    end
+    super
   end
 end
