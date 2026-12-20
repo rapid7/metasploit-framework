@@ -1,9 +1,9 @@
 require 'spec_helper'
 
 RSpec.describe Msf::Payload::Python::ReverseHttp do
-  def create_payload(info = {})
+  def create_payload(info = {}, handler: Msf::Handler::ReverseHttp)
     klass = Class.new(Msf::Payload)
-    klass.include Msf::Handler::ReverseHttp
+    klass.include handler
     klass.include Msf::Payload::Python
     klass.include described_class
     mod = klass.new(info)
@@ -61,6 +61,50 @@ RSpec.describe Msf::Payload::Python::ReverseHttp do
         it 'generates a payload' do
           subject.available_space = 2000
           expect(subject.generate).to be_a(String)
+        end
+      end
+    end
+
+    context 'when scheme is https' do
+      let(:subject) { create_payload({}, handler: Msf::Handler::ReverseHttps) }
+
+      def decode_stub(stub)
+        b64 = stub.scan(/'([^']+)'/).last.first
+        Zlib::Inflate.inflate(Rex::Text.decode_base64(b64))
+      end
+
+      context 'when SSLVersion is TLS1.2' do
+        let(:datastore) do
+          {
+            'LHOST' => '127.0.0.1',
+            'HttpUserAgent' => 'HttpUserAgent',
+            'SSLVersion' => 'TLS1.2'
+          }
+        end
+
+        it 'pins TLSv1_2 with context bound checks and protocol fallback' do
+          code = decode_stub(subject.generate(scheme: 'https'))
+          expect(code).to include("if hasattr(ssl,'TLSVersion') and hasattr(ssl.SSLContext,'minimum_version') and hasattr(ssl.SSLContext,'maximum_version'):")
+          expect(code).to include('sc.minimum_version=ssl.TLSVersion.TLSv1_2')
+          expect(code).to include('sc.maximum_version=ssl.TLSVersion.TLSv1_2')
+          expect(code).to include('sc=ssl.SSLContext(ssl.PROTOCOL_TLSv1_2)')
+        end
+      end
+
+      context 'when SSLVersion is Auto' do
+        let(:datastore) do
+          {
+            'LHOST' => '127.0.0.1',
+            'HttpUserAgent' => 'HttpUserAgent',
+            'SSLVersion' => 'Auto'
+          }
+        end
+
+        it 'uses default auto-negotiation without pinning a TLS version' do
+          code = decode_stub(subject.generate(scheme: 'https'))
+          expect(code).to include('sc=ssl.SSLContext(ssl.PROTOCOL_SSLv23)')
+          expect(code).not_to include('TLSVersion')
+          expect(code).not_to include('PROTOCOL_TLSv1_2')
         end
       end
     end
