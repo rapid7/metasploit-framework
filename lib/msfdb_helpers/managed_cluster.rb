@@ -475,19 +475,19 @@ module MsfdbHelpers
           operation = exists ? 'ALTER' : 'CREATE'
           connection.exec("#{operation} ROLE #{role} LOGIN NOSUPERUSER NOCREATEROLE CREATEDB PASSWORD #{connection.escape_literal(secret)}")
         end
-        [@options[:msf_db_name], @options[:msftest_db_name]].each do |database|
+        [[@options[:msf_db_name], @options[:msf_db_user]], [@options[:msftest_db_name], @options[:msftest_db_user]]].each do |database, owner|
           result = connection.exec_params('SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = $1', [database])
           if result.any?
-            unless result.getvalue(0, 0) == @options[:msf_db_user]
+            unless result.getvalue(0, 0) == owner
               raise SecurityError, 'An existing initialization database has an unexpected owner; inspect the partial cluster'
             end
           else
-            connection.exec("CREATE DATABASE #{connection.quote_ident(database)} OWNER #{connection.quote_ident(@options[:msf_db_user])}")
+            connection.exec("CREATE DATABASE #{connection.quote_ident(database)} OWNER #{connection.quote_ident(owner)}")
           end
         end
       end
-      # PostgreSQL 15+ no longer grants public schema creation to PUBLIC. Keep
-      # the existing database ownership while allowing the test role to migrate.
+      # PostgreSQL 15+ no longer grants public schema creation to PUBLIC.
+      # Ensure the test role can manage objects in the public schema during migrations.
       PG.connect(**bootstrap, dbname: @options[:msftest_db_name]) do |connection|
         connection.exec("GRANT ALL ON SCHEMA public TO #{connection.quote_ident(@options[:msftest_db_user])}")
       end
