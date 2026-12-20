@@ -107,7 +107,7 @@ module Payload::Python::ReverseHttp
       cmd << "if (vi[0]==2 and vi>=(2,7,9)) or vi>=(3,4,3):\n"
       cmd << "\timport ssl\n"
       if tls_name
-        cmd << "\tif hasattr(ssl,'TLSVersion'):\n"
+        cmd << "\tif hasattr(ssl,'TLSVersion') and hasattr(ssl.SSLContext,'minimum_version') and hasattr(ssl.SSLContext,'maximum_version'):\n"
         cmd << "\t\tsc=ssl.SSLContext(ssl.PROTOCOL_SSLv23)\n"
         cmd << "\t\tsc.minimum_version=ssl.TLSVersion.#{tls_name}\n"
         cmd << "\t\tsc.maximum_version=ssl.TLSVersion.#{tls_name}\n"
