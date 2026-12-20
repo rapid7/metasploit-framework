@@ -65,12 +65,20 @@ class MetasploitModule < Msf::Auxiliary
     deregister_options('HttpUsername', 'HttpPassword', 'HttpRawHeaders')
   end
 
-  # Send a request with authentication negotiation explicitly disabled and any
-  # inherited raw headers cleared, so credential material configured for other
-  # services is never disclosed to the target.
+  # Send a request with authentication negotiation disabled and any inherited
+  # raw headers cleared, so credential material configured for other services is
+  # never disclosed to the target.
   def send_unauthenticated(opts)
     datastore['HttpRawHeaders'] = nil
+    datastore['HTTP::Auth'] = 'none'
     send_request_cgi(opts.merge('username' => nil, 'password' => nil, 'preferred_auth' => 'None'))
+  end
+
+  # A login page that names Splunk is the only product evidence available
+  # without credentials.
+  def splunk_login_page?
+    res = send_unauthenticated('method' => 'GET', 'uri' => normalize_uri(target_uri.path, 'en-US', 'account', 'login'))
+    res && res.code == 200 && (res.body.to_s.include?('Splunk') || res.headers.to_s.include?('Splunk'))
   end
 
   def backup_uri
@@ -80,13 +88,7 @@ class MetasploitModule < Msf::Auxiliary
   def check
     # Identify the product first: a generic HTTP 400 or catch-all 200 from an
     # unrelated server must not be reported as a vulnerable Splunk instance.
-    res = send_unauthenticated('method' => 'GET', 'uri' => normalize_uri(target_uri.path, 'en-US', 'account', 'login'))
-    return Exploit::CheckCode::Unknown('Connection failed') unless res
-
-    splunk = res.body.to_s.include?('Splunk') || res.headers.to_s.include?('Splunk')
-    return Exploit::CheckCode::Unknown('The target does not appear to be Splunk Enterprise') unless splunk && res.code == 200
-
-    report_service(host: rhost, port: rport, proto: 'tcp', name: 'http', info: 'Splunk Enterprise')
+    return Exploit::CheckCode::Unknown('The target does not appear to be Splunk Enterprise') unless splunk_login_page?
 
     # A malformed request distinguishes a reachable, unauthenticated endpoint
     # (HTTP 400) from a patched one that requires authentication (401/403).
@@ -122,6 +124,12 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def run
+    # Do not create vulnerability or service records for a host that has not
+    # been identified as Splunk independently of the endpoint's reply.
+    unless splunk_login_page?
+      fail_with(Failure::Unknown, 'The target does not appear to be Splunk Enterprise')
+    end
+
     path = datastore['FILEPATH'].to_s
     unless path.start_with?('/') && path.length > 1
       fail_with(Failure::BadConfig, 'FILEPATH must be a non-empty absolute path (Linux targets only)')
