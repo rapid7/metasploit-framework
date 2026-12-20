@@ -76,7 +76,7 @@ RSpec.describe Msf::Payload::Python::ReverseHttp do
       context 'when SSLVersion is TLS1.2' do
         let(:datastore) do
           {
-            'LHOST' => '127.0.0.1',
+            'LHOST' => '192.0.2.1',
             'HttpUserAgent' => 'HttpUserAgent',
             'SSLVersion' => 'TLS1.2'
           }
@@ -94,7 +94,7 @@ RSpec.describe Msf::Payload::Python::ReverseHttp do
       context 'when SSLVersion is Auto' do
         let(:datastore) do
           {
-            'LHOST' => '127.0.0.1',
+            'LHOST' => '192.0.2.1',
             'HttpUserAgent' => 'HttpUserAgent',
             'SSLVersion' => 'Auto'
           }
