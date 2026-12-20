@@ -278,7 +278,7 @@ public
         pass = nil
         type = nil
 
-        updated_at = cred.private&.updated_at&.to_i || cred.public&.updated_at&.to_i
+        updated_at = cred.private&.updated_at&.to_i || cred.public&.updated_at&.to_i || cred.updated_at.to_i
         pass = cred.private&.data.to_s
         type = cred.private&.type.to_s
 
@@ -347,7 +347,7 @@ public
         entry = {
                 :user => cred.public&.username.to_s,
                 :pass => cred.private&.data.to_s,
-                :updated_at => cred.private&.updated_at&.to_i || cred.public&.updated_at&.to_i,
+                :updated_at => cred.private&.updated_at&.to_i || cred.public&.updated_at&.to_i || cred.updated_at.to_i,
                 :type => cred.private&.type.to_s,
                 :host => host,
                 :port => port,
