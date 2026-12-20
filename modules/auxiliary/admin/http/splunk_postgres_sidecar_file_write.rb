@@ -86,6 +86,8 @@ class MetasploitModule < Msf::Auxiliary
     splunk = res.body.to_s.include?('Splunk') || res.headers.to_s.include?('Splunk')
     return Exploit::CheckCode::Unknown('The target does not appear to be Splunk Enterprise') unless splunk && res.code == 200
 
+    report_service(host: rhost, port: rport, proto: 'tcp', name: 'http', info: 'Splunk Enterprise')
+
     # A malformed request distinguishes a reachable, unauthenticated endpoint
     # (HTTP 400) from a patched one that requires authentication (401/403).
     # The fixed-version behavior has not been verified against a patched build.
@@ -168,7 +170,6 @@ class MetasploitModule < Msf::Auxiliary
       # The recovery operation is asynchronous and the module cannot read the
       # file back; a queued job means pg_dump was handed the path.
       print_status("Recovery backup queued (id #{json['id']}, state #{json['state']}); verify #{path} on the target")
-      report_service(host: rhost, port: rport, proto: 'tcp', name: 'splunk', info: 'Splunk Enterprise')
       report_vuln(
         host: rhost,
         port: rport,
