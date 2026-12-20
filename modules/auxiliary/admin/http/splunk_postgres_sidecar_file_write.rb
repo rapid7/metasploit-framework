@@ -186,6 +186,20 @@ class MetasploitModule < Msf::Auxiliary
       # The recovery operation is asynchronous and the module cannot read the
       # file back; a queued job means pg_dump was handed the path.
       print_status("Recovery backup queued (id #{json['id']}, state #{json['state']}); verify #{path} on the target")
+      # The responder supplies the id; keep it short and safe before embedding
+      # it in the note key (the database column is size-limited).
+      op_id = json['id'].to_s.gsub(/[^A-Za-z0-9._-]/, '')[0, 64]
+
+      report_note(
+        host: rhost,
+        port: rport,
+        proto: 'tcp',
+        # Key the note to this operation so a later run does not overwrite it.
+        # The note is written before the vulnerability record: if it fails, no
+        # dangling vulnerability entry is left behind.
+        type: op_id.empty? ? 'splunk.cve_2026_20253' : "splunk.cve_2026_20253.#{op_id}",
+        data: { action: action, path: path, backup_id: json['id'], state: json['state'] }
+      )
       report_vuln(
         host: rhost,
         port: rport,
@@ -193,15 +207,6 @@ class MetasploitModule < Msf::Auxiliary
         name: name,
         info: "CVE-2026-20253: requested #{action.downcase} of #{path} via the PostgreSQL sidecar recovery endpoint (queued, not read back)",
         refs: ['CVE-2026-20253']
-      )
-      report_note(
-        host: rhost,
-        port: rport,
-        proto: 'tcp',
-        # Key the note to this operation: a shared type would let a later run
-        # overwrite the earlier operation's evidence in the workspace.
-        type: "splunk.cve_2026_20253.#{json['id']}",
-        data: { action: action, path: path, backup_id: json['id'], state: json['state'] }
       )
     when 401, 403
       fail_with(Failure::NoAccess, "The recovery endpoint requires authentication (HTTP #{res.code}); the target appears patched")
