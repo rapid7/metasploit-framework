@@ -55,8 +55,7 @@ private
       return hosts if opts[:addresses].class != Array
       conditions = {}
       conditions[:address] = opts[:addresses]
-      hent = wspace.hosts.where(conditions)
-      hosts |= hent if hent.class == Array
+      hosts |= wspace.hosts.where(conditions).to_a
     end
     return hosts
   }
@@ -73,10 +72,7 @@ private
           conditions = {}
           conditions[:port] = opts[:port] if opts[:port]
           conditions[:proto] = opts[:proto] if opts[:proto]
-          sret = h.services.where(conditions)
-          next if sret == nil
-          services |= sret if sret.class == Array
-          services << sret if sret.class == ::Mdm::Service
+          services |= h.services.where(conditions).to_a
         else
           services |= h.services
         end
@@ -85,9 +81,7 @@ private
       conditions = {}
       conditions[:port] = opts[:port] if opts[:port]
       conditions[:proto] = opts[:proto] if opts[:proto]
-      sret = wspace.services.where(conditions)
-      services |= sret if sret.class == Array
-      services << sret if sret.class == ::Mdm::Service
+      services |= wspace.services.where(conditions).to_a
     end
     return services
   }
@@ -115,7 +109,7 @@ private
     if opts[:proto] && opts[:port]
       services = []
       nret = host.services.find_by_proto_and_port(opts[:proto], opts[:port])
-      return ret if nret == nil
+      return notes if nret.nil?
       services << nret if nret.class == ::Mdm::Service
       services |= nret if nret.class == Array
 
@@ -124,7 +118,7 @@ private
         if opts[:ntype]
           nret = s.notes.find_by_ntype(opts[:ntype])
         else
-          nret = s.notes
+          nret = s.notes.to_a
         end
         next if nret == nil
         notes << nret if nret.class == ::Mdm::Note
@@ -203,7 +197,7 @@ public
       opts[:last_attempted_at] = opts[:last_attempted_at].to_datetime
       login = create_credential_login(opts)
 
-      ret[:host]   = login.service.host.address,
+      ret[:host]   = login.service.host.address
       ret[:sname]  = login.service.name
       ret[:status] = login.status
     end
@@ -284,16 +278,12 @@ public
         pass = nil
         type = nil
 
-        unless cred.private.nil?
-          updated_at = cred.private.updated_at.to_i
-          pass = cred.private.data.to_s
-          type = cred.private.type.to_s
-        else
-          updated_at = cred.public.updated_at.to_i
-        end
+        updated_at = cred.private&.updated_at&.to_i || cred.public&.updated_at&.to_i
+        pass = cred.private&.data.to_s
+        type = cred.private&.type.to_s
 
         ret[:creds] << {
-          :user => cred.public.username.to_s,
+          :user => cred.public&.username.to_s,
           :pass => pass,
           :updated_at => updated_at,
           :type => type,
@@ -354,16 +344,17 @@ public
           port = login.service.port.to_i
           proto = login.service.proto.to_s
         end
-        ret[:creds] << {
-                :user => cred.public.username.to_s,
-                :pass => cred.private.data.to_s,
-                :updated_at => cred.private.updated_at.to_i,
-                :type => cred.private.type.to_s,
+        entry = {
+                :user => cred.public&.username.to_s,
+                :pass => cred.private&.data.to_s,
+                :updated_at => cred.private&.updated_at&.to_i || cred.public&.updated_at&.to_i,
+                :type => cred.private&.type.to_s,
                 :host => host,
                 :port => port,
                 :proto => proto,
                 :sname => sname}
-        deleted << ret
+        ret[:creds] << entry
+        deleted << entry
         cred.destroy
       end
       return { :result => 'success', :deleted => deleted }
@@ -552,7 +543,7 @@ public
 
     ret = {}
     ret[:vulns] = []
-    wspace.vulns.includes(:service).where(conditions).offset(offset).limit(limit).each do |v|
+    wspace.vulns.includes(:host, :service).where(conditions).offset(offset).limit(limit).each do |v|
       vuln = {}
       reflist = v.refs.map { |r| r.name }
       if v.service
@@ -946,7 +937,7 @@ end
       conditions[:proto] = opts[:proto] if opts[:proto]
       conditions[:port] = opts[:port] if opts[:port]
       conditions[:name] = opts[:names] if opts[:names]
-      sret = wspace.services.where(conditions).order("hosts.address, port").to_a()
+      sret = wspace.services.joins(:host).where(conditions).order("hosts.address, port").to_a
     elsif host
       sret = host.services.to_a()
     end
@@ -1379,10 +1370,7 @@ end
     elsif opts[:addresses]
       return { :result => 'failed' } if opts[:addresses].class != Array
       conditions = { :address => opts[:addresses] }
-      hent = wspace.hosts.where(conditions)
-      return { :result => 'failed' } if hent == nil
-      hosts |= hent if hent.class == Array
-      hosts << hent if hent.class == ::Mdm::Host
+      hosts |= wspace.hosts.where(conditions).to_a
     end
     if opts[:addresses] or opts[:address] or opts[:host]
       hosts.each do |h|
@@ -1391,10 +1379,7 @@ end
           conditions = {}
           conditions[:port] = opts[:port] if opts[:port]
           conditions[:proto] = opts[:proto] if opts[:proto]
-          sret = h.services.where(conditions)
-          next if sret == nil
-          services << sret if sret.class == ::Mdm::Service
-          services |= sret if sret.class == Array
+          services |= h.services.where(conditions).to_a
         else
           services |= h.services
         end
@@ -1403,9 +1388,7 @@ end
       conditions = {}
       conditions[:port] = opts[:port] if opts[:port]
       conditions[:proto] = opts[:proto] if opts[:proto]
-      sret = wspace.services.where(conditions)
-      services << sret if sret and sret.class == ::Mdm::Service
-      services |= sret if sret and sret.class == Array
+      services |= wspace.services.where(conditions).to_a
     end
 
     deleted = []
@@ -1453,10 +1436,7 @@ end
     elsif opts[:addresses]
       return { :result => 'failed' } if opts[:addresses].class != Array
       conditions = { :address => opts[:addresses] }
-      hent = wspace.hosts.where(conditions)
-      return { :result => 'failed' } if hent == nil
-      hosts |= hent if hent.class == Array
-      hosts << hent if hent.class == ::Mdm::Host
+      hosts |= wspace.hosts.where(conditions).to_a
     end
     deleted = []
     hosts.each do |h|
@@ -1861,7 +1841,7 @@ end
     clients = []
 
     if opts[:host] or opts[:address] or opts[:addresses]
-      hosts = opts_to_hosts(xopts)
+      hosts = opts_to_hosts(opts)
     else
       hosts = wspace.hosts
     end
@@ -1872,13 +1852,11 @@ end
         conditions = {}
         conditions[:ua_name] = opts[:ua_name] if opts[:ua_name]
         conditions[:ua_ver] = opts[:ua_ver] if opts[:ua_ver]
-        cret = h.clients.where(conditions)
+        cret = h.clients.where(conditions).to_a
       else
-        cret = h.clients
+        cret = h.clients.to_a
       end
-      next if cret == nil
-      clients << cret if cret.class == ::Mdm::Client
-      clients |= cret if cret.class == Array
+      clients |= cret
     end
 
     deleted = []
