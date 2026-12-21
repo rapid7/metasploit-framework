@@ -177,7 +177,7 @@ protected
     data = stream.get
 
     self.on_print_proc.call(data) if self.on_print_proc
-    user_output.print(data)
+    user_output&.print(data)
   end
 
   #
@@ -191,10 +191,10 @@ protected
   end
 
   #
-  # The local file descriptor handle.
+  # The local file descriptor handle, or nil when no local input is attached.
   #
   def _local_fd
-    user_input.fd
+    user_input&.fd
   end
 
   #
@@ -210,17 +210,19 @@ protected
   #
   def interact_stream(stream)
     while self.interacting && _remote_fd(stream)
+      local_fd = _local_fd
+      remote_fd = _remote_fd(stream)
 
       # Select input and rstream
-      sd = Rex::ThreadSafe.select([ _local_fd, _remote_fd(stream) ], nil, nil, 0.25)
+      sd = Rex::ThreadSafe.select([ local_fd, remote_fd ].compact, nil, nil, 0.25)
 
       # Cycle through the items that have data
       # From the stream?  Write to user_output.
       sd[0].each { |s|
-        if (s == _remote_fd(stream))
+        if (s == remote_fd)
           _stream_read_remote_write_local(stream)
         # From user_input?  Write to stream.
-        elsif (s == _local_fd)
+        elsif (local_fd && s == local_fd)
           _stream_read_local_write_remote(stream)
         end
       } if (sd)
