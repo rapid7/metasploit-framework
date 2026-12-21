@@ -83,9 +83,61 @@ RSpec.describe 'Zimbra iCalendar forgery verification' do
     expect(mod.send(:prepare_verification, context)).to include(status: :unreachable)
   end
 
+  describe 'SMTP identification' do
+    before do
+      allow(mod).to receive(:option_error)
+    end
+
+    it 'returns Unknown for a refused SMTP greeting' do
+      allow(mod).to receive(:zimbra_smtp_probe).and_return(status: :not_smtp, reason: 'SMTP refused the connection')
+      result = mod.check
+      expect(result.code).to eq(Msf::Exploit::CheckCode::Unknown.code)
+      expect(result.message).to include('SMTP refused the connection')
+    end
+
+    it 'identifies the mailbox verification options after an SMTP greeting' do
+      allow(mod).to receive(:zimbra_smtp_probe).and_return(status: :success)
+      mod.datastore.merge!('VERIFY_USERNAME' => nil, 'VERIFY_PASSWORD' => nil)
+      expect(mod.check.message).to include('VERIFY_USERNAME', 'VERIFY_PASSWORD', 'MAILTO')
+    end
+  end
+
+  describe 'SOAP HTTP transport' do
+    let(:http) { instance_double(Rex::Proto::Http::Client) }
+    let(:request) { { 'method' => 'POST', 'uri' => '/service/soap', 'data' => '<request/>' } }
+
+    before do
+      allow(mod).to receive(:zimbra_calendar_http_client).and_return(http)
+    end
+
+    it 'uses the dedicated client and configured web endpoint' do
+      expect(mod).to receive(:send_request_cgi).with(hash_including('client' => http, 'rport' => 443, 'SSL' => true), 30, false).and_return(:response)
+      expect(mod).to receive(:zimbra_http_disconnect).with(http)
+      expect(mod.zimbra_soap_http_request(request, 30)).to eq(:response)
+    end
+
+    it 'closes the dedicated client when the HTTP operation raises' do
+      allow(mod).to receive(:send_request_cgi).and_raise(IOError, 'closed')
+      expect(mod).to receive(:zimbra_http_disconnect).with(http)
+      expect { mod.zimbra_soap_http_request(request) }.to raise_error(IOError, 'closed')
+    end
+
+    it 'retains HTTP aliases alongside the SMTP connection methods' do
+      expect(mod.method(:zimbra_http_connect).owner).to eq(Msf::Exploit::Remote::HTTP::Zimbra::Calendar::Soap)
+      expect(mod.method(:zimbra_http_disconnect).owner).to eq(Msf::Exploit::Remote::HTTP::Zimbra::Calendar::Soap)
+      expect(mod.method(:send_request_cgi).owner).to eq(Msf::Exploit::Remote::HttpClient)
+      expect(mod.method(:connect).owner).to eq(Msf::Exploit::Remote::SMTPDeliver)
+    end
+  end
+
   describe 'operator inputs' do
     before do
       mod.datastore.merge!('MAILFROM' => 'sender@example.test', 'MAILTO' => 'owner@example.test', 'ORGANIZER' => 'organizer@example.test')
+    end
+
+    it 'registers one canonical RHOSTS option with the RHOST alias' do
+      expect(mod.options.keys.grep(/\ARHOSTS?\z/)).to eq(['RHOSTS'])
+      expect(mod.options['RHOSTS'].aliases).to include('RHOST')
     end
 
     it 'preserves the Framework RHOST alias when a new command target is supplied' do
