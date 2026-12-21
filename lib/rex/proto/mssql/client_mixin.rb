@@ -145,22 +145,25 @@ module ClientMixin
 
   def parse_prelogin_response(resp)
     data = {}
-    if resp.length > 5 # minimum size for response specification
-      version_index = resp.slice(1, 2).unpack('n')[0]
+    # Guard against a missing or truncated response (e.g. a non-MSSQL service):
+    # to_s on each slice turns an out-of-range nil slice into "" so unpack
+    # returns nil instead of raising, rather than over-reading the buffer.
+    return data unless resp.is_a?(String) && resp.length > 5 # minimum size for response specification
 
-      major = resp.slice(version_index, 1).unpack('C')[0]
-      minor = resp.slice(version_index+1, 1).unpack('C')[0]
-      build = resp.slice(version_index+2, 2).unpack('n')[0]
+    version_index = resp.slice(1, 2).unpack('n')[0]
 
-      enc_index = resp.slice(6, 2).unpack('n')[0]
-      data[:encryption] = resp.slice(enc_index, 1).unpack('C')[0]
-    end
+    major = resp.slice(version_index, 1).to_s.unpack('C')[0]
+    minor = resp.slice(version_index + 1, 1).to_s.unpack('C')[0]
+    build = resp.slice(version_index + 2, 2).to_s.unpack('n')[0]
+
+    enc_index = resp.slice(6, 2).unpack('n')[0]
+    data[:encryption] = resp.slice(enc_index, 1).to_s.unpack('C')[0]
 
     if major && minor && build
       data[:version] = "#{major}.#{minor}.#{build}"
     end
 
-    return data
+    data
   end
 
   def mssql_send_recv(req, timeout=15, check_status = true)
@@ -179,6 +182,13 @@ module ClientMixin
         return false
       end
 
+      # A genuine MSSQL server replies with a Tabular Result packet (type 0x04).
+      # Any other packet type means this is not an MSSQL server (or the reply is
+      # malformed), so bail out instead of parsing arbitrary bytes as TDS tokens.
+      if head[0, 1].unpack('C')[0] != TYPE_TABLE_RESPONSE
+        return false
+      end
+
       # Is this the last buffer?
       if head[1, 1] == "\x01" || !check_status
         done = true
@@ -189,7 +199,10 @@ module ClientMixin
 
       while(rlen > 0)
         buff = sock.get_once(rlen, timeout)
-        return if not buff
+        # Bail out on EOF (nil) or a read that returns no bytes. Without the
+        # empty? check, rlen would never decrease and the loop would spin at
+        # 100% CPU on a half-closed or garbage connection.
+        return false if buff.nil? || buff.empty?
         resp << buff
         rlen -= buff.length
       end
@@ -422,6 +435,9 @@ module ClientMixin
   #
   def mssql_parse_tds_row(data, info)
     info[:rows] ||= []
+    # A ROW token with no preceding column metadata (e.g. garbage input that
+    # was mistaken for a TDS token stream) would otherwise raise on nil.each.
+    info[:colinfos] ||= []
     row = []
 
     info[:colinfos].each do |col|
@@ -692,10 +708,36 @@ module ClientMixin
   #
   # Parse a "login ack" TDS token
   #
+  # A LOGINACK token (0xAD) is only honoured when it is structurally valid, so
+  # that a non-MSSQL service (or random bytes) that happens to contain a 0xAD
+  # byte is not mistaken for a successful login. See the token definition at
+  # https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-tds/490e563d-cc6e-4c86-bb95-ef0186b98032
   def mssql_parse_login_ack(data, info)
+    info[:errors] ||= []
     len = data.slice!(0, 2).unpack('v')[0]
-    _buff = data.slice!(0, len)
+
+    # Token body: Interface (1) + TDSVersion (4) + ProgName B_VARCHAR
+    # (1 length byte + N*2) + ProgVersion (4) => at least 10 bytes, and the
+    # advertised length must actually be present in the buffer.
+    if len.nil? || len < 10 || data.length < len
+      info[:errors] << 'Invalid MSSQL LOGINACK token: bad length'
+      return info
+    end
+
+    buff = data.slice!(0, len)
+    interface = buff.slice!(0, 1).unpack('C')[0]
+    _tds_version = buff.slice!(0, 4)
+    prog_name_len = buff.slice!(0, 1).unpack('C')[0]
+
+    # Interface must be SQL_DFLT (0) or SQL_TSQL (1); the program name
+    # (B_VARCHAR, UCS-2) plus the 4-byte ProgVersion must fit in the token.
+    if interface.nil? || interface > 1 || prog_name_len.nil? || buff.length < (prog_name_len * 2) + 4
+      info[:errors] << 'Invalid MSSQL LOGINACK token: malformed structure'
+      return info
+    end
+
     info[:login_ack] = true
+    info
   end
 
   #

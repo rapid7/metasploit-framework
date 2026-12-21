@@ -423,7 +423,9 @@ module Rex
 
           return false if not info
 
-          info[:login_ack] ? true : false
+          # A real success requires a well-formed LOGINACK and no ERROR (0xAA)
+          # token; otherwise this is a failed login or not an MSSQL server.
+          (info[:login_ack] && info[:errors].to_a.empty?) ? true : false
         end
 
         def login_ntlm(user, pass, db, domain_name)
@@ -487,7 +489,10 @@ module Rex
           self.initial_connection_info[:prelogin_data] = prelogin_data
 
           return false if not info
-          info[:login_ack] ? true : false
+
+          # A real success requires a well-formed LOGINACK and no ERROR (0xAA)
+          # token; otherwise this is a failed login or not an MSSQL server.
+          (info[:login_ack] && info[:errors].to_a.empty?) ? true : false
         end
 
         def login_sql(user, pass, db, _domain_name)
@@ -518,7 +523,10 @@ module Rex
           self.initial_connection_info[:prelogin_data] = prelogin_data
 
           return false if not info
-          info[:login_ack] ? true : false
+
+          # A real success requires a well-formed LOGINACK and no ERROR (0xAA)
+          # token; otherwise this is a failed login or not an MSSQL server.
+          (info[:login_ack] && info[:errors].to_a.empty?) ? true : false
         end
       end
 
