@@ -113,6 +113,8 @@ class Server
   end
 
   attr_accessor :context, :comm, :listener, :listen_host, :listen_port, :on_client_connect_proc
+  # @return [RubySMB::Gss::Provider, nil] The GSS provider the server was created with.
+  attr_reader :gss_provider
 end
 
 end
