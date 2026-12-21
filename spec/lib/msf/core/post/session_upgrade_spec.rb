@@ -339,6 +339,33 @@ RSpec.describe Msf::Post::SessionUpgrade do
         expect(subject.datastore['LPORT']).to eq(4444)
       end
 
+      # Msf::Simple::Post.run_simple calls validate, and that stores every option value in the module datastore.
+      # The provenance of LPORT has to survive that step.
+      it 'still treats an unset LPORT as automatic after the run validation' do
+        subject.validate
+
+        expect(subject.send(:automatic_lport?)).to be(true)
+      end
+
+      it 'never replaces an explicit LPORT of 4444 after the run validation' do
+        subject.datastore['LPORT'] = 4444
+        allow(subject).to receive(:check_for_listener).and_return(true)
+        subject.validate
+
+        expect(subject.send(:automatic_lport?)).to be(false)
+        expect { subject.send(:start_upgrade_handler, '192.0.2.1') }.to raise_error(Msf::Post::Failed, /Port 4444 is already in use/)
+      end
+
+      it 'takes the fallback for an unset LPORT after the run validation' do
+        allow(subject).to receive(:check_for_listener).and_return(true)
+        allow(mock_jobs).to receive(:stop_job)
+        subject.validate
+
+        subject.send(:start_upgrade_handler, '192.0.2.1')
+
+        expect(subject.datastore['LPORT']).to eq(43_210)
+      end
+
       it 'puts back an explicit LPORT of 0 after the run' do
         subject.datastore['LPORT'] = 0
         allow(mock_jobs).to receive(:stop_job)

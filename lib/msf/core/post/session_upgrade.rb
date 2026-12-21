@@ -79,6 +79,13 @@ module Msf::Post::SessionUpgrade
     payload_obj.generate_simple('OptionStr' => "LHOST=#{lhost} LPORT=#{lport}")
   end
 
+  # Msf::Simple::Post.run_simple validates the module before it runs, and that stores every option value in the
+  # datastore, which makes an unset LPORT look user defined. Record whether the user chose LPORT before that happens.
+  def validate
+    @lport_user_set = !datastore.default?('LPORT') if @lport_user_set.nil?
+    super
+  end
+
   private
 
   # Resolves the listener address using a three-source fallback:
@@ -129,7 +136,9 @@ module Msf::Post::SessionUpgrade
   # True when the user did not choose LPORT, so the default may be replaced by a free port. A port the user set
   # explicitly is never changed, because a silent change would make a failure harder to troubleshoot.
   def automatic_lport?
-    datastore.default?('LPORT')
+    return datastore.default?('LPORT') if @lport_user_set.nil?
+
+    !@lport_user_set
   end
 
   # True when the handler would bind a fixed port because ReverseListenerBindPort is set. The handler is created
