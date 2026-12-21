@@ -71,6 +71,8 @@ RSpec.describe 'auxiliary/server/smb_file_server' do
   # Rex::ServiceManager gives jobs on the same listener with the same anonymous policy and domain one shared RubySMB
   # server, so a second job must not silently join or change a server that was set up differently.
   describe '#start_service on a shared listener' do
+    include_context 'Msf::Framework#threads cleaner'
+
     # a second instance of the already loaded module, like a second `run` from the console
     let(:other) { mod.replicant }
 
