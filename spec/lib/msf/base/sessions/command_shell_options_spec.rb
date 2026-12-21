@@ -135,6 +135,34 @@ RSpec.describe Msf::Sessions::CommandShellOptions do
       end
     end
 
+    context 'when session.platform is the generic unix default' do
+      let(:session) { session_class.new(nil, nil, 'unix', '', '') }
+
+      it 'refines session.platform to linux for a linux payload platform list' do
+        payload = payload_class.new(platform: Msf::Module::PlatformList.new(Msf::Module::Platform::Linux))
+        payload.on_session(session)
+        expect(session.platform).to eq('linux')
+      end
+
+      it 'refines session.platform to osx for an osx payload platform' do
+        payload = payload_class.new(platform: Msf::Module::Platform::OSX)
+        payload.on_session(session)
+        expect(session.platform).to eq('osx')
+      end
+
+      it 'leaves session.platform as unix when the payload platform list is empty' do
+        payload = payload_class.new(platform: Msf::Module::PlatformList.new)
+        payload.on_session(session)
+        expect(session.platform).to eq('unix')
+      end
+
+      it 'leaves session.platform as unix when the payload platform is windows' do
+        payload = payload_class.new(platform: Msf::Module::PlatformList.new(Msf::Module::Platform::Windows))
+        payload.on_session(session)
+        expect(session.platform).to eq('unix')
+      end
+    end
+
     context 'when the session does not respond to banner' do
       let(:bannerless_session) { Struct.new(:user_input, :user_output, :platform, :arch).new(nil, nil, '', '') }
       subject(:payload) { payload_class.new(platform: jsp_platform_list) }

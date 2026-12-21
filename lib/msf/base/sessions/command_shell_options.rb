@@ -52,9 +52,14 @@ module CommandShellOptions
       platform = self.platform.realname.downcase
     end
 
-    # A blank platform is *all* platforms and used by the generic modules; in that case only set this instance if it was
-    # not previously set to a more specific value through some means.
-    session.platform = platform unless platform.blank? || !session.platform.blank?
+    # A blank platform is *all* platforms and used by the generic modules; avoid
+    # overwriting an already-specific session platform, while still allowing a
+    # concrete non-Windows platform to refine a generic "unix" default (as set
+    # by CommandShellUnix).
+    windows_platform = platform.present? && (platform == 'windows' || platform.start_with?('windows '))
+    if platform.present? && (session.platform.blank? || (session.platform == 'unix' && platform != 'unix' && !windows_platform))
+      session.platform = platform
+    end
 
     if self.arch
       if self.arch.kind_of?(Array)
