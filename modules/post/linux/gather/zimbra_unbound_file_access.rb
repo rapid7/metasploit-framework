@@ -10,8 +10,8 @@ require 'msf/core/post/linux/zimbra/unbound'
 require 'msf/core/exploit/remote/http/zimbra/loot'
 
 class MetasploitModule < Msf::Post
-  include Msf::Post::Linux::Zimbra
   include Msf::Exploit::Remote::HTTP::Zimbra::Loot
+  include Msf::Post::Linux::Zimbra
 
   PARSER_TIMEOUT = 10
 
@@ -54,7 +54,7 @@ class MetasploitModule < Msf::Post
     )
     register_options(
       [
-        OptBool.new('ALLOW_SHELL_RECORDING', [true, 'Allow command-shell session logs and events to retain raw privileged output', false]),
+        OptBool.new('ALLOW_SHELL_RECORDING', [true, 'Allow raw privileged output in session logs and any data service selected during collection', false]),
         OptString.new('FILEPATH', [true, 'Absolute filename to include through root Unbound', '/etc/shadow']),
         OptString.new('ZIMBRA_BASE', [true, 'Zimbra installation directory', '/opt/zimbra']),
         OptString.new('SUDO_PATH', [true, 'Path to the sudo executable', '/usr/bin/sudo']),
@@ -65,7 +65,7 @@ class MetasploitModule < Msf::Post
 
   def run
     if session.type == 'shell' && !datastore['ALLOW_SHELL_RECORDING']
-      fail_with(Failure::BadConfig, 'Shell sessions can record raw privileged output outside private loot; select an approved recording destination and set ALLOW_SHELL_RECORDING true, or use Meterpreter')
+      fail_with(Failure::BadConfig, 'Shell sessions can record raw privileged output outside private loot; approve the session log and every data-service selection during collection, then set ALLOW_SHELL_RECORDING true, or use Meterpreter')
     end
     reason = option_error
     fail_with(Failure::BadConfig, reason) if reason

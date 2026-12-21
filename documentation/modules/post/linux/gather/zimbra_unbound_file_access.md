@@ -43,9 +43,10 @@ sudo -n -u root -l /opt/zimbra/libexec/zmunbound -c /opt/zimbra/data/tmp/example
    before writing. It does not repair ACLs. Use a responsive local filesystem; a stalled kernel
    filesystem operation can delay job cancellation.
 3. Run `use post/linux/gather/zimbra_unbound_file_access`.
-4. Run `set SESSION <zimbra-session-id>`. For a shell session, first approve its Framework
-   session-event destination and local session log, then run `set ALLOW_SHELL_RECORDING true`.
-   The default refuses shell collection before contacting the target; Meterpreter does not need this option.
+4. Run `set SESSION <zimbra-session-id>`. For a shell session, approve its local session log and
+   every Framework data service that may be selected while collection runs, then set
+   `ALLOW_SHELL_RECORDING true`. The default refuses shell collection before contacting the target.
+   Use Meterpreter when you require output capture that bypasses command-shell session recording.
 5. Run `set FILEPATH /etc/shadow` and `run`.
 6. Inspect the two printed loot paths. Confirm that the diagnostics refer to `/etc/shadow` and that
    the reconstruction contains account/hash fields. The module deliberately does not print their
@@ -60,9 +61,11 @@ sudo -n -u root -l /opt/zimbra/libexec/zmunbound -c /opt/zimbra/data/tmp/example
 ### ALLOW_SHELL_RECORDING
 
 Defaults to `false`. A command-shell session records raw process output through Framework
-session events and any session log before this module can validate or save it. Set this to
-`true` only after choosing the intended recording destination. Meterpreter process capture
-does not require this option.
+session events and any session log before this module can validate or save it. Framework resolves
+its active data service for each event; changing services during a background run can send later
+output to the new service. This option approves that live recorder route. Keep service selection
+under your control for the entire run. Leave it disabled and use Meterpreter when that cannot be
+ensured. Meterpreter process capture does not require this option.
 
 ### FILEPATH
 
@@ -126,12 +129,16 @@ can outlast those limits. Vulnerability reports also require an explicit workspa
 destination must use verified HTTPS. Framework resolves remote inventory workspaces by name; do not
 rename or reassign that workspace during a report. A failed remote report can leave a vulnerability
 without its separate audit entry. Inspect the selected workspace before repeating collection.
-Registered loot can also be moved through Framework; a failed move may require reconciling its
-filesystem path with the local inventory. Authenticated proxies are not used for those reports because origin TLS does not
+Registering loot also grants Framework inventory users, including authenticated Web Service API
+clients with access to that record, authority to move its file. A successful move changes the
+printed path; a failed move may require reconciling the filesystem and database. Leave WORKSPACE
+unset when the files must remain outside that movable inventory. Authenticated proxies are not used
+for those reports because origin TLS does not
 authenticate the proxy connection. Ordinary shell sessions also send raw command output through
 Framework's session-event reporting and any configured session log; those records have their own
-destination and retention. Shell collection requires `ALLOW_SHELL_RECORDING true` to acknowledge those separate records.
-Use Meterpreter when that command-shell recording is undesirable. A
+destination and retention. The active data service is resolved per event, so a service switch can
+redirect later output. `ALLOW_SHELL_RECORDING true` approves those separate records for the duration
+of collection. Use Meterpreter when that command-shell recording is undesirable. A
 vulnerability is recorded only when the selected file was unreadable by the original session and the
 privileged parser returned its tokens.
 
