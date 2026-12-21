@@ -246,7 +246,7 @@ RSpec.describe Msf::Post::SessionUpgrade do
       let(:assigned_payload) { double('payload', datastore: { 'LPORT' => 43_210 }) }
 
       let(:framework_datastore) do
-        double('framework datastore', search_for: Msf::DataStore::DataStoreSearchResult.new(:not_found, nil, namespace: :module_data_store))
+        double('framework datastore', :[] => nil, search_for: Msf::DataStore::DataStoreSearchResult.new(:not_found, nil, namespace: :module_data_store))
       end
 
       before do
@@ -254,6 +254,32 @@ RSpec.describe Msf::Post::SessionUpgrade do
         subject.datastore.unset('LPORT')
         allow(subject).to receive(:poll_until_truthy) { |**, &block| block.call }
         allow(mock_jobs).to receive(:[]).with('42').and_return(assigned_job)
+      end
+
+      context 'when ReverseListenerBindPort is set for the handler' do
+        before do
+          allow(framework_datastore).to receive(:[]).with('ReverseListenerBindPort').and_return('5555')
+          allow(mock_exploits).to receive(:create).with('multi/handler').and_return(handler_mod)
+        end
+
+        it 'refuses a busy default port without starting a handler' do
+          allow(subject).to receive(:check_for_listener).and_return(true)
+
+          expect { subject.send(:start_upgrade_handler, '192.0.2.1') }.to raise_error(Msf::Post::Failed, /Port 4444 is already in use.*ReverseListenerBindPort is set/)
+
+          expect(mock_exploits).not_to have_received(:create)
+          expect(subject.instance_variable_get(:@upgrade_handler_job_id)).to be_nil
+          expect(subject.datastore['LPORT']).to eq(4444)
+        end
+
+        it 'does not retry on port 0 when the first handler fails to start' do
+          allow(mock_jobs).to receive(:[]).with('42').and_return(nil)
+
+          expect { subject.send(:start_upgrade_handler, '192.0.2.1') }.to raise_error(Msf::Post::Failed, /Handler failed to start on port 4444/)
+
+          expect(mock_exploits).to have_received(:create).once
+          expect(subject.datastore['LPORT']).to eq(4444)
+        end
       end
 
       it 'keeps the default port when it is free' do

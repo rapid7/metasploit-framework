@@ -60,6 +60,11 @@ bound. If the default port is busy and you use such a payload, the module cannot
 the new port and stops with `The handler is running but its assigned port is unknown.
 Set LPORT manually.` Set `LPORT` to a free port in that case.
 
+The automatic port is also not used when `ReverseListenerBindPort` is set in the global
+datastore (`setg`). The handler then binds that fixed port and never asks the operating
+system for a free one. If the default port is busy and `LPORT` is not set, the module
+stops with an error before it starts a handler. Set `LPORT` to a free port in that case.
+
 If you set `LPORT` yourself, the module never changes it. When the port is in use, the
 module stops with an error instead of choosing another port.
 

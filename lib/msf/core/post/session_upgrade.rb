@@ -132,6 +132,13 @@ module Msf::Post::SessionUpgrade
     datastore.default?('LPORT')
   end
 
+  # True when the handler would bind a fixed port because ReverseListenerBindPort is set. The handler is created
+  # from the framework, so it sees the global datastore and not the datastore of this module. A fixed bind port
+  # also means the operating system is never asked for a free port, so the port 0 fallback cannot work.
+  def fixed_bind_port?
+    framework.datastore['ReverseListenerBindPort'].to_i > 0
+  end
+
   # Starts an exploit/multi/handler as a background job to receive the upgraded session.
   #
   # When LPORT was not set by the user and the default port is taken, the handler is started on port 0 so the
@@ -144,12 +151,16 @@ module Msf::Post::SessionUpgrade
         fail_with(Msf::Exploit::Failure::BadConfig, "Port #{lport} is already in use by another handler.")
       end
 
+      if fixed_bind_port?
+        fail_with(Msf::Exploit::Failure::BadConfig, "Port #{lport} is already in use by another handler. ReverseListenerBindPort is set, so a free port cannot be chosen automatically.")
+      end
+
       print_status("Port #{lport} is already in use by another handler, asking the operating system for a free port")
       lport = 0
     end
 
     job_id = launch_upgrade_handler(lhost, lport)
-    if job_id.nil? && automatic_lport? && lport != 0
+    if job_id.nil? && automatic_lport? && lport != 0 && !fixed_bind_port?
       print_status("Port #{lport} is not available, asking the operating system for a free port")
       lport = 0
       job_id = launch_upgrade_handler(lhost, lport)
