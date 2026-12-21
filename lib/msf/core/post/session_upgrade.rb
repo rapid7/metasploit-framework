@@ -82,7 +82,10 @@ module Msf::Post::SessionUpgrade
   # Msf::Simple::Post.run_simple validates the module before it runs, and that stores every option value in the
   # datastore, which makes an unset LPORT look user defined. Record whether the user chose LPORT before that happens.
   def validate
-    @lport_user_set = !datastore.default?('LPORT') if @lport_user_set.nil?
+    if @lport_user_set.nil?
+      @lport_user_set = !datastore.default?('LPORT')
+      @lport_set_locally = datastore.user_defined.key?('LPORT')
+    end
     super
   end
 
@@ -241,7 +244,7 @@ module Msf::Post::SessionUpgrade
     # Record how to undo the change before it is made, so an interrupt between the two steps still restores LPORT.
     # The run validation stores the default LPORT in the datastore, so a stored value only counts as one the user set
     # when automatic_lport? says so.
-    @upgrade_lport_original = { value: datastore['LPORT'], local: datastore.user_defined.key?('LPORT') && !automatic_lport? }
+    @upgrade_lport_original = { value: datastore['LPORT'], local: datastore.user_defined.key?('LPORT') && !automatic_lport? && @lport_set_locally != false }
     @upgrade_lport_adopted = true
     datastore['LPORT'] = assigned_port
     print_status("Using port #{assigned_port} assigned by the operating system for the handler on #{lhost}")

@@ -435,6 +435,19 @@ RSpec.describe Msf::Post::SessionUpgrade do
           expect(subject.datastore.user_defined).not_to have_key('LPORT')
           expect(subject.datastore['LPORT']).to eq(0)
         end
+
+        # The run validation copies the global value into the module datastore. That copy is not a local choice.
+        it 'leaves no module-local LPORT after a run that was validated first' do
+          allow(mock_jobs).to receive(:stop_job)
+          subject.datastore['LHOST'] = '192.0.2.1'
+          subject.validate
+
+          subject.send(:start_upgrade_handler, '192.0.2.1')
+          subject.send(:cleanup_upgrade_handler)
+
+          expect(subject.datastore.user_defined).not_to have_key('LPORT')
+          expect(subject.datastore['LPORT']).to eq(0)
+        end
       end
 
       it 'unsets the temporary value instead of writing a local 0 when LPORT came from the global datastore' do
