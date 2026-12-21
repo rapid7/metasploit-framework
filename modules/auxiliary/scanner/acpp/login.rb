@@ -26,6 +26,7 @@ class MetasploitModule < Msf::Auxiliary
         %w[CVE 2003-0270] # Fixed XOR key used to encrypt password
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2003-05-12',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [IOC_IN_LOGS],

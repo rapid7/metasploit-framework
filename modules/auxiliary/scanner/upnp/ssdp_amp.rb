@@ -16,9 +16,14 @@ class MetasploitModule < Msf::Auxiliary
       'Author' => ['xistence <xistence[at]0x90.nl>'], # Original scanner module
       'License' => MSF_LICENSE,
       'References' => [
-        ['CVE', '2013-5211'], # see also scanner/ntp/ntp_monlist.rb
         ['URL', 'https://www.cisa.gov/uscert/ncas/alerts/TA14-017A']
       ],
+      'DisclosureDate' => '2014-01-17',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
+      },
     )
 
     register_options([
