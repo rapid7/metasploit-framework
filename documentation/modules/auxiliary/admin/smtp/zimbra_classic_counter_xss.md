@@ -79,7 +79,7 @@ to sign into the separate test browser.
 1. Prepare the vulnerable lab above, then start Metasploit Framework from the
    source checkout.
 2. Run: `use auxiliary/admin/smtp/zimbra_classic_counter_xss`
-3. Run: `set RHOST <zimbra-smtp-host>`
+3. Run: `set RHOSTS <zimbra-smtp-host>` (one SMTP relay; `RHOST` is an alias).
 4. Run: `set MAILTO <victim-mailbox>`
 5. Set `MAILFROM` to a sender address that the SMTP server accepts.
 6. Set `SRVHOST` to the local address on which the callback listener should

@@ -86,8 +86,18 @@ class MetasploitModule < Msf::Auxiliary
         OptBool.new('EXIT_ON_CALLBACK', [true, 'Finish PROBE after its first valid callback', true], conditions: ['ACTION', '==', 'PROBE'])
       ]
     )
-    # SMTPDeliver registers a single OptAddress RHOST for the chosen relay.
-    deregister_options('RHOSTS')
+    # SMTPDeliver registers RHOST separately, but inline console targets use RHOSTS.
+    deregister_options('RHOSTS', 'RHOST')
+    register_options([Opt::RHOSTS(nil, true, 'The single SMTP relay for mail delivery')])
+  end
+
+  def validate
+    targets = Msf::RhostsWalker.new(datastore['RHOSTS'], datastore)
+    if targets.to_enum.take(2).length > 1
+      raise Msf::OptionValidateError, { 'RHOSTS' => 'Specify exactly one SMTP relay.' }
+    end
+
+    super
   end
 
   def check
