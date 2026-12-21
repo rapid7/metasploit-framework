@@ -31080,7 +31080,7 @@
     "fullname": "auxiliary/scanner/acpp/login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2003-05-12",
     "type": "auxiliary",
     "author": [
       "Jon Hart <jon_hart@rapid7.com>"
@@ -31097,7 +31097,7 @@
     ],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-11-05 18:27:09 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/acpp/login.rb",
     "is_install_path": true,
     "ref_name": "scanner/acpp/login",
@@ -56750,7 +56750,7 @@
     "fullname": "auxiliary/scanner/sap/sap_icm_urlscan",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2010-04-26",
     "type": "auxiliary",
     "author": [
       "Chris John Riley"
@@ -56778,7 +56778,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/sap/sap_icm_urlscan.rb",
     "is_install_path": true,
     "ref_name": "scanner/sap/sap_icm_urlscan",
@@ -61934,7 +61934,7 @@
     "fullname": "auxiliary/scanner/telnet/brocade_enable_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "h00die <mike@shorebreaksecurity.com>"
@@ -61953,14 +61953,23 @@
       "telnet"
     ],
     "targets": null,
-    "mod_time": "2026-11-05 18:27:09 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/telnet/brocade_enable_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/telnet/brocade_enable_login",
     "check": false,
     "post_auth": true,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -62131,7 +62140,7 @@
     "fullname": "auxiliary/scanner/telnet/telnet_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "egypt <egypt@metasploit.com>"
@@ -62151,14 +62160,23 @@
       "telnet"
     ],
     "targets": null,
-    "mod_time": "2026-10-26 13:52:49 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/telnet/telnet_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/telnet/telnet_login",
     "check": false,
     "post_auth": true,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -62458,14 +62476,13 @@
     "fullname": "auxiliary/scanner/udp/udp_amplification",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2014-01-17",
     "type": "auxiliary",
     "author": [
       "Jon Hart <jon_hart@rapid7.com>"
     ],
     "description": "Detect UDP endpoints with UDP amplification vulnerabilities",
     "references": [
-      "CVE-2013-5211",
       "URL-https://www.cisa.gov/uscert/ncas/alerts/TA14-017A"
     ],
     "platform": "",
@@ -62474,14 +62491,22 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/udp/udp_amplification.rb",
     "is_install_path": true,
     "ref_name": "scanner/udp/udp_amplification",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -62491,14 +62516,13 @@
     "fullname": "auxiliary/scanner/upnp/ssdp_amp",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2014-01-17",
     "type": "auxiliary",
     "author": [
       "xistence <xistence@0x90.nl>"
     ],
     "description": "Discover SSDP amplification possibilities",
     "references": [
-      "CVE-2013-5211",
       "URL-https://www.cisa.gov/uscert/ncas/alerts/TA14-017A"
     ],
     "platform": "",
@@ -62507,14 +62531,22 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/upnp/ssdp_amp.rb",
     "is_install_path": true,
     "ref_name": "scanner/upnp/ssdp_amp",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -62524,7 +62556,7 @@
     "fullname": "auxiliary/scanner/upnp/ssdp_msearch",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "2013-01-29",
     "type": "auxiliary",
     "author": [
       "todb <todb@metasploit.com>",
@@ -62543,14 +62575,22 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-20 13:20:44 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/upnp/ssdp_msearch.rb",
     "is_install_path": true,
     "ref_name": "scanner/upnp/ssdp_msearch",
     "check": false,
     "post_auth": false,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -62698,7 +62738,7 @@
     "fullname": "auxiliary/scanner/vmware/vmauthd_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "theLightCosine <theLightCosine@metasploit.com>"
@@ -62713,7 +62753,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-26 21:30:58 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/vmware/vmauthd_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/vmware/vmauthd_login",
@@ -63021,7 +63061,7 @@
     "fullname": "auxiliary/scanner/vmware/vmware_http_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "theLightCosine <theLightCosine@metasploit.com>"
@@ -63049,7 +63089,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/vmware/vmware_http_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/vmware/vmware_http_login",
@@ -63275,7 +63315,7 @@
     "fullname": "auxiliary/scanner/vnc/vnc_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "carstein <carstein.sec@gmail.com>",
@@ -63304,14 +63344,23 @@
     ],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-10-29 10:00:38 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/vnc/vnc_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/vnc/vnc_login",
     "check": false,
     "post_auth": true,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -63600,7 +63649,7 @@
     "fullname": "auxiliary/scanner/winrm/winrm_login",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "thelightcosine",
@@ -63633,14 +63682,23 @@
       "winrm"
     ],
     "targets": null,
-    "mod_time": "2026-08-22 16:10:28 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/winrm/winrm_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/winrm/winrm_login",
     "check": false,
     "post_auth": true,
     "default_credential": false,
-    "notes": {},
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -63774,7 +63832,7 @@
     "fullname": "auxiliary/scanner/x11/open_x11",
     "aliases": [],
     "rank": 300,
-    "disclosure_date": null,
+    "disclosure_date": "1999-01-01",
     "type": "auxiliary",
     "author": [
       "tebo <tebodell@gmail.com>",
@@ -63791,7 +63849,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2024-11-27 14:29:44 +0000",
+    "mod_time": "2026-12-18 21:41:46 +0000",
     "path": "/modules/auxiliary/scanner/x11/open_x11.rb",
     "is_install_path": true,
     "ref_name": "scanner/x11/open_x11",
