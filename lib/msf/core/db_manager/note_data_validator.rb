@@ -35,6 +35,9 @@ module Msf
         end
 
         def validate_hash_value(hash, path, seen, seen_ivars, depth)
+          if hash.compare_by_identity?
+            raise ArgumentError, "Note data contains a Hash with identity comparison at #{path}"
+          end
           return if seen[hash]
 
           seen[hash] = true
@@ -57,35 +60,64 @@ module Msf
         end
 
         def validate_scalar_serialization(value, path, seen, seen_ivars, depth)
-          check_depth!(depth + 1, path) if wrapped_scalar?(value)
-
           if value.instance_of?(Time)
             validate_time_serialization(value, path, seen, seen_ivars, depth)
-          elsif !value.instance_variables.empty?
-            validate_instance_variables(value, path, seen, seen_ivars, depth)
+          elsif value.instance_of?(String)
+            validate_string_serialization(value, path, seen, seen_ivars, depth)
+          elsif value.instance_of?(Symbol)
+            validate_symbol_serialization(value, path, seen, depth)
           end
         end
 
         def validate_time_serialization(time, path, seen, seen_ivars, wrapper_depth)
-          state = seen_ivars[time]
+          state = seen[time]
           raise ArgumentError, "Note data contains a recursive Time at #{path}" if state == :active
           return if state == :done
 
-          seen_ivars[time] = :active
+          check_depth!(wrapper_depth + 1, path)
+          seen[time] = :active
           time.instance_variables.each do |variable|
             validate_value(time.instance_variable_get(variable), "#{path}.#{variable}", seen, seen_ivars, wrapper_depth + 1)
           end
-          seen_ivars[time] = :done
+          seen[time] = :done
+        end
+
+        def validate_string_serialization(string, path, seen, seen_ivars, depth)
+          return if seen[string]
+
+          check_depth!(depth + 1, path) if wrapped_scalar?(string)
+          variables = string.instance_variables
+          if variables.empty?
+            seen[string] = :done
+            return
+          end
+
+          seen[string] = :active
+          variables.each do |variable|
+            validate_value(string.instance_variable_get(variable), "#{path}.#{variable}", seen, seen_ivars, depth + 1)
+          end
+          seen[string] = :done
+        end
+
+        def validate_symbol_serialization(symbol, path, seen, depth)
+          return if seen[symbol]
+          return unless wrapped_scalar?(symbol)
+
+          check_depth!(depth + 1, path)
+          seen[symbol] = :done
         end
 
         def singleton_state_checked?(value)
-          value.instance_of?(Hash) || value.instance_of?(Array) || value.instance_of?(String)
+          value.instance_of?(Hash) || value.instance_of?(Array) ||
+            value.instance_of?(String) || value.instance_of?(Time)
         end
 
         def validate_singleton_state!(value, path)
           singleton_class = value.singleton_class
+          singleton_methods = singleton_class.instance_methods(false) +
+                              singleton_class.private_instance_methods(false)
           return if singleton_class.ancestors.drop(1) == value.class.ancestors &&
-                    singleton_class.instance_methods(false).empty? &&
+                    singleton_methods.empty? &&
                     singleton_class.instance_variables.empty?
 
           raise ArgumentError, "Note data contains #{value.class} with singleton-class state at #{path}"
@@ -96,6 +128,7 @@ module Msf
 
         def wrapped_scalar?(value)
           return true if value.instance_of?(Time)
+          return !value.to_s.ascii_only? if value.instance_of?(Symbol)
           return false unless value.instance_of?(String)
 
           value.encoding != ::Encoding::BINARY || !value.instance_variables.empty?
@@ -114,9 +147,9 @@ module Msf
             raise ArgumentError, "Note data contains a Hash with a default proc at #{path}"
           end
 
-          hash.each do |key, value|
-            validate_value(key, "#{path} key", seen, seen_ivars, content_depth)
-            label = key.instance_of?(Array) || key.instance_of?(Hash) ? "#{key.class} key" : key.inspect
+          hash.each_with_index do |(key, value), index|
+            label = "#{key.class} key #{index}"
+            validate_value(key, "#{path}.#{label}", seen, seen_ivars, content_depth)
             validate_value(value, "#{path}[#{label}]", seen, seen_ivars, content_depth)
           end
           validate_value(hash.default, "#{path}.default", seen, seen_ivars, content_depth) unless hash.default.nil?

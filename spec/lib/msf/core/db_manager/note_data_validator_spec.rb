@@ -41,32 +41,37 @@ RSpec.describe Msf::DBManager::NoteDataValidator do
 
     it 'rejects a Regexp value' do
       expect { described_class.validate!({ pattern: /secret/ }) }
-        .to raise_error(ArgumentError, /unsupported Regexp at data\[:pattern\]/)
+        .to raise_error(ArgumentError, /unsupported Regexp at data\[Symbol key 0\]/)
     end
 
     it 'rejects a Range value' do
       expect { described_class.validate!({ ports: 1..1024 }) }
-        .to raise_error(ArgumentError, /unsupported Range at data\[:ports\]/)
+        .to raise_error(ArgumentError, /unsupported Range at data\[Symbol key 0\]/)
     end
 
     it 'rejects nested disallowed values' do
       expect { described_class.validate!({ items: ['ok', { range: 1...5 }] }) }
-        .to raise_error(ArgumentError, /unsupported Range at data\[:items\]\[1\]\[:range\]/)
+        .to raise_error(ArgumentError, /unsupported Range at data\[Symbol key 0\]\[1\]\[Symbol key 0\]/)
     end
 
     it 'rejects arbitrary Ruby objects' do
       expect { described_class.validate!({ object: Object.new }) }
-        .to raise_error(ArgumentError, /unsupported Object at data\[:object\]/)
+        .to raise_error(ArgumentError, /unsupported Object at data\[Symbol key 0\]/)
     end
 
     it 'rejects a Hash with an unsupported default value' do
       expect { described_class.validate!({ mapping: Hash.new(/secret/) }) }
-        .to raise_error(ArgumentError, /unsupported Regexp at data\[:mapping\]\.default/)
+        .to raise_error(ArgumentError, /unsupported Regexp at data\[Symbol key 0\]\.default/)
     end
 
     it 'rejects a Hash with a default proc' do
       expect { described_class.validate!({ mapping: Hash.new { |_hash, key| key } }) }
-        .to raise_error(ArgumentError, /Hash with a default proc at data\[:mapping\]/)
+        .to raise_error(ArgumentError, /Hash with a default proc at data\[Symbol key 0\]/)
+    end
+
+    it 'rejects a Hash that compares keys by identity' do
+      expect { described_class.validate!({ mapping: {}.compare_by_identity }) }
+        .to raise_error(ArgumentError, /Hash with identity comparison at data\[Symbol key 0\]/)
     end
 
     it 'rejects unsupported values in instance variables' do
@@ -74,17 +79,24 @@ RSpec.describe Msf::DBManager::NoteDataValidator do
       value.instance_variable_set(:@pattern, /secret/)
 
       expect { described_class.validate!({ value: value }) }
-        .to raise_error(ArgumentError, /unsupported Regexp at data\[:value\]\.@pattern/)
+        .to raise_error(ArgumentError, /unsupported Regexp at data\[Symbol key 0\]\.@pattern/)
     end
 
-    it 'uses a bounded label for Array and Hash keys' do
-      key = []
-      20.times { key = [key, key] }
-      data = {}.compare_by_identity
-      data[key] = { pattern: /secret/ }
+    it 'uses bounded structural labels instead of hash key text' do
+      secret = 'top-secret-key'
+      data = { secret => /secret/ }
+
+      expect { described_class.validate!(data) }.to raise_error(ArgumentError, /unsupported Regexp at data\[String key 0\]/) do |error|
+        expect(error.message).not_to include(secret)
+      end
+    end
+
+    it 'uses a bounded label for Array keys' do
+      key = [1, 2]
+      data = { key => { pattern: /secret/ } }
 
       expect { described_class.validate!(data) }
-        .to raise_error(ArgumentError, /unsupported Regexp at data\[Array key\]\[:pattern\]/)
+        .to raise_error(ArgumentError, /unsupported Regexp at data\[Array key 0\]\[Symbol key 0\]/)
     end
 
     it 'enforces the importer nesting limit' do
@@ -100,21 +112,47 @@ RSpec.describe Msf::DBManager::NoteDataValidator do
       expect { described_class.validate!({ items: nest.call(511, 'é'.b) }) }.not_to raise_error
     end
 
+    it 'accounts for the Marshal wrapper around non-ASCII Symbols at the nesting limit' do
+      expect { described_class.validate!({ items: nest.call(510, :é) }) }.not_to raise_error
+      expect { described_class.validate!({ items: nest.call(511, :é) }) }
+        .to raise_error(ArgumentError, /maximum nesting depth of 512/)
+      expect { described_class.validate!({ items: nest.call(511, :ascii) }) }.not_to raise_error
+    end
+
+    it 'allows shared Marshal links at the nesting limit' do
+      shared_string = 'é'
+      shared_symbol = :é
+      shared_time = Time.utc(2026, 1, 1)
+      data = {
+        first_string: shared_string,
+        first_symbol: shared_symbol,
+        first_time: shared_time,
+        items_string: nest.call(511, shared_string),
+        items_symbol: nest.call(511, shared_symbol),
+        items_time: nest.call(511, shared_time)
+      }
+
+      expect { described_class.validate!(data) }.not_to raise_error
+    end
+
     it 'uses the top-level Encoding constant when Msf::Encoding is defined' do
       stub_const('Msf::Encoding', Module.new)
 
       expect { described_class.validate!({ text: 'é' }) }.not_to raise_error
     end
 
-    it 'rejects Strings, Arrays, and Hashes with singleton-class state' do
+    it 'rejects Strings, Arrays, Hashes, and Time with singleton-class state' do
       extension = Module.new
+      time = Time.utc(2026, 1, 1).extend(extension)
 
       expect { described_class.validate!({ text: String.new('ok').extend(extension) }) }
-        .to raise_error(ArgumentError, /String with singleton-class state at data\[:text\]/)
+        .to raise_error(ArgumentError, /String with singleton-class state at data\[Symbol key 0\]/)
       expect { described_class.validate!({ items: [1].extend(extension) }) }
-        .to raise_error(ArgumentError, /Array with singleton-class state at data\[:items\]/)
+        .to raise_error(ArgumentError, /Array with singleton-class state at data\[Symbol key 0\]/)
       expect { described_class.validate!({ mapping: { a: 1 }.extend(extension) }) }
-        .to raise_error(ArgumentError, /Hash with singleton-class state at data\[:mapping\]/)
+        .to raise_error(ArgumentError, /Hash with singleton-class state at data\[Symbol key 0\]/)
+      expect { described_class.validate!({ stamp: time }) }
+        .to raise_error(ArgumentError, /Time with singleton-class state at data\[Symbol key 0\]/)
     end
 
     it 'rejects singleton methods on Strings' do
@@ -122,7 +160,26 @@ RSpec.describe Msf::DBManager::NoteDataValidator do
       value.define_singleton_method(:extra) { true }
 
       expect { described_class.validate!({ text: value }) }
-        .to raise_error(ArgumentError, /String with singleton-class state at data\[:text\]/)
+        .to raise_error(ArgumentError, /String with singleton-class state at data\[Symbol key 0\]/)
+    end
+
+    it 'rejects private singleton methods on Strings, Arrays, and Hashes' do
+      values = [String.new('ok'), [1], { a: 1 }]
+      values.each do |value|
+        value.define_singleton_method(:secret) { true }
+        value.singleton_class.send(:private, :secret)
+
+        expect { described_class.validate!({ value: value }) }
+          .to raise_error(ArgumentError, /#{value.class} with singleton-class state at data\[Symbol key 0\]/)
+      end
+    end
+
+    it 'rejects serialization overrides on Time' do
+      time = Time.utc(2026, 1, 1)
+      time.define_singleton_method(:_dump) { |_depth| 'bad'.b }
+
+      expect { described_class.validate!({ stamp: time }) }
+        .to raise_error(ArgumentError, /Time with singleton-class state at data\[Symbol key 0\]/)
     end
 
     it 'rejects recursive Time serialization' do
@@ -130,7 +187,7 @@ RSpec.describe Msf::DBManager::NoteDataValidator do
       time.instance_variable_set(:@self, time)
 
       expect { described_class.validate!({ stamp: time }) }
-        .to raise_error(ArgumentError, /recursive Time at data\[:stamp\]\.@self/)
+        .to raise_error(ArgumentError, /recursive Time at data\[Symbol key 0\]\.@self/)
     end
 
     it 'rejects recursive Time serialization through a container' do
@@ -140,7 +197,7 @@ RSpec.describe Msf::DBManager::NoteDataValidator do
       values << time
 
       expect { described_class.validate!({ stamp: time }) }
-        .to raise_error(ArgumentError, /recursive Time at data\[:stamp\]\.@values\[0\]/)
+        .to raise_error(ArgumentError, /recursive Time at data\[Symbol key 0\]\.@values\[0\]/)
     end
 
     it 'allows repeated Time references' do
