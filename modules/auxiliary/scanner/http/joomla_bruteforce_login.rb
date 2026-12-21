@@ -17,7 +17,8 @@ class MetasploitModule < Msf::Auxiliary
       'References' => [
         ['CVE', '1999-0502'] # Weak password Joomla
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2000-02-04',
     )
 
     register_options(

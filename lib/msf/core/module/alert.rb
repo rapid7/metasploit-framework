@@ -140,7 +140,7 @@ module Msf::Module::Alert
     add_alert(:warning, msg, &block)
   end
 
-  # Add a error that will be provided to the user as early possible when using
+  # Add an error that will be provided to the user as early possible when using
   # this instance of a  module, either when they select it with the `use`
   # command, when the module is about to start running, or when the module
   # generates its output. Adding an error will cause {#is_usable} to return

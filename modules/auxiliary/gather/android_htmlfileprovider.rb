@@ -31,6 +31,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'CVE', '2010-4804' ],
           [ 'URL', 'http://thomascannon.net/blog/2010/11/android-data-stealing-vulnerability/' ]
         ],
+        'DisclosureDate' => '2010-11-23',
         'DefaultAction' => 'WebServer',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,

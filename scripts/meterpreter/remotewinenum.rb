@@ -57,7 +57,7 @@ wmic = [
 ]
 ################## Function Declarations ##################
 
-# Function for running a list of WMIC commands stored in a array, returns string
+# Function for running a list of WMIC commands stored in an array, returns string
 def wmicexec(session,wmic,user,pass,trgt)
   print_status("Running WMIC Commands ....")
   tmpout = ''

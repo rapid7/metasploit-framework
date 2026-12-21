@@ -4,7 +4,7 @@
 ##
 
 module MetasploitModule
-  CachedSize = 63970
+  CachedSize = 64806
 
   include Msf::Payload::Single
   include Msf::Payload::Php::ReverseTcp

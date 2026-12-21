@@ -21,6 +21,7 @@ class MetasploitModule < Msf::Auxiliary
       ],
       'Author' => ['Deral "Percent_X" Heiland'],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2014-08-21',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [],

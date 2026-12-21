@@ -24,6 +24,7 @@ class MetasploitModule < Msf::Auxiliary
         [ 'CVE', '2013-1391' ],
         [ 'URL', 'http://www.securitybydefault.com/2013/01/12000-grabadores-de-video-expuestos-en.html' ]
       ],
+      'DisclosureDate' => '2012-12-20',
       'License' => MSF_LICENSE
     )
   end

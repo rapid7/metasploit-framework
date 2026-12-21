@@ -27,6 +27,7 @@ class MetasploitModule < Msf::Auxiliary
 
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2015-04-14',
         'References' => [
           ['CVE', '2015-1635'],
           ['MSB', 'MS15-034'],

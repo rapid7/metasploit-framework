@@ -24,6 +24,7 @@ class MetasploitModule < Msf::Auxiliary
         [ 'CVE', '1999-0516' ],
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '1999-01-01',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [],

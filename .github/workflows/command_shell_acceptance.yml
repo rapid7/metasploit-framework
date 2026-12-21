@@ -110,7 +110,9 @@ jobs:
     steps:
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
 
       - uses: shivammathur/setup-php@fc14643b0a99ee9db10a3c025a33d76544fa3761
         if: ${{ matrix.command_shell.name == 'php' }}
@@ -203,7 +205,9 @@ jobs:
 
       - name: Install system dependencies (Linux)
         if: always()
-        run: sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
 
       # https://github.com/orgs/community/discussions/26952
       - name: Support longpaths

@@ -102,7 +102,7 @@ module Metasploit
           end
 
           return { status: ::Metasploit::Model::Login::Status::UNABLE_TO_CONNECT, proof: 'Invalid response' } unless res
-          return { status: ::Metasploit::Model::Login::Status::UNABLE_TO_CONNECT, proof: 'Failed to receive a authentication details' } unless res&.headers && res.headers.key?('X-SNWL-Authenticate')
+          return { status: ::Metasploit::Model::Login::Status::UNABLE_TO_CONNECT, proof: 'Failed to receive any authentication details' } unless res&.headers && res.headers.key?('X-SNWL-Authenticate')
 
           res.headers['X-SNWL-Authenticate'] =~ /Digest (.*)/
 

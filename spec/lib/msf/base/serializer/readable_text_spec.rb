@@ -291,7 +291,7 @@ RSpec.describe Msf::Serializer::ReadableText do
           Name                              Current Setting                                   Required  Description
           ----                              ---------------                                   --------  -----------
           DomainControllerRhost                                                               no        The resolvable rhost for the Domain Controller
-          KerberosTicketTrace               off                                               no        Kerberos ticket trace mode (Accepted: off, metadata, ticket, full)
+          KerberosTicketTrace               off                                               no        Kerberos protocol trace mode (Accepted: off, metadata, ticket, full)
           KerberosTicketTraceColors         red/blu                                           no        Kerberos request and response colors for KerberosTicketTrace (unset to disable)
           KrbClockSkew                      0s                                                yes       Adjust Kerberos client clock by this offset (e.g. 90s, -5m, 1h)
           Winrm::Krb5Ccname                                                                   no        The ccache file to use for kerberos authentication
@@ -353,13 +353,56 @@ RSpec.describe Msf::Serializer::ReadableText do
           Name                              Current Setting                                   Required  Description
           ----                              ---------------                                   --------  -----------
           DomainControllerRhost                                                               no        The resolvable rhost for the Domain Controller
-          KerberosTicketTrace               off                                               no        Kerberos ticket trace mode (Accepted: off, metadata, ticket, full)
+          KerberosTicketTrace               off                                               no        Kerberos protocol trace mode (Accepted: off, metadata, ticket, full)
           KerberosTicketTraceColors         red/blu                                           no        Kerberos request and response colors for KerberosTicketTrace (unset to disable)
           KrbClockSkew                      0s                                                yes       Adjust Kerberos client clock by this offset (e.g. 90s, -5m, 1h)
           Winrm::Krb5Ccname                                                                   no        The ccache file to use for kerberos authentication
           Winrm::KrbOfferedEncryptionTypes  AES256,AES128,RC4-HMAC,DES-CBC-MD5,DES3-CBC-SHA1  yes       Kerberos encryption types to offer
           Winrm::Rhostname                                                                    no        The rhostname which is required for kerberos - the SPN
         TABLE
+      end
+    end
+  end
+
+  describe '.dump_sessions_verbose' do
+    subject(:output) { described_class.dump_sessions_verbose(framework) }
+
+    let(:framework) { double('Framework', sessions: { 1 => session }) }
+    let(:session) do
+      double(
+        'Session',
+        sid: 1,
+        sname: '',
+        type: 'meterpreter',
+        platform: 'windows',
+        info: '',
+        tunnel_to_s: '192.0.2.1:4444 -> 192.0.2.2:12345',
+        session_host: '192.0.2.2',
+        via_exploit: '',
+        payload_uuid: nil,
+        exploit_datastore: {}
+      )
+    end
+
+    context 'when async mode is enabled' do
+      before { allow(session).to receive(:async_mode_enabled?).and_return(true) }
+
+      it 'appends the async indicator to the session type' do
+        expect(output).to include("        Type: meterpreter windows (async)\n")
+      end
+    end
+
+    context 'when async mode is disabled' do
+      before { allow(session).to receive(:async_mode_enabled?).and_return(false) }
+
+      it 'displays the session type without an async indicator' do
+        expect(output).to include("        Type: meterpreter windows\n")
+      end
+    end
+
+    context 'when the session does not support async mode' do
+      it 'displays the session type without an async indicator' do
+        expect(output).to include("        Type: meterpreter windows\n")
       end
     end
   end

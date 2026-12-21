@@ -29,6 +29,8 @@ class MetasploitModule < Msf::Auxiliary
           'krastanoel' # Metasploit module
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2021-01-05',
+        'DefaultOptions' => { 'RPORT' => 3000 },
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'Reliability' => [],
@@ -40,8 +42,7 @@ class MetasploitModule < Msf::Auxiliary
     register_options(
       [
         OptString.new('FILEPATH', [true, 'The path to the file to read', '/etc/passwd']),
-        OptInt.new('DEPTH', [true, 'Traversal Depth (to reach the root folder)', 8]),
-        OptInt.new('RPORT', [true, 'The Cassandra Web port (default: 3000)', 3000])
+        OptInt.new('DEPTH', [true, 'Traversal Depth (to reach the root folder)', 8])
       ]
     )
   end

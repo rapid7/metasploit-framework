@@ -139,7 +139,9 @@ jobs:
     steps:
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
 
       # Use setup-php@2.31.1 for Windows (PHP 5.3 on windows-2022 is broken with later versions while PHP 7.4 and 8.3
       # are broken on MacOS with this version)
@@ -465,7 +467,9 @@ jobs:
 
       - name: Install system dependencies (Linux)
         if: always()
-        run: sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
 
       # https://github.com/orgs/community/discussions/26952
       - name: Support longpaths

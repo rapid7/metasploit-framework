@@ -20,6 +20,7 @@ class MetasploitModule < Msf::Auxiliary
         'CG' # HTTP TRACE Detection
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2005-10-26',
       'References' => [
         ['CVE', '2005-3398'], # early case where this vector applied to a specific application.
         ['URL', 'https://owasp.org/www-community/attacks/Cross_Site_Tracing']

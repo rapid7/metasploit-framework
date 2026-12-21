@@ -26,6 +26,7 @@ class MetasploitModule < Msf::Auxiliary
           'Christian Mehlmauer' # Original PoC
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2013-01-24',
         'References' => [
           [ 'CVE', '2013-0235' ],
           [ 'URL', 'https://bugtraq.securityfocus.com/archive/1/525045/30/30/threaded'],

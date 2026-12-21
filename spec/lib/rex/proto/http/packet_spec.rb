@@ -1,7 +1,76 @@
 
 require 'spec_helper'
+require 'rex/proto/http/packet'
+require 'rex/proto/http/packet/header'
+require 'rex/proto/http/request'
+require 'rex/proto/http/response'
+require 'support/shared/examples/hash_with_insensitive_access'
 
 RSpec.describe Rex::Proto::Http::Packet do
+  describe '#parse with max_body_size' do
+    subject(:request) { Rex::Proto::Http::Request.new }
+
+    it 'rejects a declared body larger than the configured maximum before buffering it' do
+      result = request.parse("POST / HTTP/1.1\r\nContent-Length: 5\r\n\r\n", max_body_size: 4)
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Error)
+      expect(request.error).to be_a(ArgumentError)
+    end
+
+    it 'rejects chunked bodies when their decoded size exceeds the configured maximum' do
+      result = request.parse("POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n", max_body_size: 4)
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Error)
+      expect(request.error).to be_a(ArgumentError)
+    end
+
+    it 'rejects an unterminated chunk-length line once buffered framing exceeds the configured maximum' do
+      headers = "POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n"
+      unterminated_chunk_length_line = '1' * (described_class::MAX_CHUNK_FRAMING_OVERHEAD + 10)
+
+      result = request.parse(headers + unterminated_chunk_length_line, max_body_size: 4)
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Error)
+      expect(request.error).to be_a(ArgumentError)
+    end
+
+    it 'keeps buffering a short, still-incomplete chunk-length line' do
+      result = request.parse("POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n5", max_body_size: 4)
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Partial)
+    end
+
+    it 'accepts many small chunks within the limit even when their encoded framing overhead is larger' do
+      # 2048 one-byte chunks decode to a 2048-byte body, well within a 2048 max_body_size,
+      # but their "1\r\nX\r\n" framing occupies far more than that on the wire.
+      chunked_body = (['1'] * 2048).map { |c| "1\r\n#{c}\r\n" }.join + "0\r\n\r\n"
+      result = request.parse("POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n#{chunked_body}", max_body_size: 2048)
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Completed)
+    end
+
+    it 'does not count query/post params substituted into Request#body against the limit' do
+      result = request.parse("POST /?q=12345678901234567890 HTTP/1.1\r\nContent-Length: 14\r\n\r\n", max_body_size: 16)
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Partial)
+    end
+
+    it 'completes a small response and retains a larger pipelined response that follows it' do
+      small_response = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi"
+      following_body = 'X' * 20_000
+      following_response = "HTTP/1.1 200 OK\r\nContent-Length: #{following_body.bytesize}\r\n\r\n#{following_body}"
+
+      response = Rex::Proto::Http::Response.new
+      result = response.parse(small_response + following_response, max_body_size: 10)
+
+      expect([result, response.body, response.bufq]).to eq([
+        Rex::Proto::Http::Packet::ParseCode::Completed,
+        'hi',
+        following_response
+      ])
+    end
+  end
+
   it_behaves_like "hash with insensitive keys"
 
   describe "#parse" do

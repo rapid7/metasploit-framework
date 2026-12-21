@@ -16,7 +16,8 @@ class MetasploitModule < Msf::Auxiliary
                         conjunction with emby_ssrf_scanner to locate devices vulnerable to CVE-2020-26948.',
       'Author' => 'Btnz',
       'License' => MSF_LICENSE,
-      'Disclosure Date' => '2020-10-01',
+      'DisclosureDate' => '2020-07-22',
+      'DefaultOptions' => { 'RPORT' => 8096 },
       'Notes' => {
         'Stability' => [],
         'SideEffects' => [],
@@ -31,7 +32,6 @@ class MetasploitModule < Msf::Auxiliary
 
     register_options(
       [
-        Opt::RPORT(8096),
         OptString.new('TARGETURI', [true, 'The base path, usually just /', '/']),
         OptInt.new('TIMEOUT', [true, 'Timeout for the version scanner', 30])
       ]

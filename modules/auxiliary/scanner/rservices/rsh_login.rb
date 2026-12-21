@@ -27,7 +27,13 @@ class MetasploitModule < Msf::Auxiliary
         [ 'CVE', '1999-0502'] # Weak password
       ],
       'Author' => [ 'jduck' ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '1999-01-01',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],
+        'Reliability' => []
+      }
     )
 
     register_options(
@@ -113,7 +119,7 @@ class MetasploitModule < Msf::Auxiliary
         @@credentials_skipped[fq_user] = fu
 
       when :connection_error # Report an error, skip this cred, but don't abort.
-        vprint_error "#{datastore['RHOST']}:#{datastore['RPORT']} - Connection error, skipping '#{u}' from '#{fu}'"
+        vprint_error "Connection error, skipping '#{u}' from '#{fu}'"
       end
       @@credentials_tried[fq_user] = fu
     end

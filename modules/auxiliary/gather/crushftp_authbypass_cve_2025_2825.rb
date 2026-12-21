@@ -26,6 +26,8 @@ class MetasploitModule < Msf::Auxiliary
           ['CVE', '2025-2825'],
           ['URL', 'https://attackerkb.com/topics/k0EgiL9Psz/cve-2025-2825/rapid7-analysis']
         ],
+        'DisclosureDate' => '2025-03-21',
+        'DefaultOptions' => { 'RPORT' => 8080 },
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           # The CrushFTP.log file will contain a log of the HTTP requests
@@ -39,7 +41,6 @@ class MetasploitModule < Msf::Auxiliary
 
     register_options(
       [
-        Opt::RPORT(8080),
         OptString.new('TARGETUSER', [true, 'The target account to forge a session cookie for', 'crushadmin']),
         OptString.new('TARGETURI', [true, 'The URI path to CrushFTP', '/'])
       ]

@@ -34,7 +34,7 @@ This exploit has been tested against the following Jenkins versions:
 
 ## Options
 
-### BLANK_PASSWORD
+### BLANK_PASSWORDS
 
 Boolean value on if an additional login attempt should be attempted with an empty password for every user.
 

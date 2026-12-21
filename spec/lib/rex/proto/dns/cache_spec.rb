@@ -23,4 +23,40 @@ RSpec.describe Rex::Proto::DNS::Cache do
       expect(cache.records).to be_empty
     end
   end
+
+  describe '#stop' do
+    # #stop kills the monitor thread when one is running; these unit tests have
+    # no real thread, so clear the handle the top-level before sets.
+    before { cache.instance_variable_set(:@monitor_thread, nil) }
+
+    # Regression: the flush branch iterated a Hash#select result with a single
+    # block arg, binding it to the [record, expire] pair, so delete() never
+    # matched a real key and stop(true) removed nothing.
+    it 'flushes non-static (ttl > 0) records when flush is requested' do
+      record = double('dynamic record', ttl: 300)
+      cache.records[record] = ::Time.now.to_i + 300
+
+      cache.stop(true)
+
+      expect(cache.records).to be_empty
+    end
+
+    it 'keeps records when flush is not requested' do
+      record = double('dynamic record', ttl: 300)
+      cache.records[record] = ::Time.now.to_i + 300
+
+      cache.stop(false)
+
+      expect(cache.records).to include(record)
+    end
+
+    it 'keeps static (ttl 0) records when flushing' do
+      record = double('static record', ttl: 0)
+      cache.records[record] = 0
+
+      cache.stop(true)
+
+      expect(cache.records).to include(record)
+    end
+  end
 end

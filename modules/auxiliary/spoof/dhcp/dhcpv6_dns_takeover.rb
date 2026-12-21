@@ -34,6 +34,7 @@ class MetasploitModule < Msf::Auxiliary
           'Pushpender Rathore' # native DHCPv6 + DNS coercion
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2026-01-13',
         'References' => [
           ['CVE', '2026-20929'],
           ['URL', 'https://github.com/dirkjanm/mitm6'],

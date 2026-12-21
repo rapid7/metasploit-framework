@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Auxiliary
         'Bruno Morisson <bm[at]integrity.pt>' # Discovery and msf module
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2013-07-09',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [],
