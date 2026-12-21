@@ -12,6 +12,13 @@ module Msf
 module Sessions
 module CommandShellOptions
 
+  WINDOWS_BANNERS = [
+    'Microsoft Windows [Version ', # Server 2022, 11, 10, 7, Vista
+    'Microsoft Windows XP [Version ', # XP
+    'Copyright Microsoft Corp', # 95, 98
+    'Microsoft(R) Windows NT(TM)' # NT4
+  ].freeze
+
   def initialize(info = {})
     super(info)
 
@@ -26,24 +33,28 @@ module CommandShellOptions
   end
 
   def on_session(session)
-    super
-
     # Configure input/output to match the payload
     session.user_input  = self.user_input if self.user_input
     session.user_output = self.user_output if self.user_output
 
     platform = nil
-    if self.platform and self.platform.kind_of? Msf::Module::PlatformList
-      platform = self.platform.platforms.first.realname.downcase
-    end
-    if self.platform and self.platform.kind_of? Msf::Module::Platform
+    if self.platform && self.platform.kind_of?(Msf::Module::PlatformList)
+      # Update a session's platform from the shell banner when possible.
+      # Do this before calling super so callbacks (e.g. FileDropper#on_new_session
+      # invoked via Payload#on_session) see the resolved session platform.
+      supported_platforms = self.platform.platforms.map { |entry| entry.realname.downcase }
+      supports_windows = supported_platforms.any? { |name| name == 'windows' || name.start_with?('windows ') }
+      if session.respond_to?(:banner) && !session.banner.blank? && supports_windows
+        platform = 'windows' if WINDOWS_BANNERS.any? { |banner| session.banner.include?(banner) }
+      end
+      platform ||= supported_platforms.first
+    elsif self.platform && self.platform.kind_of?(Msf::Module::Platform)
       platform = self.platform.realname.downcase
     end
 
-
-    # a blank platform is *all* platforms and used by the generic modules, in that case only set this instance if it was
-    # not previously set to a more specific value through some means
-    session.platform = platform unless platform.blank? && !session.platform.blank?
+    # A blank platform is *all* platforms and used by the generic modules; in that case only set this instance if it was
+    # not previously set to a more specific value through some means.
+    session.platform = platform unless platform.blank? || !session.platform.blank?
 
     if self.arch
       if self.arch.kind_of?(Array)
@@ -53,6 +64,7 @@ module CommandShellOptions
       end
     end
 
+    super
   end
 
 end
