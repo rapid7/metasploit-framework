@@ -366,6 +366,30 @@ RSpec.describe Msf::Post::SessionUpgrade do
         expect(subject.datastore['LPORT']).to eq(43_210)
       end
 
+      it 'unsets an LPORT that was not set by the user again after the run validation' do
+        allow(subject).to receive(:check_for_listener).and_return(true)
+        allow(mock_jobs).to receive(:stop_job)
+        subject.validate
+
+        subject.send(:start_upgrade_handler, '192.0.2.1')
+        subject.send(:cleanup_upgrade_handler)
+
+        expect(subject.datastore.user_defined.key?('LPORT')).to be(false)
+        expect(subject.datastore['LPORT']).to eq(4444)
+      end
+
+      it 'puts back an explicit LPORT of 0 after the run validation' do
+        subject.datastore['LPORT'] = 0
+        allow(mock_jobs).to receive(:stop_job)
+        subject.validate
+
+        subject.send(:start_upgrade_handler, '192.0.2.1')
+        subject.send(:cleanup_upgrade_handler)
+
+        expect(subject.datastore['LPORT']).to eq(0)
+        expect(subject.datastore.user_defined.key?('LPORT')).to be(true)
+      end
+
       it 'puts back an explicit LPORT of 0 after the run' do
         subject.datastore['LPORT'] = 0
         allow(mock_jobs).to receive(:stop_job)

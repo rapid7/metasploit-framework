@@ -55,6 +55,12 @@ class MetasploitModule < Msf::Post
   def run
     return unless validate_session!
 
+    # With port 0 the handler reports a port chosen at run time. A retained service would run an executable with that
+    # port inside it, and the handler is stopped when this module ends.
+    if datastore['HANDLER'] && datastore['SERVICE_PERSIST'] && datastore['LPORT'].to_i == 0
+      fail_with(Msf::Exploit::Failure::BadConfig, 'LPORT 0 cannot be used with SERVICE_PERSIST, because the retained executable would point to a port that is released when this module ends. Set LPORT to a port you keep listening on.')
+    end
+
     datastore['PAYLOAD'] = datastore['PAYLOAD_OVERRIDE'].presence || select_payload
     run_upgrade
   end

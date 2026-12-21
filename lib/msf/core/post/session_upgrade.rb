@@ -239,7 +239,9 @@ module Msf::Post::SessionUpgrade
     end
 
     # Record how to undo the change before it is made, so an interrupt between the two steps still restores LPORT.
-    @upgrade_lport_original = { value: datastore['LPORT'], local: datastore.user_defined.key?('LPORT') }
+    # The run validation stores the default LPORT in the datastore, so a stored value only counts as one the user set
+    # when automatic_lport? says so.
+    @upgrade_lport_original = { value: datastore['LPORT'], local: datastore.user_defined.key?('LPORT') && !automatic_lport? }
     @upgrade_lport_adopted = true
     datastore['LPORT'] = assigned_port
     print_status("Using port #{assigned_port} assigned by the operating system for the handler on #{lhost}")

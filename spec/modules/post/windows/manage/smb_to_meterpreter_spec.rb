@@ -473,6 +473,26 @@ RSpec.describe 'post/windows/manage/smb_to_meterpreter' do
       end
     end
 
+    context 'when SERVICE_PERSIST is true and LPORT is 0' do
+      before do
+        subject.datastore['SERVICE_PERSIST'] = true
+        subject.datastore['LPORT'] = 0
+      end
+
+      it 'fails before a handler or an executable is created when a handler is requested' do
+        subject.datastore['HANDLER'] = true
+        expect(subject).not_to receive(:run_upgrade)
+
+        expect { subject.run }.to raise_error(Msf::Post::Failed, /LPORT 0 cannot be used with SERVICE_PERSIST/)
+      end
+
+      it 'does not change the behavior when no handler is requested' do
+        expect(subject).to receive(:run_upgrade)
+
+        subject.run
+      end
+    end
+
     context 'with valid session and LHOST' do
       it 'executes the full upload and service creation flow' do
         expect(simple_client).to receive(:connect).with("\\\\192.0.2.1\\ADMIN$")
