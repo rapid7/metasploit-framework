@@ -144,8 +144,8 @@ RSpec.describe Msf::Sessions::CommandShellOptions do
         expect(session.platform).to eq('linux')
       end
 
-      it 'refines session.platform to osx for an osx payload platform' do
-        payload = payload_class.new(platform: Msf::Module::Platform::OSX)
+      it 'refines session.platform to osx for an osx payload platform list' do
+        payload = payload_class.new(platform: Msf::Module::PlatformList.new(Msf::Module::Platform::OSX))
         payload.on_session(session)
         expect(session.platform).to eq('osx')
       end
