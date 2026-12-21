@@ -6,9 +6,9 @@ RSpec.describe Msf::Sessions::CommandShellOptions do
       attr_accessor :user_input, :user_output, :platform, :arch
       attr_reader :platform_seen_in_super, :arch_seen_in_super
 
-      def initialize(platform:, arch: 'java')
-        @platform = platform
-        @arch = arch
+      def initialize(info = {})
+        @platform = info.fetch(:platform)
+        @arch = info.fetch(:arch, 'java')
         @platform_seen_in_super = nil
         @arch_seen_in_super = nil
       end
