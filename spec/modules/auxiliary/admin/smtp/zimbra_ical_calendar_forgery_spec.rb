@@ -4,12 +4,13 @@ RSpec.describe 'Zimbra iCalendar forgery verification' do
   include_context 'Msf::Simple::Framework#modules loading'
 
   let(:mod) { load_and_create_module(module_type: 'auxiliary', reference_name: 'admin/smtp/zimbra_ical_calendar_forgery') }
-  let(:context) { { action: 'RSVP_FORGE', recipient: 'owner@example.test', organizer: 'owner@example.test', attendee: 'attendee@example.test', uid: 'calendar-uid', sequence: 2 } }
-  let(:appointment) { { id: '300', folder: '10', organizer: 'owner@example.test', sequence: 1, attendees: { 'attendee@example.test' => 'NE' } } }
+  let(:context) { { action: 'RSVP_FORGE', recipient: 'owner@example.test', organizer: 'owner@example.test', attendee: 'attendee@example.test', uid: 'calendar-uid', sequence: 2, partstat: 'DECLINED' } }
+  let(:appointment) { { id: '300', folder: '10', recurring: false, organizer: 'owner@example.test', sequence: 1, attendees: { 'attendee@example.test' => 'NE' } } }
 
   before do
     mod.datastore.merge!('RHOST' => '192.0.2.10', 'VERIFY_USERNAME' => 'owner@example.test', 'VERIFY_PASSWORD' => 'synthetic', 'AutoCheck' => false)
     allow(mod).to receive(:zimbra_authenticate).and_return(status: :success, token: 'token')
+    allow(mod).to receive(:zimbra_calendar_folder_ancestors).and_return(status: :success, ids: %w[10 1])
     allow(mod).to receive(:zimbra_get_info).and_return(status: :success, name: 'owner@example.test')
     allow(mod).to receive(:report_verification_service)
     allow(mod).to receive(:store_valid_credential)
@@ -56,5 +57,87 @@ RSpec.describe 'Zimbra iCalendar forgery verification' do
     expect(mod).to receive(:print_warning).with(/Observed.*DECLINED.*cannot attribute the change/)
 
     mod.run
+  end
+  it 'refuses replacement of a recurring event before delivery' do
+    replacement = context.merge(action: 'CANCEL_MODIFY', method: 'REQUEST')
+    allow(mod).to receive(:zimbra_appointment).and_return(status: :success, appointment: appointment.merge(recurring: true))
+    expect(mod.send(:prepare_verification, replacement)).to include(status: :bad_config, reason: /recurrence schedule/)
+  end
+
+  it 'still permits cancellation of an entire recurring series' do
+    cancellation = context.merge(action: 'CANCEL_MODIFY', method: 'CANCEL')
+    event = appointment.merge(recurring: true, attendees: { 'owner@example.test' => 'AC' })
+    allow(mod).to receive(:zimbra_appointment).and_return(status: :success, appointment: event)
+    expect(mod.send(:prepare_verification, cancellation)[:status]).to eq(:success)
+  end
+
+  it 'rejects an existing event below a trashed calendar' do
+    allow(mod).to receive(:zimbra_appointment).and_return(status: :success, appointment: appointment)
+    allow(mod).to receive(:zimbra_calendar_folder_ancestors).and_return(status: :success, ids: %w[10 20 3 1])
+    expect(mod.send(:prepare_verification, context)).to include(status: :bad_config, reason: /calendar is in Trash/)
+  end
+
+  it 'does not continue after an indeterminate parent-folder lookup' do
+    allow(mod).to receive(:zimbra_appointment).and_return(status: :success, appointment: appointment)
+    allow(mod).to receive(:zimbra_calendar_folder_ancestors).and_return(status: :unreachable, reason: 'No response')
+    expect(mod.send(:prepare_verification, context)).to include(status: :unreachable)
+  end
+
+  describe 'operator inputs' do
+    before do
+      mod.datastore.merge!('MAILFROM' => 'sender@example.test', 'MAILTO' => 'owner@example.test', 'ORGANIZER' => 'organizer@example.test')
+    end
+
+    it 'preserves the Framework RHOST alias when a new command target is supplied' do
+      mod.datastore.import_options_from_hash('RHOSTS' => '192.0.2.11')
+      expect { mod.validate }.not_to raise_error
+      expect(mod.rhost).to eq('192.0.2.11')
+    end
+
+    it 'rejects multiple servers before the console can split them' do
+      mod.datastore['RHOSTS'] = '192.0.2.10 192.0.2.11'
+      expect { mod.validate }.to raise_error(Msf::OptionValidateError, /RHOSTS/)
+    end
+
+    [' calendar-uid', 'calendar-uid ', ' '].each do |uid|
+      it "rejects a padded UID #{uid.inspect}" do
+        mod.datastore['UID'] = uid
+        expect(mod.send(:option_error)).to match(/UID must not have leading or trailing whitespace/)
+      end
+    end
+
+    it 'allows longer multibyte descriptions' do
+      mod.datastore['DESCRIPTION'] = 'é' * 1024
+      expect(mod.send(:option_error)).to be_nil
+    end
+
+    it 'requires an owner-authorized precheck for replacement' do
+      mod.datastore.merge!('ACTION' => 'CANCEL_MODIFY', 'ICAL_METHOD' => 'REQUEST', 'UID' => 'calendar-uid', 'VERIFY_USERNAME' => nil, 'VERIFY_PASSWORD' => nil)
+      expect(mod.send(:option_error)).to match(/check its recurrence and folder/)
+    end
+  end
+  describe 'console target handling' do
+    include_context 'Msf::UIDriver'
+    let(:dispatcher) { Msf::Ui::Console::CommandDispatcher::Auxiliary.new(driver) }
+
+    before do
+      mod.datastore.merge!('MAILFROM' => 'sender@example.test', 'MAILTO' => 'owner@example.test', 'ORGANIZER' => 'organizer@example.test')
+      allow(driver).to receive(:input).and_return(driver_input)
+      allow(driver).to receive(:output).and_return(driver_output)
+      Msf::Simple::Framework.simplify_module(mod)
+      allow(dispatcher).to receive(:mod).and_return(mod)
+    end
+
+    it 'delivers a command-line RHOST override to the selected module instance' do
+      targets = []
+      mod.define_singleton_method(:run_simple) { |_options| targets << rhost }
+      dispatcher.cmd_run('rhost=192.0.2.11')
+      expect(targets).to eq(['192.0.2.11'])
+    end
+
+    it 'rejects a target list before starting any module instance' do
+      mod.define_singleton_method(:run_simple) { |_options| raise 'Unexpected module execution' }
+      expect(dispatcher.cmd_run('rhosts=192.0.2.10 192.0.2.11')).to be(false)
+    end
   end
 end

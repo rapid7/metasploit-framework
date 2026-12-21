@@ -14,9 +14,9 @@ Calendar state without the target opening the email:
   Calendar item and optional reminder under that organizer's name.
 
 These issues remain exploitable on
-[Zimbra 10.1.22](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.22#Security_Fixes).
-Testing covered 10.1.16, 10.1.21, and 10.1.22; all five Calendar mutations were
-independently verified on 10.1.22. The introduced release is unknown, and no
+[Zimbra 10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23#Security_Fixes).
+Testing covered 10.1.16, 10.1.21, 10.1.22, and 10.1.23; all five Calendar mutations
+were independently verified on 10.1.22 and 10.1.23. The introduced release is unknown, and no
 fixed release is established. The module imposes no version restriction.
 
 SMTP acceptance is not proof of Calendar impact because filtering, policy, and
@@ -61,12 +61,9 @@ while the mailbox SOAP component reported `10.1.21`. The module's `check`
 message uses the SOAP component version. Record `zmcontrol -v` as well when
 testing a patched installation.
 
-If the lab uses Zimbra's own certificate authority, copy its public CA
-certificate from `/opt/zimbra/ssl/zimbra/ca/ca.pem` over an already trusted
-management connection and set `WebCAFile` to that local PEM file. Set `VHOST`
-to the certificate's DNS name. For externally issued certificates, use the
-appropriate trusted CA chain instead. See Zimbra's
-[certificate layout](https://wiki.zimbra.com/wiki/SSL_Explanation).
+SOAP verification uses the standard Metasploit HTTP client. Set `VHOST` to the
+Zimbra hostname when connecting by IP; a private or self-signed certificate does
+not prevent the test. Use `WEB_SSL true` to encrypt mailbox credentials in transit.
 
 Create two ordinary accounts, an organizer and an attendee, using the installed
 mail domain. Confirm that an email from a separate external sender reaches the
@@ -102,12 +99,16 @@ organizer's copy.
 
 ## Verification Steps
 
+Use exactly one Zimbra server or SMTP relay. Both `RHOSTS` and its `RHOST` alias
+work, including as arguments to `run`. Multiple destinations are rejected before
+delivery or SOAP authentication.
+
 ### Phantom meeting injection
 
 1. Prepare the lab and accounts described above, then start Metasploit Framework
    from the source checkout.
 2. Run: `use auxiliary/admin/smtp/zimbra_ical_calendar_forgery`
-3. Run: `set RHOST <smtp-host>`
+3. Run: `set RHOSTS <smtp-host>`
 4. Run: `set ACTION PHANTOM_INJECT`
 5. Run: `set MAILFROM <external-sender>`
 6. Run: `set MAILTO <recipient>`
@@ -122,7 +123,7 @@ organizer's copy.
 
 1. Start Metasploit Framework from the source checkout.
 2. Run: `use auxiliary/admin/smtp/zimbra_ical_calendar_forgery`
-3. Run: `set RHOST <smtp-host>`
+3. Run: `set RHOSTS <smtp-host>`
 4. Run: `set ACTION CANCEL_MODIFY`
 5. Run: `set MAILFROM <external-sender>`
 6. Run: `set MAILTO <attendee-copy-owner>`
@@ -141,7 +142,7 @@ organizer's copy.
 
 1. Start Metasploit Framework from the source checkout.
 2. Run: `use auxiliary/admin/smtp/zimbra_ical_calendar_forgery`
-3. Run: `set RHOST <smtp-host>`
+3. Run: `set RHOSTS <smtp-host>`
 4. Run: `set ACTION RSVP_FORGE`
 5. Run: `set MAILFROM <external-sender>`
 6. Run: `set MAILTO <organizer-copy-owner>`
@@ -207,14 +208,14 @@ Organizer address claimed in the iCalendar component.
 
 Meeting title used in the email and Calendar item. The default is
 `Calendar update`. Set a unique title when preparing test events or checking cleanup.
-`SUBJECT`, `LOCATION`, and `DESCRIPTION` accept single-line UTF-8 text up to
-512 bytes each.
+`SUBJECT`, `LOCATION`, and `DESCRIPTION` accept single-line UTF-8 text.
 
 ### UID
 
 Existing event UID required by `CANCEL_MODIFY` and `RSVP_FORGE`. For
 `PHANTOM_INJECT`, an empty value generates a new UID. When verification is
-enabled, a supplied phantom UID must not already exist.
+enabled, a supplied phantom UID must not already exist. Supplied UIDs cannot
+have leading or trailing whitespace.
 
 ### ATTENDEE
 
@@ -229,7 +230,10 @@ Attacker-selected `RSVP_FORGE` participation status. Supported values are
 
 `CANCEL_MODIFY` operation. `CANCEL` moves the attendee's entire matching event
 or recurring series to Trash. `REQUEST` replaces that attendee copy's subject,
-times, location, and description.
+times, location, and description. `REQUEST` requires verification credentials
+and refuses recurring meetings because the generated replacement cannot preserve
+their schedule. Verification also refuses existing events whose calendar or any
+parent folder is in Trash, or whose folder ancestry cannot be read.
 
 ### SEQUENCE
 
@@ -253,26 +257,21 @@ still included and can overwrite fields during `CANCEL_MODIFY` `REQUEST`.
 ### REMINDER_MINUTES
 
 Lead time for a phantom meeting's display alarm. The default is 5 minutes;
-valid values are 0 through 525,600. Zero omits the alarm.
+valid values are 0 through 2,147,483,647, matching Zimbra's integer duration field. Zero omits the alarm.
 
 ### WEB_PORT, WEB_SSL, TARGETURI, and VHOST
 
 HTTP settings used by optional SOAP verification. `WEB_PORT` defaults to 443, `WEB_SSL` to true, and `TARGETURI` to `/`.
-With `WEB_SSL true`, the verifier checks the server certificate chain,
-server-authentication usage, and hostname before sending a SOAP request.
-Set `VHOST` to the Zimbra certificate hostname when connecting by IP. This
-selects the SOAP TLS name independently of the SMTP relay's `SSLServerNameIndication`.
-Setting `WEB_SSL false` explicitly selects plaintext HTTP. SMTP uses `RPORT` and its inherited SMTP connection options.
-
-### WebCAFile
-
-Optional PEM CA certificate file for the Calendar SOAP server. System trust is
-used by default. Set this option when the lab uses a private CA or an explicitly
-trusted self-signed server certificate.
+SOAP uses the standard Framework HTTP client and TLS behavior. Set `VHOST` to
+the Zimbra hostname when connecting by IP. This selects SOAP SNI independently
+of the SMTP relay's `SSLServerNameIndication`. Setting `WEB_SSL false` selects
+plaintext HTTP. SMTP uses `RPORT` and its inherited connection options. The
+former `WebCAFile` option is no longer needed.
 
 ### VERIFY_USERNAME and VERIFY_PASSWORD
 
-Credentials used to verify Calendar state. Supply both or neither. The
+Credentials used to verify Calendar state. Supply both or neither; both are
+required for `CANCEL_MODIFY` with `ICAL_METHOD REQUEST`. The
 account must match `MAILTO` for every action and also `ORGANIZER` for
 `RSVP_FORGE`. Use the mailbox's primary
 address for that identity; verification compares the authenticated account's
@@ -311,9 +310,10 @@ a legitimate attendee reply can produce the same transition.
 
 ### CANCEL_MODIFY
 
-Delivers a `CANCEL` or replacement `REQUEST`. Optional SOAP verification checks
-the original event ownership, organizer, sequence, and resulting Trash or
-attacker-selected state. A move to Trash is reported as an observation because
+Delivers a `CANCEL` or replacement `REQUEST`. SOAP verification is required for
+replacement and optional for cancellation. It checks the original event ownership,
+organizer, sequence, folder ancestry, and resulting Trash or attacker-selected
+state. Replacement also requires a non-recurring event. A move to Trash is reported as an observation because
 the SOAP state alone cannot attribute it to the delivered cancellation.
 
 ## Scenarios
