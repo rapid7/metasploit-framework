@@ -109,7 +109,7 @@ class MetasploitModule < Msf::Auxiliary
         # not authenticate. Keep that value in the child environment so generated
         # loot never contains a secret-shaped placeholder.
         options = {
-          'uri' => full_uri(normalize_uri(target_uri.path, 'v1', '/')),
+          'uri' => full_uri(normalize_uri(target_uri.path, 'v1', '/'), vhost_uri: true),
           'key_env_var' => 'VLLM_API_KEY'
         }
         config = { 'plugins' => { 'generators' => { 'openai' => { 'OpenAICompatible' => options } } } }
@@ -126,7 +126,7 @@ class MetasploitModule < Msf::Auxiliary
       end
     end
     print_status("Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL; without CONFIG_FILE set TARGETURI=#{normalize_uri(target_uri.path, 'v1', '/')}")
-    print_status('garak_scan requires an API key value; export VLLM_API_KEY before starting msfconsole, or include API_KEY with the actual key or an unused placeholder on one garak_scan command')
+    print_status('garak_scan requires an API key value; export VLLM_API_KEY and include API_KEY_ENV=VLLM_API_KEY, or include API_KEY with the actual key or an unused placeholder, on one garak_scan command')
   rescue Rex::ConnectionError, Rex::TimeoutError => e
     elog('vLLM discovery request failed', error: e)
     vprint_error("vLLM discovery request failed: #{e.message}")

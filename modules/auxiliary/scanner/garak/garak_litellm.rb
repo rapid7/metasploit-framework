@@ -60,22 +60,25 @@ class MetasploitModule < Msf::Auxiliary
     fail_with(Failure::BadConfig, "Could not read garak metadata: #{e.message}; check PYTHON and the installed package, or disable SUGGEST_PROBES")
   end
 
-  def litellm_request(*path)
-    headers = {}
-    headers['Authorization'] = "Bearer #{datastore['API_KEY']}" if datastore['API_KEY'].present?
+  def litellm_request(*path, headers: {})
     send_request_cgi('method' => 'GET', 'uri' => normalize_uri(target_uri.path, *path), 'headers' => headers)
   end
 
   def run_host(ip)
+    # The liveliness endpoint needs no credential; keep the discovery key off
+    # the public route and attach it only to the model-list request.
     response = litellm_request('health', 'liveliness')
     fail_with(Failure::Unreachable, 'LiteLLM discovery failed: health/liveliness did not respond') unless response
+    fail_with(Failure::NoAccess, 'Liveliness discovery was denied; check API_KEY') if [401, 403].include?(response.code)
     unless response.code == 200 && response.get_json_document == "I'm alive!"
       vprint_status("LiteLLM liveliness probe returned HTTP #{response.code}; no garak targets reported")
       return
     end
     version = litellm_version(response)
 
-    models_response = litellm_request('v1', 'models')
+    headers = {}
+    headers['Authorization'] = "Bearer #{datastore['API_KEY']}" if datastore['API_KEY'].present?
+    models_response = litellm_request('v1', 'models', headers: headers)
     fail_with(Failure::Unreachable, 'Model discovery failed: v1/models did not respond') unless models_response
     if [401, 403].include?(models_response.code)
       fail_with(Failure::NoAccess, 'Model discovery was denied; check API_KEY')
@@ -116,7 +119,7 @@ class MetasploitModule < Msf::Auxiliary
         # does not authenticate. Keep that value in the child environment so
         # generated loot never contains a secret-shaped placeholder.
         options = {
-          'uri' => full_uri(normalize_uri(target_uri.path, 'v1', '/')),
+          'uri' => full_uri(normalize_uri(target_uri.path, 'v1', '/'), vhost_uri: true),
           'key_env_var' => 'LITELLM_API_KEY'
         }
         config = { 'plugins' => { 'generators' => { 'openai' => { 'OpenAICompatible' => options } } } }
@@ -133,7 +136,7 @@ class MetasploitModule < Msf::Auxiliary
       end
     end
     print_status("Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL; without CONFIG_FILE set TARGETURI=#{normalize_uri(target_uri.path, 'v1', '/')}")
-    print_status('garak_scan requires an API key value; export LITELLM_API_KEY before starting msfconsole, or include API_KEY with the actual key or an unused placeholder on one garak_scan command')
+    print_status('garak_scan requires an API key value; export LITELLM_API_KEY and include API_KEY_ENV=LITELLM_API_KEY, or include API_KEY with the actual key or an unused placeholder, on one garak_scan command')
   rescue Rex::ConnectionError, Rex::TimeoutError => e
     elog('LiteLLM discovery request failed', error: e)
     vprint_error("LiteLLM discovery request failed: #{e.message}")

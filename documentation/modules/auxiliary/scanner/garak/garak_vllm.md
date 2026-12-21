@@ -19,10 +19,10 @@ for model and server requirements. Probe suggestions require a Python environmen
 with the garak package installed, as described in
 [Garak plugin](../../../../../plugins/garak/README.md).
 
-The scanner prints TARGET_TYPE, TARGET_NAME and PROBES tables. vLLM model records
+The scanner prints TARGET_TYPE and TARGET_NAME tables. vLLM model records
 declare no input modalities, so every considered probe keeps an unknown
-compatibility status; the summary line reports the counts. No prompts are
-submitted and generation support is not verified.
+compatibility status and no probe table is printed; the summary line reports
+the counts. No prompts are submitted and generation support is not verified.
 
 Discovered targets are recorded as `vllm.garak.targets` database notes. Full
 probe comparisons are saved as JSON loot and `vllm.garak.probes` notes. No
@@ -33,11 +33,14 @@ vulnerability records are created.
 1. Start a vLLM server with a model and install the garak package.
 2. Export `VLLM_API_KEY` before starting msfconsole. Use the actual key, or a
    nonempty placeholder such as `unused` for an unauthenticated server.
-3. Start msfconsole and select `auxiliary/scanner/garak/garak_vllm`.
-4. Set `RHOSTS` and `RPORT` to the server.
-5. Set `PYTHON` to the garak environment's Python executable.
-6. Run `run verbose=true` and inspect the target and probe tables.
-7. Use the discovered values in the `garak_scan` command after `load garak`. Run
+3. Set `API_KEY` when the server protects discovery (vLLM started with
+   `--api-key`); it authenticates the module's requests only and is not saved
+   to loot.
+4. Start msfconsole and select `auxiliary/scanner/garak/garak_vllm`.
+5. Set `RHOSTS` and `RPORT` to the server.
+6. Set `PYTHON` to the garak environment's Python executable.
+7. Run `run verbose=true` and inspect the target tables and the probe comparison summary.
+8. Use the discovered values in the `garak_scan` command after `load garak`. Run
    it while this module is active to inherit host, port, and SSL settings. When
    using a generated `CONFIG_FILE`, its `/v1/` endpoint remains authoritative.
    After multi-host discovery, override `RHOSTS` with the host associated with
@@ -138,17 +141,17 @@ msf auxiliary(scanner/garak/garak_vllm) > run
   -----------
   Qwen/Qwen2.5-3B-Instruct
 
-[*] Model Qwen/Qwen2.5-3B-Instruct capabilities: unknown; identified input types: unknown
-[*] Probe comparison for Qwen/Qwen2.5-3B-Instruct: 0 suggested, 2 with unknown compatibility, 2 considered
-[!] Probe suggestions compare declared input types only; dependencies, languages and behavior still need validation
-[*] Full probe compatibility results saved to /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_vllm.garak.pr_000818.json
 [+] Garak YAML configuration saved: /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_vllm.garak.conf_775283.yaml
 [*] Use garak_scan TARGET_TYPE=openai.OpenAICompatible TARGET_NAME=Qwen/Qwen2.5-3B-Instruct CONFIG_FILE=/home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_vllm.garak.conf_775283.yaml PYTHON=/tmp/msf-garak-live-venv/bin/python PROBES=probes.test.Blank API_KEY_ENV=VLLM_API_KEY VERBOSE=true
 [*] Or run in a terminal: /tmp/msf-garak-live-venv/bin/python -m garak --config /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_vllm.garak.conf_775283.yaml --spec probes.test.Blank
 [*] This example tests connectivity only; use garak_list_probes to select security probes
 [*] Export VLLM_API_KEY before starting msfconsole; use the actual key or unused for an unauthenticated server. The module API_KEY authenticates discovery only and is not written to YAML
+[*] Model Qwen/Qwen2.5-3B-Instruct capabilities: unknown; identified input types: unknown
+[*] Probe comparison for Qwen/Qwen2.5-3B-Instruct: 0 suggested, 2 with unknown compatibility, 2 considered
+[!] Probe suggestions compare declared input types only; dependencies, languages and behavior still need validation
+[*] Full probe compatibility results saved to /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_vllm.garak.pr_000818.json
 [*] Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL; without CONFIG_FILE set TARGETURI=/v1/
-[*] garak_scan requires an API key value; export VLLM_API_KEY before starting msfconsole, or include API_KEY with the actual key or an unused placeholder on one garak_scan command
+[*] garak_scan requires an API key value; export VLLM_API_KEY and include API_KEY_ENV=VLLM_API_KEY, or include API_KEY with the actual key or an unused placeholder, on one garak_scan command
 [*] Scanned 1 of 1 hosts (100% complete)
 [*] Auxiliary module execution completed
 

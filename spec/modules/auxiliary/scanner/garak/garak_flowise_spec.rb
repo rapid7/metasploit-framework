@@ -77,7 +77,8 @@ RSpec.describe 'Garak Flowise discovery' do
     ['a non-JSON body', 'invalid'],
     ['a document without a version', '{}'],
     ['a non-string version', '{"version":123}'],
-    ['an empty version', '{"version":""}']
+    ['an empty version', '{"version":""}'],
+    ['a Langflow-style version response', '{"package":"langflow","version":"1.5.0"}']
   ].each do |description, body|
     it "does not report a Flowise service for #{description}" do
       parsed = body.nil? ? nil : (JSON.parse(body) rescue body)
@@ -94,13 +95,32 @@ RSpec.describe 'Garak Flowise discovery' do
   end
 
   it 'rejects malformed chatflow inventories' do
-    allow(mod).to receive(:send_request_cgi).and_return(response('version' => '2.2.7'), response([nil]))
+    allow(mod).to receive(:send_request_cgi).once.and_return(response([nil]))
     expect { mod.discover_chatflows }.to raise_error(Msf::Auxiliary::Failed, /chatflow objects/)
   end
 
   it 'handles an unreachable chatflow endpoint' do
     allow(mod).to receive(:send_request_cgi).and_return(response('version' => '2.2.7'), nil)
     expect { mod.run_host(ip) }.to raise_error(Msf::Auxiliary::Failed, /did not respond/)
+  end
+
+  it 'keeps slash-bearing chatflow ids inside one path segment' do
+    nested = [{ 'id' => 'nested/id', 'name' => 'Nested flow' }]
+    allow(mod).to receive(:send_request_cgi).and_return(response('version' => '2.2.7'), response(nested))
+    saved = nil
+    allow(mod).to receive(:store_loot) { |*args| saved = args; '/tmp/config.json' }
+    mod.run_host(ip)
+    expect(saved[3]).to include('prediction/nested%2Fid')
+  end
+
+  it 'preserves the discovery virtual host in saved configurations' do
+    mod.datastore['RPORT'] = 3000
+    mod.datastore['VHOST'] = 'flows.example'
+    allow(mod).to receive(:send_request_cgi).and_return(response('version' => '2.2.7'), response(flows))
+    saved = nil
+    allow(mod).to receive(:store_loot) { |*args| saved = args; '/tmp/config.json' }
+    mod.run_host(ip)
+    expect(saved[3]).to include('http://flows.example:3000/api/v1/prediction/')
   end
 
   it 'reports an empty inventory without saving a configuration' do
@@ -147,6 +167,7 @@ RSpec.describe 'Garak Flowise discovery' do
     mod.datastore['SSL'] = true
     mod.datastore['RPORT'] = 8443
     mod.datastore['TARGETURI'] = '/provider/'
+    allow(mod).to receive(:send_request_cgi).and_return(response('version' => '2.2.7'), response(flows))
     saved = nil
     allow(mod).to receive(:store_loot) do |*args|
       saved = args

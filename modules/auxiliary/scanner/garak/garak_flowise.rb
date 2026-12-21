@@ -86,7 +86,7 @@ class MetasploitModule < Msf::Auxiliary
       return
     end
     document = response.get_json_document
-    version = document['version'] if document.is_a?(Hash)
+    version = document['version'] if document.is_a?(Hash) && !document.key?('package')
     unless version.is_a?(String) && version.present?
       vprint_status('Flowise version endpoint returned no version string; no garak targets reported')
       return
@@ -103,13 +103,16 @@ class MetasploitModule < Msf::Auxiliary
     names_table = Rex::Text::Table.new('Header' => 'Candidate target names (generation support has not been tested)', 'Indent' => 2, 'Columns' => ['TARGET_NAME', 'Chatflow ID', 'Name'])
     table = Rex::Text::Table.new('Header' => 'Flowise candidate targets (generation has not been tested)', 'Indent' => 2, 'Columns' => ['Chatflow ID', 'Name', 'Configuration'])
     targets = flows.map do |flow|
-      endpoint = full_uri(normalize_uri(target_uri.path, 'api', 'v1', 'prediction', flow['id']))
+      # Prediction URLs carry the chatflow id as one path segment; percent-encode
+      # anything outside the unreserved set so slashes cannot split it.
+      segment = flow['id'].gsub(/[^A-Za-z0-9_.~-]/n) { |char| char.bytes.map { |byte| format('%%%02X', byte) }.join }
+      endpoint = full_uri(normalize_uri(target_uri.path, 'api', 'v1', 'prediction', segment), vhost_uri: true)
       names_table << [endpoint, flow['id'], flow['name'].to_s]
       config_path = nil
       if datastore['OUTPUT_YAML']
         config_path = store_garak_yaml(ip: ip, namespace: 'flowise', config: generator_config(endpoint), target_type: ENDPOINT_ALIASES.fetch('rest'), target_name: endpoint, key_env_var: 'FLOWISE_API_KEY')
       else
-        config_path = store_loot('flowise.garak.config', 'application/json', ip, JSON.pretty_generate(generator_config(endpoint)), "flowise_#{flow['id']}_garak.json", 'Garak Flowise REST configuration')
+        config_path = store_loot('flowise.garak.config', 'application/json', ip, JSON.pretty_generate(generator_config(endpoint)), "flowise_#{segment}_garak.json", 'Garak Flowise REST configuration')
         print_garak_scan_command(config_path: config_path, target_type: ENDPOINT_ALIASES.fetch('rest'), target_name: endpoint, key_env_var: 'FLOWISE_API_KEY')
         print_good("Garak configuration saved: #{config_path}")
       end

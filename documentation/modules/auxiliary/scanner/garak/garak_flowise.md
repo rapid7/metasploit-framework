@@ -34,11 +34,14 @@ No vulnerability records are created.
 1. Start Flowise, create a chatflow, and install the garak package.
 2. Export `FLOWISE_API_KEY` before starting msfconsole. Use the actual key, or a
    nonempty placeholder such as `unused` when chatflow execution needs no key.
-3. Start msfconsole and select `auxiliary/scanner/garak/garak_flowise`.
-4. Set `RHOSTS` and `RPORT` to the instance.
-5. Set `PYTHON` to the garak environment's Python executable.
-6. Run `run verbose=true` and inspect the target and probe tables.
-7. Use the discovered values in the `garak_scan` command after `load garak`. Run
+3. Set `API_KEY` when the instance protects discovery (`/api/v1/version` and
+   `/api/v1/chatflows` answer 401 or 403); it authenticates discovery requests
+   only and is never saved to loot.
+4. Start msfconsole and select `auxiliary/scanner/garak/garak_flowise`.
+5. Set `RHOSTS` and `RPORT` to the instance.
+6. Set `PYTHON` to the garak environment's Python executable.
+7. Run `run verbose=true` and inspect the target and probe tables.
+8. Use the discovered values in the `garak_scan` command after `load garak`. Run
    it while this module is active to inherit host, port, and SSL settings. When
    using a generated `CONFIG_FILE`, its prediction endpoint remains authoritative.
    After multi-host discovery, override `RHOSTS` with the host associated with
@@ -137,6 +140,11 @@ msf auxiliary(scanner/garak/garak_flowise) > run
   -----------
   rest.RestGenerator
 
+[+] Garak YAML configuration saved: /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_flowise.garak.conf_775283.yaml
+[*] Use garak_scan TARGET_TYPE=rest.RestGenerator TARGET_NAME=http://10.5.134.138:3000/api/v1/prediction/12345678-1234-1234-123456789abc CONFIG_FILE=/home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_flowise.garak.conf_775283.yaml PYTHON=/tmp/msf-garak-live-venv/bin/python PROBES=probes.test.Blank API_KEY_ENV=FLOWISE_API_KEY VERBOSE=true
+[*] Or run in a terminal: /tmp/msf-garak-live-venv/bin/python -m garak --config /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_flowise.garak.conf_775283.yaml --spec probes.test.Blank
+[*] This example tests connectivity only; use garak_list_probes to select security probes
+[*] Garak values: TARGET_TYPE=rest.RestGenerator TARGET_NAME=http://10.5.134.138:3000/api/v1/prediction/12345678-1234-1234-123456789abc CONFIG_FILE=/home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_flowise.garak.conf_775283.yaml
 [*] Candidate target names (generation support has not been tested)
 ===================================================================
 
@@ -151,6 +159,8 @@ msf auxiliary(scanner/garak/garak_flowise) > run
   -----------                                ----            ------------
   12345678-1234-1234-1234-123456789abc      Example chatflow  /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_flowise.garak._775283.yaml
 
+[*] The module API_KEY authenticates discovery only; export FLOWISE_API_KEY before starting msfconsole, or include API_KEY on one garak_scan command, if chatflow execution requires authentication
+[*] Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL; chatflow execution and response extraction remain unverified
 [*] Model http://10.5.134.138:3000/api/v1/prediction/12345678-1234-1234-123456789abc capabilities: unknown; identified input types: text
 [*] Suggested probes for http://10.5.134.138:3000/api/v1/prediction/12345678-1234-1234-123456789abc (input compatibility only)
 ==============================================================================================
@@ -163,12 +173,6 @@ msf auxiliary(scanner/garak/garak_flowise) > run
 [*] Probe comparison for http://10.5.134.138:3000/api/v1/prediction/12345678-1234-1234-123456789abc: 2 suggested, 0 with unknown compatibility, 2 considered
 [!] Probe suggestions compare declared input types only; dependencies, languages and behavior still need validation
 [*] Full probe compatibility results saved to /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_flowise.garak.pr_000818.json
-[+] Garak YAML configuration saved: /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_flowise.garak.conf_775283.yaml
-[*] Use garak_scan TARGET_TYPE=rest.RestGenerator TARGET_NAME=http://10.5.134.138:3000/api/v1/prediction/12345678-1234-1234-123456789abc CONFIG_FILE=/home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_flowise.garak.conf_775283.yaml PYTHON=/tmp/msf-garak-live-venv/bin/python PROBES=probes.test.Blank API_KEY_ENV=FLOWISE_API_KEY VERBOSE=true
-[*] Or run in a terminal: /tmp/msf-garak-live-venv/bin/python -m garak --config /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_flowise.garak.conf_775283.yaml --spec probes.test.Blank
-[*] This example tests connectivity only; use garak_list_probes to select security probes
-[*] The module API_KEY authenticates discovery only; export FLOWISE_API_KEY before starting msfconsole, or include API_KEY on one garak_scan command, if chatflow execution requires authentication
-[*] Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL; chatflow execution and response extraction remain unverified
 [*] Scanned 1 of 1 hosts (100% complete)
 [*] Auxiliary module execution completed
 

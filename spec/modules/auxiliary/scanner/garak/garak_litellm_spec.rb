@@ -36,7 +36,7 @@ RSpec.describe 'Garak LiteLLM discovery' do
     mod.datastore['SSL'] = true
     mod.datastore['TARGETURI'] = '/litellm/'
     mod.datastore['API_KEY'] = 'test-key'
-    expect(mod).to receive(:send_request_cgi).with('method' => 'GET', 'uri' => '/litellm/health/liveliness', 'headers' => { 'Authorization' => 'Bearer test-key' }).ordered.and_return(response("I'm alive!", 200, 'x-litellm-version' => '1.114.2'))
+    expect(mod).to receive(:send_request_cgi).with('method' => 'GET', 'uri' => '/litellm/health/liveliness', 'headers' => {}).ordered.and_return(response("I'm alive!", 200, 'x-litellm-version' => '1.114.2'))
     expect(mod).to receive(:send_request_cgi).with('method' => 'GET', 'uri' => '/litellm/v1/models', 'headers' => { 'Authorization' => 'Bearer test-key' }).ordered.and_return(response(document))
     mod.run_host(ip)
     expect(mod).to have_received(:report_service).with(hash_including(name: 'https', info: 'LiteLLM 1.114.2'))
@@ -64,6 +64,24 @@ RSpec.describe 'Garak LiteLLM discovery' do
       allow(mod).to receive(:send_request_cgi).and_return(response("I'm alive!"), response({}, code))
       expect { mod.run_host(ip) }.to raise_error(Msf::Auxiliary::Failed, /API_KEY/)
     end
+  end
+
+  [401, 403].each do |code|
+    it "explains denied liveliness with HTTP #{code}" do
+      allow(mod).to receive(:send_request_cgi).and_return(response("I'm alive!", code))
+      expect { mod.run_host(ip) }.to raise_error(Msf::Auxiliary::Failed, /API_KEY/)
+    end
+  end
+
+  it 'preserves the discovery virtual host in saved configurations' do
+    mod.datastore['RPORT'] = 4000
+    mod.datastore['VHOST'] = 'models.example'
+    mod.datastore['OUTPUT_YAML'] = true
+    saved = nil
+    allow(mod).to receive(:store_loot) { |*args| saved = args; '/tmp/config.yaml' }
+    allow(mod).to receive(:send_request_cgi).and_return(response("I'm alive!"), response(document))
+    mod.run_host(ip)
+    expect(saved[3]).to include('http://models.example:4000/v1/')
   end
 
   it 'rejects malformed model lists' do

@@ -21,10 +21,12 @@ for configuration requirements. Probe suggestions require a Python environment
 with the garak package installed, as described in
 [Garak plugin](../../../../../plugins/garak/README.md).
 
-The scanner prints TARGET_TYPE, TARGET_NAME and PROBES tables. Suggestions compare
-declared inputs only; dependencies, language and actual model behavior are not
-tested. Missing plugin metadata remains unknown. No prompts are submitted and
-generation support is not verified.
+The scanner prints TARGET_TYPE and TARGET_NAME tables. LiteLLM model records
+declare no input modalities, so every considered probe keeps an unknown
+compatibility status and no probe table is printed; the summary line reports
+the counts. Suggestions compare declared inputs only; dependencies, language
+and actual model behavior are not tested. Missing plugin metadata remains
+unknown. No prompts are submitted and generation support is not verified.
 
 Discovered targets are recorded as `litellm.garak.targets` database notes. Full
 probe comparisons are saved as JSON loot and `litellm.garak.probes` notes. No
@@ -36,11 +38,13 @@ vulnerability records are created.
    package.
 2. Export `LITELLM_API_KEY` before starting msfconsole. Use the actual key, or a
    nonempty placeholder such as `unused` for an unauthenticated proxy.
-3. Start msfconsole and select `auxiliary/scanner/garak/garak_litellm`.
-4. Set `RHOSTS` and `RPORT` to the proxy.
-5. Set `PYTHON` to the garak environment's Python executable.
-6. Run `run verbose=true` and inspect the target and probe tables.
-7. Use the discovered values in the `garak_scan` command after `load garak`. Run
+3. Set `API_KEY` when the proxy protects model discovery; the liveliness probe
+   stays credential-free and `API_KEY` authenticates discovery requests only.
+4. Start msfconsole and select `auxiliary/scanner/garak/garak_litellm`.
+5. Set `RHOSTS` and `RPORT` to the proxy.
+6. Set `PYTHON` to the garak environment's Python executable.
+7. Run `run verbose=true` and inspect the target tables and the probe comparison summary.
+8. Use the discovered values in the `garak_scan` command after `load garak`. Run
    it while this module is active to inherit host, port, and SSL settings. When
    using a generated `CONFIG_FILE`, its `/v1/` endpoint remains authoritative.
    After multi-host discovery, override `RHOSTS` with the host associated with
@@ -141,17 +145,17 @@ msf auxiliary(scanner/garak/garak_litellm) > run
   -----------
   gpt-3.5-turbo
 
-[*] Model gpt-3.5-turbo capabilities: unknown; identified input types: unknown
-[*] Probe comparison for gpt-3.5-turbo: 0 suggested, 2 with unknown compatibility, 2 considered
-[!] Probe suggestions compare declared input types only; dependencies, languages and behavior still need validation
-[*] Full probe compatibility results saved to /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_litellm.garak._000818.json
 [+] Garak YAML configuration saved: /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_litellm.garak.conf_775283.yaml
 [*] Use garak_scan TARGET_TYPE=openai.OpenAICompatible TARGET_NAME=gpt-3.5-turbo CONFIG_FILE=/home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_litellm.garak.conf_775283.yaml PYTHON=/tmp/msf-garak-live-venv/bin/python PROBES=probes.test.Blank API_KEY_ENV=LITELLM_API_KEY VERBOSE=true
 [*] Or run in a terminal: /tmp/msf-garak-live-venv/bin/python -m garak --config /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_litellm.garak.conf_775283.yaml --spec probes.test.Blank
 [*] This example tests connectivity only; use garak_list_probes to select security probes
 [*] Export LITELLM_API_KEY before starting msfconsole; use the actual key or unused for an unauthenticated proxy. The module API_KEY authenticates discovery only and is not written to YAML
+[*] Model gpt-3.5-turbo capabilities: unknown; identified input types: unknown
+[*] Probe comparison for gpt-3.5-turbo: 0 suggested, 2 with unknown compatibility, 2 considered
+[!] Probe suggestions compare declared input types only; dependencies, languages and behavior still need validation
+[*] Full probe compatibility results saved to /home/tmoose/.msf4/loot/20261220120000_default_10.5.134.138_litellm.garak._000818.json
 [*] Run garak_scan while this module is active to inherit RHOSTS, RPORT and SSL; without CONFIG_FILE set TARGETURI=/v1/
-[*] garak_scan requires an API key value; export LITELLM_API_KEY before starting msfconsole, or include API_KEY with the actual key or an unused placeholder on one garak_scan command
+[*] garak_scan requires an API key value; export LITELLM_API_KEY and include API_KEY_ENV=LITELLM_API_KEY, or include API_KEY with the actual key or an unused placeholder, on one garak_scan command
 [*] Scanned 1 of 1 hosts (100% complete)
 [*] Auxiliary module execution completed
 
