@@ -50,7 +50,15 @@ The port the handler listens on and the payload connects back to. (Default: `444
 If you do not set `LPORT` and the default port is already used by another handler or
 another process, the module asks the operating system for a free port, starts the
 handler on it, and generates the payload for that port. The module prints the port it
-uses.
+uses. This works with the reverse TCP payloads, which are the ones the module selects
+by itself (`windows/meterpreter/reverse_tcp` and `windows/x64/meterpreter/reverse_tcp`),
+because their handler reports the port it bound.
+
+A payload chosen with `PAYLOAD_OVERRIDE` that uses a different handler, for example
+reverse HTTP, reverse HTTPS or reverse TCP over SSL, does not report the port it
+bound. If the default port is busy and you use such a payload, the module cannot learn
+the new port and stops with `The handler is running but its assigned port is unknown.
+Set LPORT manually.` Set `LPORT` to a free port in that case.
 
 If you set `LPORT` yourself, the module never changes it. When the port is in use, the
 module stops with an error instead of choosing another port.

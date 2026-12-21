@@ -47,6 +47,8 @@ module Msf
       # address is correct. A listener on a pivot (Meterpreter or SSH channel) has no localport and keeps the
       # port in its parameters.
       #
+      # @param sock [Object, nil] the listener. A local socket answers localport or local_address, a pivot channel
+      #   (Meterpreter or SSH) answers params.localport, and anything that offers none of them yields 0
       # @return [Integer] the bound port, or 0 when it cannot be read
       def bound_port_of(sock)
         port = sock.respond_to?(:localport) ? sock.localport.to_i : 0

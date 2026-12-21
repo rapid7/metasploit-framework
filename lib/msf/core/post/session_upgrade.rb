@@ -218,9 +218,10 @@ module Msf::Post::SessionUpgrade
       fail_with(Msf::Exploit::Failure::Unknown, 'The handler is running but its assigned port is unknown. Set LPORT manually.')
     end
 
+    # Record how to undo the change before it is made, so an interrupt between the two steps still restores LPORT.
     @upgrade_lport_original = { value: datastore['LPORT'], local: datastore.user_defined.key?('LPORT') }
-    datastore['LPORT'] = assigned_port
     @upgrade_lport_adopted = true
+    datastore['LPORT'] = assigned_port
     print_status("Using port #{assigned_port} assigned by the operating system for the handler on #{lhost}")
   end
 

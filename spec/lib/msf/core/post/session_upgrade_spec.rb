@@ -325,6 +325,41 @@ RSpec.describe Msf::Post::SessionUpgrade do
         expect(subject.datastore.default?('LPORT')).to be(false)
       end
 
+      it 'restores LPORT when an interrupt arrives while the assigned port is being stored' do
+        subject.datastore['LPORT'] = 0
+        allow(mock_jobs).to receive(:stop_job)
+        datastore = subject.datastore
+        allow(datastore).to receive(:[]=).and_wrap_original do |original, name, value|
+          original.call(name, value)
+          raise Interrupt if name == 'LPORT' && value == 43_210
+        end
+
+        expect { subject.send(:start_upgrade_handler, '192.0.2.1') }.to raise_error(Interrupt)
+        subject.send(:cleanup_upgrade_handler)
+
+        expect(subject.datastore['LPORT']).to eq(0)
+        expect(subject.instance_variable_get(:@upgrade_lport_adopted)).to be(false)
+      end
+
+      context 'when LPORT is 0 in the global datastore only' do
+        let(:framework_datastore) do
+          result = Msf::DataStore::DataStoreSearchResult.new(:found, 0, namespace: :global_data_store)
+          double('framework datastore', search_for: result)
+        end
+
+        it 'leaves no module-local LPORT after the run and still reads the global value' do
+          allow(mock_jobs).to receive(:stop_job)
+          expect(subject.datastore.user_defined).not_to have_key('LPORT')
+
+          subject.send(:start_upgrade_handler, '192.0.2.1')
+          expect(subject.datastore['LPORT']).to eq(43_210)
+          subject.send(:cleanup_upgrade_handler)
+
+          expect(subject.datastore.user_defined).not_to have_key('LPORT')
+          expect(subject.datastore['LPORT']).to eq(0)
+        end
+      end
+
       it 'unsets the temporary value instead of writing a local 0 when LPORT came from the global datastore' do
         subject.instance_variable_set(:@upgrade_lport_adopted, true)
         subject.instance_variable_set(:@upgrade_lport_original, { value: 0, local: false })
