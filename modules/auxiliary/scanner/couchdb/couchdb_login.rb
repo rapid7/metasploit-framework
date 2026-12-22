@@ -3,6 +3,9 @@
 # Current source: https://github.com/rapid7/metasploit-framework
 ##
 
+require 'metasploit/framework/credential_collection'
+require 'metasploit/framework/login_scanner/couchdb'
+
 class MetasploitModule < Msf::Auxiliary
   include Msf::Exploit::Remote::HttpClient
   include Msf::Auxiliary::Report
@@ -15,8 +18,10 @@ class MetasploitModule < Msf::Auxiliary
         info,
         'Name' => 'CouchDB Login Utility',
         'Description' => %q{
-          This module tests CouchDB logins on a range of
-          machines and report successful logins.
+          This module tests CouchDB logins on a range of machines and reports
+          successful logins. It authenticates against the CouchDB /_session
+          endpoint, which correctly identifies valid credentials for both
+          administrators and ordinary (non-admin) users.
         },
         'Author' => [
           'espreto <robertoespreto[at]gmail.com>'
@@ -26,14 +31,14 @@ class MetasploitModule < Msf::Auxiliary
           'Stability' => [CRASH_SAFE],
           'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],
           'Reliability' => []
-        }
+        },
+        'DefaultOptions' => { 'RPORT' => 5984 }
       )
     )
 
     register_options(
       [
-        Opt::RPORT(5984),
-        OptString.new('TARGETURI', [false, 'TARGETURI for CouchDB. Default here is /', '/']),
+        OptString.new('TARGETURI', [true, 'TARGETURI for CouchDB.', '/']),
         OptPath.new('USERPASS_FILE', [
           false, 'File containing users and passwords separated by space, one pair per line',
           File.join(Msf::Config.data_directory, 'wordlists', 'http_default_userpass.txt')
@@ -49,102 +54,48 @@ class MetasploitModule < Msf::Auxiliary
         OptBool.new('USER_AS_PASS', [ false, 'Try the username as the password for all users', false]),
       ]
     )
-
-    deregister_options('HttpUsername', 'HttpPassword')
   end
 
-  def run_host(_ip)
-    user = datastore['HttpUsername'].to_s
-    pass = datastore['HttpPassword'].to_s
+  def run_host(ip)
+    cred_collection = build_credential_collection(
+      username: datastore['USERNAME'],
+      password: datastore['PASSWORD']
+    )
 
-    if user.nil? || user.strip == ''
-      each_user_pass do |u, p|
-        do_login(u, p)
-      end
+    scanner = Metasploit::Framework::LoginScanner::CouchDB.new(
+      configure_http_login_scanner(
+        cred_details: cred_collection,
+        stop_on_success: datastore['STOP_ON_SUCCESS'],
+        bruteforce_speed: datastore['BRUTEFORCE_SPEED'],
+        connection_timeout: 10,
+        http_username: datastore['HttpUsername'],
+        http_password: datastore['HttpPassword'],
+        uri: datastore['TARGETURI']
+      )
+    )
+
+    msg = scanner.check_setup
+    if msg
+      print_brute(level: :verror, ip: ip, msg: "Target is not CouchDB or is unreachable: #{msg}")
       return
     end
 
-    vprint_status("#{Rex::Socket.to_authority(rhost, rport)} - Trying to login with '#{user}' : '#{pass}'")
+    scanner.scan! do |result|
+      credential_data = result.to_h
+      credential_data.merge!(
+        module_fullname: fullname,
+        workspace_id: myworkspace_id
+      )
+      if result.success?
+        credential_core = create_credential(credential_data)
+        credential_data[:core] = credential_core
+        create_credential_login(credential_data)
 
-    uri = target_uri.path
-
-    res = send_request_cgi({
-      'uri' => normalize_uri(uri, '_users/_all_docs'),
-      'method' => 'GET',
-      'authorization' => basic_auth(user, pass)
-    })
-
-    return if res.nil?
-    return if res.headers['Server'].nil? || res.headers['Server'] !~ /CouchDB/
-    return if res.code == 404
-
-    if [200, 301, 302].include?(res.code)
-      vprint_good("#{Rex::Socket.to_authority(rhost, rport)} - Successful login with '#{user}' : '#{pass}'")
+        print_brute(level: :good, ip: ip, msg: "Login Successful: #{result.credential}")
+      else
+        invalidate_login(credential_data)
+        print_brute(level: :verror, ip: ip, msg: "LOGIN FAILED: #{result.credential} (#{result.status})")
+      end
     end
-  rescue ::Rex::ConnectionError
-    vprint_error("'#{rhost}':'#{rport}' - Failed to connect to the web server")
-  end
-
-  def report_cred(opts)
-    service_data = {
-      address: opts[:ip],
-      port: opts[:port],
-      service_name: opts[:service_name],
-      protocol: 'tcp',
-      workspace_id: myworkspace_id
-    }
-
-    credential_data = {
-      origin_type: :service,
-      module_fullname: fullname,
-      username: opts[:user],
-      private_data: opts[:password],
-      private_type: :password
-    }.merge(service_data)
-
-    login_data = {
-      core: create_credential(credential_data),
-      status: Metasploit::Model::Login::Status::UNTRIED,
-      proof: opts[:proof]
-    }.merge(service_data)
-
-    create_credential_login(login_data)
-  end
-
-  def do_login(user, pass)
-    vprint_status("Trying username:'#{user}' with password:'#{pass}'")
-
-    res = send_request_cgi({
-      'uri' => normalize_uri(target_uri.path, '_users/_all_docs'),
-      'method' => 'GET',
-      'ctype' => 'text/plain',
-      'authorization' => basic_auth(user, pass)
-    })
-
-    unless res
-      print_error('HTTP connection failed, aborting')
-      return :abort
-    end
-
-    return :skip_pass unless res.code == 200
-
-    print_good("#{peer} - Successful login with: '#{user}' : '#{pass}'")
-
-    report_cred(
-      ip: rhost,
-      port: rport,
-      service_name: 'couchdb',
-      user: user,
-      password: pass,
-      proof: res.code.to_s
-    )
-
-    :next_user
-  rescue ::Rex::ConnectionError, ::Errno::ECONNREFUSED, ::Errno::ETIMEDOUT
-    print_error('HTTP connection failed, aborting')
-    return :abort
-  rescue StandardError => e
-    print_error("Error: #{e}")
-    return nil
   end
 end
