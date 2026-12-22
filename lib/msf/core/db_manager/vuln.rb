@@ -276,10 +276,8 @@ module Msf::DBManager::Vuln
     end
 
     # Finalize
-    if vuln.changed?
-      msf_assign_timestamps(opts, vuln)
-      vuln.save!
-    end
+    msf_assign_timestamps(opts, vuln)
+    vuln.save! if vuln.changed?
 
     # Handle vuln_details parameters
     report_vuln_details(vuln, details) if details

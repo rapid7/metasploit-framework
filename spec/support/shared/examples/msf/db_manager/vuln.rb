@@ -211,6 +211,38 @@ RSpec.shared_examples_for 'Msf::DBManager::Vuln' do
       end
     end
 
+    context 'with created_at and updated_at' do
+      it 'preserves explicit timestamps when creating a new vuln' do
+        created_at = Time.utc(2020, 2, 24, 1, 35, 17)
+        updated_at = Time.utc(2020, 2, 24, 1, 35, 18)
+        result = subject.report_vuln(
+          host: host,
+          name: 'timestamped vuln',
+          workspace: workspace,
+          created_at: created_at,
+          updated_at: updated_at
+        )
+        result.reload
+        expect(result.created_at).to eq(created_at)
+        expect(result.updated_at).to eq(updated_at)
+      end
+
+      it 'preserves string-keyed timestamps when creating a new vuln' do
+        created_at = Time.utc(2020, 2, 24, 1, 35, 17)
+        updated_at = Time.utc(2020, 2, 24, 1, 35, 18)
+        result = subject.report_vuln(
+          host: host,
+          name: 'string timestamped vuln',
+          workspace: workspace,
+          'created_at' => created_at,
+          'updated_at' => updated_at
+        )
+        result.reload
+        expect(result.created_at).to eq(created_at)
+        expect(result.updated_at).to eq(updated_at)
+      end
+    end
+
     context 'with service as Mdm::Service' do
       it 'sets service' do
         result = subject.report_vuln(host: host, name: 'foo', workspace: workspace, service: service)
