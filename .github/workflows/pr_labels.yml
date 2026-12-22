@@ -37,7 +37,9 @@ jobs:
               .filter(file => !spec(file.filename) && !markdown(file.filename))
               .reduce((sum, file) => sum + file.additions, 0);
             if (additions < 20) wanted.add('easy');
-            if (files.some(file => markdown(file.filename))) wanted.add('docs');
+            if (files.some(({ filename }) => filename.startsWith('documentation/modules/') && markdown(filename))) {
+              wanted.add('docs');
+            }
 
             const modules = files.filter(file =>
               file.status !== 'removed' && /^modules\/.+\.rb$/.test(file.filename)
