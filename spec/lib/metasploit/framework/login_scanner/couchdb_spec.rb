@@ -95,6 +95,13 @@ RSpec.describe Metasploit::Framework::LoginScanner::CouchDB do
       end
     end
 
+    context 'when the server returns an error' do
+      it 'does not report the credential as incorrect' do
+        expect(scanner).to receive(:send_request).and_return(response(500, '{"error":"internal_server_error"}'))
+        expect(scanner.attempt_login(credential).status).to eq(Metasploit::Model::Login::Status::UNABLE_TO_CONNECT)
+      end
+    end
+
     context 'when the connection fails' do
       it 'returns unable to connect' do
         expect(scanner).to receive(:send_request).and_raise(Rex::ConnectionError)
@@ -109,6 +116,11 @@ RSpec.describe Metasploit::Framework::LoginScanner::CouchDB do
       expect(scanner).to receive(:send_request).and_return(anonymous_session)
       allow(scanner).to receive(:report_service)
       expect(scanner.check_setup).to eq(false)
+    end
+
+    it 'returns an error message when the connection fails' do
+      expect(scanner).to receive(:send_request).and_raise(Rex::ConnectionError)
+      expect(scanner.check_setup).to match(/Unable to connect/)
     end
 
     it 'returns an error message when the target is not CouchDB' do

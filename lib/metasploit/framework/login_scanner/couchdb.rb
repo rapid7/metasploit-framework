@@ -38,6 +38,8 @@ module Metasploit
           report_service(service_opts)
 
           false
+        rescue Rex::ConnectionError
+          'Unable to connect to the CouchDB server'
         end
 
         # (see Base#set_sane_defaults)
@@ -111,14 +113,15 @@ module Metasploit
             # userCtx.name is the user the session belongs to. A null name is the
             # anonymous/admin-party context, which is not a successful
             # credentialed login.
-            if name.present? && name.to_s.b == username.to_s.b
+            if !name.to_s.empty? && name.to_s.b == username.to_s.b
               return { status: Metasploit::Model::Login::Status::SUCCESSFUL, proof: res }
             end
 
             return { status: Metasploit::Model::Login::Status::INCORRECT, proof: res }
           end
 
-          { status: Metasploit::Model::Login::Status::INCORRECT, proof: res }
+          # anything else (e.g. a 500) says nothing about the credential
+          { status: Metasploit::Model::Login::Status::UNABLE_TO_CONNECT, proof: res }
         end
 
         # @return [Boolean] whether the response looks like it came from CouchDB
