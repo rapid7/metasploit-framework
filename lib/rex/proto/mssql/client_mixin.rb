@@ -211,7 +211,8 @@ module ClientMixin
       end
     end
 
-    resp
+    # a header without a body is not a reply either
+    resp.empty? ? false : resp
   end
 
   def mssql_xpcmdshell(cmd, doprint=false, opts={})

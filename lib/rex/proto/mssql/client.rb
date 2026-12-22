@@ -240,11 +240,14 @@ module Rex
 
         # Without a pre-login reply there is nothing to negotiate from, so stop
         # here instead of going on to send credentials.
+        #
+        # @param pkt [String] The pre-login packet to send
+        # @return [Hash] The parsed pre-login response
+        # @raise [Rex::ConnectionError] If there is no valid reply
         def mssql_prelogin_exchange(pkt)
           resp = mssql_send_recv(pkt)
           unless resp
-            framework_module.print_error('No valid pre-login reply received, this may not be a MSSQL server')
-            raise ::Rex::ConnectionError.new(rhost, rport)
+            raise ::Rex::ConnectionError.new(rhost, rport, reason: 'No valid pre-login reply received, this may not be a MSSQL server')
           end
 
           parse_prelogin_response(resp)

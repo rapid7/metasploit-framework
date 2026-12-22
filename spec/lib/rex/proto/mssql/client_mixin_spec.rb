@@ -321,6 +321,11 @@ RSpec.describe Rex::Proto::MSSQL::ClientMixin do
       expect(client.mssql_send_recv('req')).to be_falsey
     end
 
+    it 'treats a header without a body as no reply' do
+      stub_sock(client, fake_sock_class.new(type: 4, body_reads: []))
+      expect(client.mssql_send_recv('req')).to be(false)
+    end
+
     it 'does not hang on a socket that returns empty strings (100% CPU guard)' do
       # Header advertises a 4-byte body, but the socket only ever returns "".
       sock = fake_sock_class.new(type: 4, declared_len: 12, body_reads: [], endless_empty: true)
@@ -363,12 +368,10 @@ RSpec.describe Rex::Proto::MSSQL::ClientMixin do
     end
 
     it 'does not send credentials when there is no pre-login reply' do
-      framework_module = double('framework_module')
-      allow(client).to receive_messages(sock: nil, connect: nil, rhost: '192.0.2.1', rport: 1433, framework_module: framework_module)
-      expect(framework_module).to receive(:print_error).with(/No valid pre-login reply/)
+      allow(client).to receive_messages(sock: nil, connect: nil, rhost: '192.0.2.1', rport: 1433)
       expect(client).to receive(:mssql_send_recv).once.and_return(false)
 
-      expect { client.send(:login_sql, 'sa', 'secret', '', '') }.to raise_error(Rex::ConnectionError)
+      expect { client.send(:login_sql, 'sa', 'secret', '', '') }.to raise_error(Rex::ConnectionError, /No valid pre-login reply/)
     end
   end
 
