@@ -32,6 +32,9 @@ jobs:
 
             const wanted = new Set();
             const markdown = path => /\.md$/i.test(path);
+            const documentationOnly = files.length > 0 && files.every(file =>
+              markdown(file.filename) && (!file.previous_filename || markdown(file.previous_filename))
+            );
             const spec = path => /(^|\/)specs?\//.test(path) || path.endsWith('_spec.rb');
             const additions = files
               .filter(file => !spec(file.filename) && !markdown(file.filename))
@@ -65,7 +68,7 @@ jobs:
             }
 
             // Respect maintainers' choices, including labels they explicitly removed.
-            const managed = new Set(['easy', 'docs', 'modules', 'rn-modules', 'rn-fix', 'rn-enhancement']);
+            const managed = new Set(['easy', 'docs', 'modules', 'rn-modules', 'rn-documentation', 'rn-fix', 'rn-enhancement']);
             const current = new Set(pr.labels.map(label => label.name));
             const manual = new Set(current);
             const events = await github.paginate(github.rest.issues.listEvents, { ...issue, per_page: 100 });
@@ -79,11 +82,12 @@ jobs:
               }
             }
 
-            // An explicit category takes precedence over the module heuristic.
+            // An explicit category takes precedence over file-based categories.
             const choices = [...(pr.body || '').matchAll(/^Release note:[ \t]*(fix|enhancement)[ \t]*$/gim)];
             const hasManualCategory = [...current].some(name => name.startsWith('rn-') && manual.has(name));
             if (!hasManualCategory) {
               if (choices.length === 1) wanted.add('rn-' + choices[0][1].toLowerCase());
+              else if (!choices.length && documentationOnly) wanted.add('rn-documentation');
               else if (!choices.length && documented) wanted.add('rn-modules');
             }
 
