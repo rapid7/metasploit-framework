@@ -68,6 +68,7 @@ module Rex::Proto::X11::Connect
     uint8 :max_keycode
     uint32 :pad1
     string :vendor, read_length: :vendor_length
+    skip length: -> { (4 - vendor_length % 4) % 4 } # vendor is padded to a 4-byte boundary
     array :pixmap_formats,
           type: :X11PixMapFormat,
           initial_length: :number_of_formats_in_pixmap_formats
