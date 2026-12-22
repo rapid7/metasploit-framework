@@ -3650,6 +3650,62 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_admin/http/keycloak_reset_credentials_ato": {
+    "name": "Keycloak Reset Credentials Flow Account Takeover",
+    "fullname": "auxiliary/admin/http/keycloak_reset_credentials_ato",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-08-25",
+    "type": "auxiliary",
+    "author": [
+      "venexy <predator0x300@gmail.com>"
+    ],
+    "description": "Keycloak 26.7.0 and 26.7.1 ship a broken \"try another way\" credential selector\n          in the reset-credentials (Forgot Password) flow (CVE-2026-18963). When the\n          selector screen is shown it records a sticky note that is not scoped to the\n          current authenticator execution, so an attacker can drive the email reset\n          authenticator to success without ever presenting the token that Keycloak mailed\n          to the account owner. The flow then advances straight to the update-password\n          screen, which lets an unauthenticated attacker set a new password for any\n          account in a realm that has Forgot Password enabled. The issue is fixed in\n          26.7.2.\n\n          This module walks the reset-credentials flow for a chosen victim, reaches the\n          update-password screen without the emailed token, sets an attacker controlled\n          password, and then logs in with it to confirm the takeover.",
+    "references": [
+      "CVE-2026-18963",
+      "URL-https://www.keycloak.org/security"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 8080,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-12-22 16:26:20 +0000",
+    "path": "/modules/auxiliary/admin/http/keycloak_reset_credentials_ato.rb",
+    "is_install_path": true,
+    "ref_name": "admin/http/keycloak_reset_credentials_ato",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts",
+        "config-changes"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
   "auxiliary_admin/http/limesurvey_file_download": {
     "name": "Limesurvey Unauthenticated File Download",
     "fullname": "auxiliary/admin/http/limesurvey_file_download",
@@ -97673,7 +97729,7 @@
     "targets": [
       "Exim 4.87 - 4.91"
     ],
-    "mod_time": "2026-04-22 11:57:34 +0000",
+    "mod_time": "2026-12-20 13:57:53 +0000",
     "path": "/modules/exploits/linux/local/exim4_deliver_message_priv_esc.rb",
     "is_install_path": true,
     "ref_name": "linux/local/exim4_deliver_message_priv_esc",
