@@ -226,6 +226,7 @@ module Msf::DBManager::Vuln
     end
 
     # No matches, so create a new vuln record
+    created = false
     unless vuln
       if service
         if opts[:resource]
@@ -252,6 +253,7 @@ module Msf::DBManager::Vuln
         vinf[:service_id] = service.id if service
         vinf[:resource] = opts[:resource] if opts[:resource]
         vuln = Mdm::Vuln.create(vinf)
+        created = true
 
         begin
           framework.events.on_db_vuln(vuln) if vuln
@@ -276,7 +278,7 @@ module Msf::DBManager::Vuln
     end
 
     # Finalize
-    msf_assign_timestamps(opts, vuln)
+    msf_assign_timestamps(opts, vuln) if created || vuln.changed?
     vuln.save! if vuln.changed?
 
     # Handle vuln_details parameters

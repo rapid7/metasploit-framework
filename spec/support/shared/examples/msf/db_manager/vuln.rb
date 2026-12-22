@@ -241,6 +241,27 @@ RSpec.shared_examples_for 'Msf::DBManager::Vuln' do
         expect(result.created_at).to eq(created_at)
         expect(result.updated_at).to eq(updated_at)
       end
+
+      it 'preserves existing timestamps when reimporting an unchanged vuln without source timestamps' do
+        original_time = Time.utc(2020, 2, 24, 1, 35, 17)
+        existing = FactoryBot.create(
+          :mdm_vuln,
+          host: host,
+          name: 'existing imported vuln',
+          created_at: original_time,
+          updated_at: original_time
+        )
+
+        result = subject.msf_import_vuln(
+          host: host,
+          name: 'existing imported vuln',
+          workspace: workspace
+        )
+        result.reload
+        expect(result.id).to eq(existing.id)
+        expect(result.created_at).to eq(original_time)
+        expect(result.updated_at).to eq(original_time)
+      end
     end
 
     context 'with service as Mdm::Service' do
