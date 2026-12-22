@@ -7,6 +7,8 @@ class MetasploitModule < Msf::Auxiliary
   include Msf::Exploit::Remote::HttpClient
   include Msf::Auxiliary::Report
 
+  prepend Msf::Exploit::Remote::AutoCheck
+
   def initialize(info = {})
     super(
       update_info(
@@ -36,6 +38,9 @@ class MetasploitModule < Msf::Auxiliary
           ['URL', 'https://www.keycloak.org/security']
         ],
         'DisclosureDate' => '2026-08-25',
+        'DefaultOptions' => {
+          'RPORT' => 8080
+        },
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'Reliability' => [],
@@ -46,7 +51,6 @@ class MetasploitModule < Msf::Auxiliary
 
     register_options(
       [
-        Opt::RPORT(8080),
         OptString.new('TARGETURI', [true, 'Base path to Keycloak', '/']),
         OptString.new('REALM', [true, 'Target realm name', 'master']),
         OptString.new('CLIENT_ID', [true, 'OIDC client_id used to start the flow (any valid client in the realm)', 'account']),
@@ -63,7 +67,7 @@ class MetasploitModule < Msf::Auxiliary
 
   def reset_credentials_link(html)
     reset_path = Regexp.escape(normalize_uri(target_uri.path, 'realms', datastore['REALM'], 'login-actions', 'reset-credentials'))
-    html.to_s[%r{href="(#{reset_path}[^\"]*)"}, 1]&.gsub('&amp;', '&')
+    html.to_s[/href="(#{reset_path}[^"]*)"/, 1]&.gsub('&amp;', '&')
   end
 
   def redirect_uri
