@@ -20,7 +20,7 @@ Run a resource script at any time from the `msfconsole` prompt using the `resour
 msf > resource path/to/script.rc
 ```
 
-If a relative filename is given without a local match, `msfconsole` also checks Metasploit's built-in `scripts/resource`, and `~/.msf4/scripts/resource` by default, or `$MSF_CFGROOT_CONFIG/scripts/resource` when `MSF_CFGROOT_CONFIG` names an existing directory.
+If a relative filename is given without a local match, `msfconsole` also checks Metasploit's built-in `scripts/resource` and `scripts/resource` under your resolved Metasploit configuration directory (`$MSF_CFGROOT_CONFIG/scripts/resource` when `MSF_CFGROOT_CONFIG` names an existing directory; otherwise `scripts/resource` under `.msf4` in the first existing directory among `HOME`, `LOCALAPPDATA`, `APPDATA`, and `USERPROFILE`—typically `~/.msf4/scripts/resource` on Linux/macOS, or `%LOCALAPPDATA%\.msf4\scripts\resource` on Windows when `HOME` is unset).
 
 ## Automatic startup with `msfconsole.rc`
 
@@ -36,7 +36,6 @@ When present, `msfconsole.rc` executes every time `msfconsole` starts. This is u
 # Set global defaults
 setg VERBOSE true
 setg LHOST 192.0.2.1
-setg SESSION -1
 
 # Start a background multi/handler listener
 use exploit/multi/handler
