@@ -102,6 +102,20 @@ RSpec.describe 'auxiliary/server/smb_file_server' do
       expect(mod.send(:service).shares.keys).to contain_exactly('IPC$', 'one', 'two')
     end
 
+    it 'removes the share when the job is stopped right after adding it' do
+      configure(mod, 'one')
+      configure(other, 'two')
+      mod.start_service
+      allow(mod.send(:service)).to receive(:add_share).and_wrap_original do |add_share, *args|
+        add_share.call(*args)
+        raise Interrupt
+      end
+
+      expect { other.start_service }.to raise_error(Interrupt)
+      other.cleanup
+      expect(mod.send(:service).shares.keys).to contain_exactly('IPC$', 'one')
+    end
+
     it 'rejects a second job with a different account and leaves the running server alone' do
       configure(mod, 'one', SMBUser: 'alice', SMBPass: 'Passw0rd!')
       configure(other, 'two', SMBUser: 'bob', SMBPass: 'hunter2')

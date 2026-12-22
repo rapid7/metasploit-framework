@@ -146,8 +146,9 @@ class MetasploitModule < Msf::Auxiliary
       reject_join(callbacks, "The SMB share '#{share}' already exists on this server")
     end
 
-    service.add_share(RubySMB::Server::Share::Provider::Disk.new(share, share_path))
+    # set this first so stopping the job right after the share is added still removes it
     @share_added = true
+    service.add_share(RubySMB::Server::Share::Provider::Disk.new(share, share_path))
 
     print_status("Sharing #{share_path} as #{unc}")
     print_status("Non-default port, clients must connect to port #{srvport} (e.g. smbclient //#{srvhost_addr}/#{share} -p #{srvport})") if srvport.to_i != 445
