@@ -29799,6 +29799,60 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_gather/vault_approle_metadata_slash_injection": {
+    "name": "HashiCorp Vault AppRole Templated Policy Metadata Slash Injection",
+    "fullname": "auxiliary/gather/vault_approle_metadata_slash_injection",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-08-24",
+    "type": "auxiliary",
+    "author": [
+      "venexy <predator0x300@gmail.com>"
+    ],
+    "description": "HashiCorp Vault and Vault Enterprise up to and including 2.0.3 fail to\n          sanitize path separators in identity metadata that is interpolated into\n          templated ACL policy paths (CVE-2026-5006, HCSEC-2026-32). When an AppRole\n          is granted a templated read policy such as\n          secret/data/{{identity.entity.aliases.<accessor>.metadata.scope}}/* together\n          with the common self-service capability to create/update its own secret-id,\n          a holder of a low privileged role_id and secret_id can mint a new secret-id\n          whose metadata.scope contains slashes. Logging in with that secret-id expands\n          the templated path across segment boundaries, granting read access to secrets\n          outside the intended scope without ever holding a root or admin token.\n\n          This module authenticates with a supplied (leaked) AppRole credential, mints a\n          secret-id carrying an attacker chosen scope, re-authenticates, and reads a\n          target KV v2 secret that the original credential could not reach.",
+    "references": [
+      "CVE-2026-5006",
+      "URL-https://discuss.hashicorp.com/t/hcsec-2026-32-vault-vulnerable-to-privilege-escalation-via-slash-injection-in-templated-policy-paths"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 8200,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-12-22 11:36:57 +0000",
+    "path": "/modules/auxiliary/gather/vault_approle_metadata_slash_injection.rb",
+    "is_install_path": true,
+    "ref_name": "gather/vault_approle_metadata_slash_injection",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [],
+      "SideEffects": [
+        "ioc-in-logs"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
   "auxiliary_gather/vbulletin_getindexablecontent_sqli": {
     "name": "vBulletin /ajax/api/content_infraction/getIndexableContent nodeid Parameter SQL Injection",
     "fullname": "auxiliary/gather/vbulletin_getindexablecontent_sqli",
