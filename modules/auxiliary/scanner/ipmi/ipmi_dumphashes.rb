@@ -65,6 +65,11 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def run_host(ip)
+    if ip.match?(/\Afe[89ab]\h:[^%]*\z/i)
+      print_error("#{ip} is a link-local address, add the interface to RHOSTS (e.g. #{ip}%eth0)")
+      return
+    end
+
     ipmi_status("Sending IPMI probes")
 
     usernames = []

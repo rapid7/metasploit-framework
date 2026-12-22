@@ -67,6 +67,23 @@ RSpec.describe 'IPMI Dump Hashes Scanner' do
 
       subject.run_host('2001:db8::1')
     end
+
+    it 'asks for the interface instead of probing a link-local target without one' do
+      expect(Rex::Socket::Udp).not_to receive(:create)
+      expect(subject).to receive(:print_error).with(/fe80::1%eth0/)
+
+      subject.run_host('fe80::1')
+    end
+
+    it 'probes a link-local target with an interface' do
+      subject.datastore['RHOST'] = 'fe80::1%eth0'
+      allow(udp_sock).to receive(:sendto)
+      allow(udp_sock).to receive(:timed_recvfrom).and_return(nil)
+
+      expect(Rex::Socket::Udp).to receive(:create).with(hash_including('LocalHost' => '::')).and_return(udp_sock)
+
+      subject.run_host('fe80::1%eth0')
+    end
   end
 
   describe '#write_output_files' do
