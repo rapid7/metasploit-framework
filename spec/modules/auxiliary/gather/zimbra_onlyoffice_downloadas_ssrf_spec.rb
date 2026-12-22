@@ -298,3 +298,19 @@ RSpec.describe 'zimbra_onlyoffice_downloadas_ssrf retained TLS identity' do
     expect(mod.instance_variable_get(:@auth_token)).to eq('retained-token')
   end
 end
+
+RSpec.describe 'Zimbra DownloadAs SSRF SOAP peer registration' do
+  include_context 'Msf::Simple::Framework#modules loading'
+  let(:mod) { load_and_create_module(module_type: 'auxiliary', reference_name: 'gather/zimbra_onlyoffice_downloadas_ssrf') }
+
+  it 'registers the accepting SOAP peer before storing credentials' do
+    mod.datastore.merge!('RHOST' => 'mail.example.test', 'RHOSTS' => 'mail.example.test', 'USERNAME' => 'owner@example.test', 'PASSWORD' => 'synthetic')
+    peer = { 'addr' => '192.0.2.20', 'port' => mod.rport }
+    allow(mod).to receive(:zimbra_credential_report_context).and_return(nil)
+    allow(mod).to receive(:zimbra_authenticate).and_return(status: :success, token: 'owned-session', peerinfo: peer)
+    expect(mod).to receive(:report_service).with(hash_including(host: '192.0.2.20', name: 'zimbra-soap', parents: hash_including(host: '192.0.2.20'))).ordered
+    expect(mod).to receive(:zimbra_store_valid_credential).with(nil, hash_including(peerinfo: peer)).ordered
+
+    expect(mod.send(:authenticate)[:status]).to eq(:success)
+  end
+end
