@@ -74,7 +74,7 @@ class MetasploitModule < Msf::Auxiliary
       info = zimbra_get_info(authentication[:token])
       return Exploit::CheckCode::Unknown(display(info[:reason])) unless info[:status] == :success
 
-      report_zimbra_service(info[:version])
+      report_zimbra_service(info[:version], peerinfo: authentication[:peerinfo])
       version = info[:version]
       if version && (version == Rex::Version.new('10.1.16') || version.between?(Rex::Version.new('10.1.20'), Rex::Version.new('10.1.23')))
         return Exploit::CheckCode::Appears("Zimbra #{version} is in the confirmed affected releases")
@@ -93,7 +93,7 @@ class MetasploitModule < Msf::Auxiliary
 
       info = zimbra_get_info(token)
       fail_for_result!(info, 'Mailbox identification')
-      report_zimbra_service(info[:version])
+      report_zimbra_service(info[:version], peerinfo: authentication[:peerinfo])
       username = datastore['DsUsername'].presence || Faker::Internet.username(specifier: 10)
       password = datastore['DsPassword'].presence || Rex::Text.rand_text_alphanumeric(24)
       reporting = zimbra_credential_report_context
@@ -169,6 +169,7 @@ class MetasploitModule < Msf::Auxiliary
     reporting = zimbra_credential_report_context
     result = zimbra_authenticate(username, password)
     if result[:status] == :success
+      report_zimbra_service(nil, peerinfo: result[:peerinfo])
       zimbra_store_valid_credential(reporting, user: username, private: password, proof: result[:http_code], peerinfo: result[:peerinfo])
     end
     yield result
@@ -176,8 +177,8 @@ class MetasploitModule < Msf::Auxiliary
     close_session(result[:token]) if result && result[:status] == :success
   end
 
-  def report_zimbra_service(version)
-    common = { host: rhost, port: rport, proto: 'tcp' }
+  def report_zimbra_service(version, peerinfo: nil)
+    common = { host: zimbra_soap_peer_address(peerinfo) || rhost, port: rport, proto: 'tcp' }
     tcp = common.merge(name: 'tcp', parents: nil)
     web = ssl ? common.merge(name: 'https', parents: common.merge(name: 'ssl', parents: tcp)) : common.merge(name: 'http', parents: tcp)
     @soap_service = report_service(common.merge(name: 'zimbra-soap', info: version ? "Zimbra SOAP API #{version}" : 'Zimbra SOAP API', resource: { uri: normalize_uri(target_uri.path, 'service', 'soap') }, parents: web))
