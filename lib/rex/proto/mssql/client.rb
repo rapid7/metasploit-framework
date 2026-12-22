@@ -192,10 +192,7 @@ module Rex
 
           pkt = mssql_prelogin_packet
 
-          resp = mssql_send_recv(pkt)
-
-          idx = 0
-          data = parse_prelogin_response(resp)
+          data = mssql_prelogin_exchange(pkt)
 
           unless data[:encryption]
             framework_module.print_error("Unable to parse encryption req " \
@@ -230,8 +227,7 @@ module Rex
             framework_module.print_status("TLS encryption has " \
               "been enabled based on server response.")
 
-            resp = mssql_send_recv(pkt)
-            data = parse_prelogin_response(resp)
+            data = mssql_prelogin_exchange(pkt)
 
             unless data[:encryption]
               framework_module.print_error("Unable to parse encryption req " \
@@ -240,6 +236,18 @@ module Rex
             end
           end
           data
+        end
+
+        # Without a pre-login reply there is nothing to negotiate from, so stop
+        # here instead of going on to send credentials.
+        def mssql_prelogin_exchange(pkt)
+          resp = mssql_send_recv(pkt)
+          unless resp
+            framework_module.print_error('No valid pre-login reply received, this may not be a MSSQL server')
+            raise ::Rex::ConnectionError.new(rhost, rport)
+          end
+
+          parse_prelogin_response(resp)
         end
 
         def query(sqla, doprint=false, opts={})
@@ -469,7 +477,11 @@ module Rex
 
           # A rejected or non-MSSQL reply comes back as false; bail out instead
           # of slicing it (false[3..-1] would raise).
-          return false unless resp
+          unless resp
+            self.initial_connection_info = mssql_parse_reply(resp)
+            self.initial_connection_info[:prelogin_data] = prelogin_data
+            return false
+          end
 
           # Strip the TDS header
           resp = resp[3..-1]

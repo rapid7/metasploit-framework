@@ -361,5 +361,23 @@ RSpec.describe Rex::Proto::MSSQL::ClientMixin do
       expect { result = client.send(:login_sql, 'sa', '', '', '') }.not_to raise_error
       expect(result).to be_falsey
     end
+
+    it 'does not send credentials when there is no pre-login reply' do
+      framework_module = double('framework_module')
+      allow(client).to receive_messages(sock: nil, connect: nil, rhost: '192.0.2.1', rport: 1433, framework_module: framework_module)
+      expect(framework_module).to receive(:print_error).with(/No valid pre-login reply/)
+      expect(client).to receive(:mssql_send_recv).once.and_return(false)
+
+      expect { client.send(:login_sql, 'sa', 'secret', '', '') }.to raise_error(Rex::ConnectionError)
+    end
+  end
+
+  describe '#login_ntlm' do
+    it 'returns a failed login flagged as unanswered when the challenge is rejected' do
+      allow(client).to receive_messages(mssql_prelogin: {}, rhost: '192.0.2.1', tdsencryption: false, mssql_send_recv: false)
+
+      expect(client.send(:login_ntlm, 'sa', 'secret', '', 'DOMAIN')).to be(false)
+      expect(client.initial_connection_info).to include(no_reply: true, prelogin_data: {})
+    end
   end
 end

@@ -393,6 +393,7 @@ module ClientMixin
     # query consumers would dereference and raise on.
     unless data
       info[:errors] << 'MSSQL reply was empty or not a Tabular Result packet'
+      info[:no_reply] = true
       return info
     end
     states = []
