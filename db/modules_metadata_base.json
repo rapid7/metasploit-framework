@@ -326309,7 +326309,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2025-05-21 10:45:08 +0000",
+    "mod_time": "2026-10-31 23:06:47 +0000",
     "path": "/modules/post/multi/manage/sudo.rb",
     "is_install_path": true,
     "ref_name": "multi/manage/sudo",
