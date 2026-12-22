@@ -58,10 +58,12 @@ module Metasploit
             res = send_request({
               'method' => 'GET',
               'uri' => normalize_uri(uri, LOGIN_PATH),
-              'authorization' => basic_auth_header(credential.public, credential.private)
+              'authorization' => basic_auth_header(credential.public, credential.private),
+              # don't retry a 401 with HttpUsername/HttpPassword, that would report the wrong credential as valid
+              'authenticate' => false
             })
 
-            result_opts.merge!(parse_response(res))
+            result_opts.merge!(parse_response(res, credential.public))
           rescue ::EOFError, Errno::ETIMEDOUT, Errno::ECONNRESET, Rex::ConnectionError, OpenSSL::SSL::SSLError, ::Timeout::Error => e
             result_opts.merge!(status: Metasploit::Model::Login::Status::UNABLE_TO_CONNECT, proof: e)
           end
@@ -87,8 +89,9 @@ module Metasploit
         # Determines the login status from a CouchDB +/_session+ response.
         #
         # @param [Rex::Proto::Http::Response, nil] res the HTTP response
+        # @param [String] username the user name that was submitted
         # @return [Hash] a hash with +:status+ and +:proof+ keys
-        def parse_response(res)
+        def parse_response(res, username)
           return { status: Metasploit::Model::Login::Status::UNABLE_TO_CONNECT, proof: res } if res.nil?
 
           # Not a CouchDB server (or no longer responding as one) -> no basis to
@@ -105,10 +108,10 @@ module Metasploit
 
           if res.code == 200
             name = session_name(res)
-            # A non-null userCtx.name means the credential authenticated as that
-            # user. A null name is the anonymous/admin-party context, which is
-            # not a successful credentialed login.
-            if !name.nil? && !name.to_s.empty?
+            # userCtx.name is the user the session belongs to. A null name is the
+            # anonymous/admin-party context, which is not a successful
+            # credentialed login.
+            if name.present? && name.to_s.b == username.to_s.b
               return { status: Metasploit::Model::Login::Status::SUCCESSFUL, proof: res }
             end
 

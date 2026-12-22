@@ -41,6 +41,27 @@ RSpec.describe Metasploit::Framework::LoginScanner::CouchDB do
       end
     end
 
+    context 'when HttpUsername and HttpPassword are set' do
+      it 'does not retry a rejected credential with them' do
+        scanner.http_username = 'admin'
+        scanner.http_password = 'adminpass'
+        unauthorized_session['WWW-Authenticate'] = 'Basic realm="administrator"'
+        retried_session = response(200, '{"ok":true,"userCtx":{"name":"normaluser","roles":[]}}')
+        allow_any_instance_of(Rex::Proto::Http::Client).to receive(:connect)
+        allow_any_instance_of(Rex::Proto::Http::Client).to receive(:_send_recv).and_return(unauthorized_session, retried_session)
+
+        expect(scanner.attempt_login(credential).status).to eq(Metasploit::Model::Login::Status::INCORRECT)
+      end
+    end
+
+    context 'when the session belongs to a different user' do
+      it 'does not report a successful login' do
+        other_session = response(200, '{"ok":true,"userCtx":{"name":"admin","roles":["_admin"]}}')
+        expect(scanner).to receive(:send_request).and_return(other_session)
+        expect(scanner.attempt_login(credential).status).to eq(Metasploit::Model::Login::Status::INCORRECT)
+      end
+    end
+
     context 'when the credentials are rejected with a 401' do
       it 'returns an incorrect result' do
         expect(scanner).to receive(:send_request).and_return(unauthorized_session)
