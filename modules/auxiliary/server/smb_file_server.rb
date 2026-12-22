@@ -125,6 +125,8 @@ class MetasploitModule < Msf::Auxiliary
 
   def start_service(opts = {})
     provider = opts[:gss_provider] ||= build_gss_provider
+    # the mixin points a reused server's connect callback at this job, so keep the old ones in case this job is rejected
+    callbacks = Rex::ServiceManager.instance.values.grep(Rex::Proto::SMB::Server).to_h { |svc| [svc, svc.on_client_connect_proc] }.compare_by_identity
 
     super(opts)
 
@@ -135,13 +137,13 @@ class MetasploitModule < Msf::Auxiliary
       existing = service.gss_provider
       unless existing.respond_to?(:smb_file_server_settings) && existing.smb_file_server_settings == server_settings
         msg = "An SMB server with different settings (accounts or dialects) is already running on #{bindhost}:#{bindport}"
-        fail_with(Msf::Module::Failure::BadConfig, "#{msg}, stop it or use a different SRVPORT")
+        reject_join(callbacks, "#{msg}, stop it or use a different SRVPORT")
       end
     end
 
     # RubySMB looks shares up case-insensitively, so a name differing only in case would shadow the existing share
     if service.shares.keys.any? { |name| name.casecmp?(share) }
-      fail_with(Msf::Module::Failure::BadConfig, "The SMB share '#{share}' already exists on this server")
+      reject_join(callbacks, "The SMB share '#{share}' already exists on this server")
     end
 
     service.add_share(RubySMB::Server::Share::Provider::Disk.new(share, share_path))
@@ -154,6 +156,11 @@ class MetasploitModule < Msf::Auxiliary
     else
       print_status('Anonymous access is allowed')
     end
+  end
+
+  def reject_join(callbacks, msg)
+    service.on_client_connect_proc = callbacks[service] if callbacks.key?(service)
+    fail_with(Msf::Module::Failure::BadConfig, msg)
   end
 
   # Remove the dialect families that were turned off. Only called on a server this job created.

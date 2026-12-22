@@ -107,9 +107,12 @@ RSpec.describe 'auxiliary/server/smb_file_server' do
       configure(other, 'two', SMBUser: 'bob', SMBPass: 'hunter2')
       mod.start_service
 
+      callback = mod.send(:service).on_client_connect_proc
+
       expect { other.start_service }.to raise_error(Msf::Auxiliary::Failed, /different settings/)
       expect(mod.send(:service).shares.keys).to contain_exactly('IPC$', 'one')
       expect(mod.send(:service).gss_provider.get_account('bob')).to be_nil
+      expect(mod.send(:service).on_client_connect_proc).to equal(callback)
     end
 
     it 'rejects conflicting dialects without filtering the running server' do
@@ -129,7 +132,10 @@ RSpec.describe 'auxiliary/server/smb_file_server' do
       configure(other, 'LOOT')
       mod.start_service
 
+      callback = mod.send(:service).on_client_connect_proc
+
       expect { other.start_service }.to raise_error(Msf::Auxiliary::Failed, /already exists/)
+      expect(mod.send(:service).on_client_connect_proc).to equal(callback)
       expect(mod.send(:service).shares.keys).to contain_exactly('IPC$', 'loot')
     end
   end
