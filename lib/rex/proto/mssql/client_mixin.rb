@@ -156,8 +156,11 @@ module ClientMixin
     minor = resp.slice(version_index + 1, 1).to_s.unpack('C')[0]
     build = resp.slice(version_index + 2, 2).to_s.unpack('n')[0]
 
-    enc_index = resp.slice(6, 2).unpack('n')[0]
-    data[:encryption] = resp.slice(enc_index, 1).to_s.unpack('C')[0]
+    # A 6- or 7-byte body clears the length guard above but has no usable
+    # encryption offset, so slice(6, 2) returns no short and enc_index is nil;
+    # skip the read rather than calling slice(nil, 1), which raises.
+    enc_index = resp.slice(6, 2).to_s.unpack('n')[0]
+    data[:encryption] = resp.slice(enc_index, 1).to_s.unpack('C')[0] if enc_index
 
     if major && minor && build
       data[:version] = "#{major}.#{minor}.#{build}"
@@ -385,7 +388,13 @@ module ClientMixin
   def mssql_parse_reply(data, info=nil)
     info ||= {}
     info[:errors] = []
-    return if not data
+    # mssql_send_recv returns false for an empty or rejected (non-0x04) reply.
+    # Hand callers an explicit failure hash rather than nil, which login and
+    # query consumers would dereference and raise on.
+    unless data
+      info[:errors] << 'MSSQL reply was empty or not a Tabular Result packet'
+      return info
+    end
     states = []
     until data.empty? || info[:errors].any?
       token = data.slice!(0, 1).unpack('C')[0]
@@ -435,9 +444,16 @@ module ClientMixin
   #
   def mssql_parse_tds_row(data, info)
     info[:rows] ||= []
-    # A ROW token with no preceding column metadata (e.g. garbage input that
-    # was mistaken for a TDS token stream) would otherwise raise on nil.each.
-    info[:colinfos] ||= []
+    # A ROW token (0xD1) must be preceded by column metadata (COLMETADATA,
+    # 0x81) to know the row layout. Without it we cannot size the row, so the
+    # body would be left unconsumed and the dispatcher would read row bytes as
+    # fresh tokens - a crafted reply could smuggle a fake LOGINACK that way.
+    # Record an error and stop parsing instead (also avoids a nil.each crash).
+    if info[:colinfos].nil? || info[:colinfos].empty?
+      info[:errors] ||= []
+      info[:errors] << 'MSSQL ROW token received before column metadata'
+      return info
+    end
     row = []
 
     info[:colinfos].each do |col|

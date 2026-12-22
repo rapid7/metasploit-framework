@@ -245,6 +245,25 @@ RSpec.describe Rex::Proto::MSSQL::ClientMixin do
       expect { client.mssql_parse_reply(reply, { errors: [] }) }.not_to raise_error
     end
 
+    it 'stops parsing at a ROW token with no column metadata so trailing bytes cannot forge a LOGINACK' do
+      # 0xD1 (ROW) with no preceding 0x81 (COLMETADATA), followed by a valid
+      # LOGINACK. The row body must not be consumed as tokens, or the LOGINACK
+      # that follows would be honoured as a successful login.
+      reply = [0xD1].pack('C') + loginack_token
+      info = client.mssql_parse_reply(reply, { errors: [] })
+      expect(info[:login_ack]).to be_falsey
+      expect(info[:errors]).not_to be_empty
+    end
+
+    it 'returns an error-bearing hash (never nil) when the reply was rejected' do
+      # mssql_send_recv returns false for a rejected/non-MSSQL reply; the parser
+      # must hand consumers an explicit failure rather than nil to dereference.
+      info = client.mssql_parse_reply(false, { errors: [] })
+      expect(info).to be_a(Hash)
+      expect(info[:errors]).not_to be_empty
+      expect(info[:login_ack]).to be_falsey
+    end
+
     it 'records an ERROR token (0xAA) so a LOGINACK cannot mask a failure' do
       err_body = [18456].pack('V') + [1].pack('C') + [14].pack('C') + [0].pack('v')
       error = [0xAA].pack('C') + [err_body.length].pack('v') + err_body
@@ -310,6 +329,36 @@ RSpec.describe Rex::Proto::MSSQL::ClientMixin do
       expect do
         Timeout.timeout(5) { result = client.mssql_send_recv('req') }
       end.not_to raise_error
+      expect(result).to be_falsey
+    end
+  end
+
+  describe '#parse_prelogin_response' do
+    it 'does not raise on a 6- or 7-byte body whose encryption offset is missing' do
+      # Length guard (> 5) passes, but resp.slice(6, 2) yields no usable offset.
+      [6, 7].each do |len|
+        resp = ("\x00" * len).b
+        expect { client.parse_prelogin_response(resp) }.not_to raise_error
+        expect(client.parse_prelogin_response(resp)[:encryption]).to be_nil
+      end
+    end
+
+    it 'returns an empty hash for a non-string or truncated response' do
+      expect(client.parse_prelogin_response(false)).to eq({})
+      expect(client.parse_prelogin_response('abc')).to eq({})
+    end
+  end
+
+  describe '#login_sql' do
+    it 'returns a failed login (no exception) when the reply is rejected' do
+      allow(client).to receive(:mssql_prelogin).and_return({})
+      allow(client).to receive(:rhost).and_return('192.0.2.1')
+      allow(client).to receive(:tdsencryption).and_return(false)
+      # A rejected/non-MSSQL reply surfaces as false from mssql_send_recv.
+      allow(client).to receive(:mssql_send_recv).and_return(false)
+
+      result = nil
+      expect { result = client.send(:login_sql, 'sa', '', '', '') }.not_to raise_error
       expect(result).to be_falsey
     end
   end

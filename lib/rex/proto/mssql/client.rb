@@ -467,6 +467,10 @@ module Rex
           # is set to STATUS_NORMAL and not STATUS_END_OF_MESSAGE, then internally it waits for the ntlm_authentication
           resp = mssql_send_recv(pkt, 15, false)
 
+          # A rejected or non-MSSQL reply comes back as false; bail out instead
+          # of slicing it (false[3..-1] would raise).
+          return false unless resp
+
           # Strip the TDS header
           resp = resp[3..-1]
           type3 = ntlm_client.init_context([resp].pack('m'))
