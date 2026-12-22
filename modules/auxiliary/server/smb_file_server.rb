@@ -147,8 +147,8 @@ class MetasploitModule < Msf::Auxiliary
     end
 
     # set this first so stopping the job right after the share is added still removes it
-    @share_added = true
-    service.add_share(RubySMB::Server::Share::Provider::Disk.new(share, share_path))
+    @share_provider = RubySMB::Server::Share::Provider::Disk.new(share, share_path)
+    service.add_share(@share_provider)
 
     print_status("Sharing #{share_path} as #{unc}")
     print_status("Non-default port, clients must connect to port #{srvport} (e.g. smbclient //#{srvhost_addr}/#{share} -p #{srvport})") if srvport.to_i != 445
@@ -186,8 +186,9 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def cleanup
-    service.remove_share(share) if @share_added && service.present?
-    @share_added = false
+    # only remove the share this job added, not one another job added under the same name
+    service.remove_share(@share_provider) if @share_provider && service.present? && service.shares[@share_provider.name].equal?(@share_provider)
+    @share_provider = nil
 
     super
   end
