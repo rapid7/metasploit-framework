@@ -20,11 +20,11 @@ Run a resource script at any time from the `msfconsole` prompt using the `resour
 msf > resource path/to/script.rc
 ```
 
-If a relative filename is given without a local match, `msfconsole` also checks Metasploit's built-in `scripts/resource` and `scripts/resource` under your resolved Metasploit configuration directory (`$MSF_CFGROOT_CONFIG/scripts/resource` when `MSF_CFGROOT_CONFIG` names an existing directory; otherwise `scripts/resource` under `.msf4` in the first existing directory among `HOME`, `LOCALAPPDATA`, `APPDATA`, and `USERPROFILE`—typically `~/.msf4/scripts/resource` on Linux/macOS, or `%LOCALAPPDATA%\.msf4\scripts\resource` on Windows when `HOME` is unset).
+If a relative filename is given without a local match, `msfconsole` also checks Metasploit's built-in `scripts/resource` and `scripts/resource` under your resolved Metasploit configuration directory (`$MSF_CFGROOT_CONFIG/scripts/resource` when `MSF_CFGROOT_CONFIG` names an existing directory; otherwise `scripts/resource` under `.msf4` in the first existing directory among `HOME`, `LOCALAPPDATA`, `APPDATA`, and `USERPROFILE`—typically `~/.msf4/scripts/resource` on Linux/macOS, or `%LOCALAPPDATA%\.msf4\scripts\resource` on Windows when `HOME` is unset—falling back to expanded `~/.msf4/scripts/resource`, or `<install_root>.msf4/scripts/resource` if `~` cannot be expanded).
 
 ## Automatic startup with `msfconsole.rc`
 
-If `msfconsole` is launched **without** `-r` / `--resource`, it automatically checks for `msfconsole.rc` in your Metasploit configuration directory. That directory is `$MSF_CFGROOT_CONFIG` when that variable names an existing directory; otherwise it is `.msf4` under the first of `HOME`, `LOCALAPPDATA`, `APPDATA`, or `USERPROFILE` that names an existing directory (normally `~/.msf4` on Linux and macOS). `msfconsole` checks for `msfconsole.rc` only in that resolved directory.
+If `msfconsole` is launched **without** `-r` / `--resource`, it automatically checks for `msfconsole.rc` in your Metasploit configuration directory. That directory is `$MSF_CFGROOT_CONFIG` when that variable names an existing directory; otherwise it is `.msf4` under the first of `HOME`, `LOCALAPPDATA`, `APPDATA`, or `USERPROFILE` that names an existing directory (normally `~/.msf4` on Linux and macOS), falling back to expanded `~/.msf4` (or `<install_root>.msf4` if `~` cannot be expanded). `msfconsole` checks for `msfconsole.rc` only in that resolved directory.
 
 When present, `msfconsole.rc` executes every time `msfconsole` starts. This is useful for setting global defaults, loading [[Metasploit Plugins|How-To-Use-Plugins.md]], or starting default handlers automatically.
 
@@ -59,7 +59,7 @@ msf > makerc /home/user/.msf4/msfconsole.rc
 
 ## Embedded Ruby and ERB
 
-Resource scripts ignore blank lines and `#` comments, evaluate ERB directives, and support `<ruby>...</ruby>` blocks for conditional or programmatic console automation:
+`msfconsole` evaluates ERB directives across the entire file first, then processes the rendered output line by line—ignoring blank lines and `#` comments and executing console commands or `<ruby>...</ruby>` blocks for conditional or programmatic automation. Because ERB runs before comments are stripped, ERB directives inside `#` comment lines still execute:
 
 ```msf
 <ruby>
