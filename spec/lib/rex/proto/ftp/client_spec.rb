@@ -44,4 +44,19 @@ RSpec.describe Rex::Proto::Ftp::Client do
       expect(old_data_socket).to have_received(:close)
     end
   end
+
+  describe '#data_disconnect' do
+    it 'shuts down, closes, and clears datasocket' do
+      data_socket = double('data socket', shutdown: nil, close: nil)
+      current_data_socket = data_socket
+      allow(client).to receive(:datasocket) { current_data_socket }
+      allow(client).to receive(:datasocket=) { |socket| current_data_socket = socket }
+
+      client.data_disconnect
+
+      expect(data_socket).to have_received(:shutdown)
+      expect(data_socket).to have_received(:close)
+      expect(current_data_socket).to be_nil
+    end
+  end
 end
