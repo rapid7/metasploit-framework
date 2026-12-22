@@ -42,4 +42,32 @@ RSpec.describe Rex::Proto::MsAdts::KeyCredential do
     result = credential.to_struct.to_binary_s
     expect(result).to eq credential_str
   end
+
+  context 'when optional entries are absent' do
+    # Computer NGC keys registered by Windows contain no DeviceId (0x06) or KeyApproximateLastLogonTimeStamp (0x08) entries
+    let(:computer_credential_str) do
+      struct = Rex::Proto::MsAdts::MsAdtsKeyCredentialStruct.read(credential_str)
+      entries = struct.credential_entries.reject { |entry| [6, 8].include?(entry.identifier) }
+      [struct.version].pack('V') + entries.map(&:to_binary_s).join
+    end
+    let(:computer_credential_struct) do
+      Rex::Proto::MsAdts::MsAdtsKeyCredentialStruct.read(computer_credential_str)
+    end
+
+    it 'parses the entries that are present' do
+      credential = Rex::Proto::MsAdts::KeyCredential.from_struct(computer_credential_struct)
+      expect(credential.device_id).to be_nil
+      expect(credential.key_approximate_last_logon_time).to be_nil
+      expect(credential.key_creation_time).to eq('2024-03-27 09:43:05 +1100'.to_datetime)
+      expect(credential.key_usage).to eq(Rex::Proto::MsAdts::KeyCredential::KEY_USAGE_NGC)
+      expect(credential.public_key.e.to_i).to eq(65537)
+    end
+
+    it 'writing is the inverse of reading' do
+      credential = Rex::Proto::MsAdts::KeyCredential.from_struct(computer_credential_struct)
+      result = credential.to_struct
+      expect(result.credential_entries.map(&:identifier)).to eq([1, 2, 3, 4, 5, 7, 9])
+      expect(result.credential_entries.drop(2).map(&:to_binary_s).join).to eq(computer_credential_struct.credential_entries.drop(2).map(&:to_binary_s).join)
+    end
+  end
 end

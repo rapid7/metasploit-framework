@@ -44,6 +44,8 @@ module Rex::Proto::MsAdts
     # @return [Time] Approximate time this key was last used
     def key_approximate_last_logon_time
       ft = key_approximate_last_logon_time_raw
+      return nil if ft.nil?
+
       RubySMB::Field::FileTime.new(ft.unpack('Q')[0]).to_time
     end
 
@@ -57,6 +59,8 @@ module Rex::Proto::MsAdts
     # @return [Time] Approximate time this key was created
     def key_creation_time
       ft = key_creation_time_raw
+      return nil if ft.nil?
+
       RubySMB::Field::FileTime.new(ft.unpack('Q')[0]).to_time
     end
 
@@ -72,12 +76,13 @@ module Rex::Proto::MsAdts
       result = MsAdtsKeyCredentialStruct.new
       result.version = KEY_CREDENTIAL_VERSION_2
       add_entry(result, 3, self.raw_key_material)
-      add_entry(result, 4, [self.key_usage].pack('C'))
-      add_entry(result, 5, [self.key_source].pack('C'))
-      add_entry(result, 6, self.device_id.to_binary_s)
-      add_entry(result, 7, self.custom_key_information)
-      add_entry(result, 8, self.key_approximate_last_logon_time_raw)
-      add_entry(result, 9, self.key_creation_time_raw)
+      add_entry(result, 4, [self.key_usage].pack('C')) if key_usage
+      add_entry(result, 5, [self.key_source].pack('C')) if key_source
+      # windows leaves these out of computer keys
+      add_entry(result, 6, self.device_id.to_binary_s) if device_id
+      add_entry(result, 7, self.custom_key_information) if custom_key_information
+      add_entry(result, 8, self.key_approximate_last_logon_time_raw) if key_approximate_last_logon_time_raw
+      add_entry(result, 9, self.key_creation_time_raw) if key_creation_time_raw
 
       calculate_key_hash(result)
 
@@ -94,9 +99,10 @@ module Rex::Proto::MsAdts
       obj.key_id = get_entry(cred_struct, 1)
       obj.key_hash = get_entry(cred_struct, 2)
       obj.raw_key_material = get_entry(cred_struct, 3)
-      obj.key_usage = get_entry(cred_struct, 4).unpack('C')[0]
-      obj.key_source = get_entry(cred_struct, 5).unpack('C')[0]
-      obj.device_id = Rex::Proto::MsDtyp::MsDtypGuid.read(get_entry(cred_struct, 6))
+      obj.key_usage = get_entry(cred_struct, 4)&.unpack1('C')
+      obj.key_source = get_entry(cred_struct, 5)&.unpack1('C')
+      device_id = get_entry(cred_struct, 6)
+      obj.device_id = device_id ? Rex::Proto::MsDtyp::MsDtypGuid.read(device_id) : nil
       obj.custom_key_information = get_entry(cred_struct, 7)
       ft = get_entry(cred_struct, 8)
       obj.key_approximate_last_logon_time_raw = ft
@@ -127,6 +133,8 @@ module Rex::Proto::MsAdts
           return entry.data
         end
       end
+
+      nil
     end
 
     # Parse the object's raw key material field into a OpenSSL::PKey::RSA object
