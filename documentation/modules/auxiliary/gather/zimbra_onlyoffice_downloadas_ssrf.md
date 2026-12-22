@@ -61,7 +61,9 @@ mailbox audit evidence or leave the item untouched. An earlier receipt cannot
 prove whether Zimbra returned an ID. A matching name and hash alone are
 insufficient. Fetch `/service/home/~/?id=<item-id>&fmt=native` and verify
 the content hash, `X-Zimbra-ItemId`, and `X-Zimbra-Version: 1`. Preserve the
-`X-Zimbra-Change` value from that same response. Delete the verified ID using
+`X-Zimbra-Change` value from that same response. After the download finishes,
+use `GetItemRequest` for that exact ID and require version 1 again. Leave the
+item untouched if that lookup fails or shows a later revision. Delete the verified ID using
 `DocumentActionRequest` with `<change token="..." type="mod"/>` in the
 `urn:zimbra` SOAP header context. A `mail.MODIFY_CONFLICT` means the item changed
 and must be left untouched. If this conditional delete or its metadata is
