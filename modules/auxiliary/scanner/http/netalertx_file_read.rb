@@ -9,7 +9,10 @@ class MetasploitModule < Msf::Auxiliary
     super(
       update_info(
         info,
-        'Name' => ' NetAlertX File Read Vulnerability',
+        'DefaultOptions' => {
+          'RPORT' => 20211
+        },
+        'Name' => 'NetAlertX File Read Vulnerability',
         'Description' => %q{
           This module exploits improper authentication in logs.php endpoint. An unathenticated attacker can request log file and read any file due path traversal vulnerability.
         },
@@ -33,7 +36,6 @@ class MetasploitModule < Msf::Auxiliary
 
     register_options(
       [
-        Opt::RPORT(20211),
         OptString.new('FILEPATH', [true, 'The path to the file to read', '/etc/passwd']),
         OptInt.new('DEPTH', [true, 'Traversal Depth (to reach the root folder)', 5])
       ]
