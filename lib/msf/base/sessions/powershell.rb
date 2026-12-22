@@ -54,12 +54,10 @@ class Msf::Sessions::PowerShell < Msf::Sessions::CommandShell
     # - Side-step any PowerShell magic
     # If someone specifically wants to use the PowerShell magic, they can use other APIs
   
-    # A bare carriage return, line feed or tab is not escaped by quoting it with the
-    # characters above alone: PowerShell treats an unquoted newline as a statement
-    # separator (the same role ';' plays), so an argument containing one would let a
-    # second, unintended PowerShell statement run. Quoting neutralises this, unlike on
-    # cmd.exe, which splits on line breaks before quoting is even considered.
-    needs_wrapping_chars = ['$', '`', '(', ')', '@', '>', '<', '{','}', '&', ',', ' ', ';', "\n", "\r", "\t"]
+    # Unquoted whitespace splits an argument, and an unquoted newline or pipe starts another
+    # command. Unlike cmd.exe, PowerShell keeps line breaks that are inside single quotes.
+    whitespace_chars = [' ', "\t", "\v", "\f", "\n", "\r"]
+    needs_wrapping_chars = ['$', '`', '(', ')', '@', '>', '<', '{','}', '&', ',', ';', '|'] + whitespace_chars
   
     result = ""
     cmd_and_args.each_with_index do |arg, index|
@@ -91,7 +89,7 @@ class Msf::Sessions::PowerShell < Msf::Sessions::CommandShell
         needs_single_quoting = true
       end
 
-      will_be_double_quoted_by_powershell = [' ', '\t', '\v'].any? do |bad_char|
+      will_be_double_quoted_by_powershell = whitespace_chars.any? do |bad_char|
         arg.include?(bad_char)
       end
 
@@ -99,7 +97,7 @@ class Msf::Sessions::PowerShell < Msf::Sessions::CommandShell
         # This is horrible, and I'm so so sorry.
         # If an argument ends with a series of backslashes, and it will be quoted by PowerShell when *it* launches the process (e.g. because the arg contains a space),
         # PowerShell will not correctly handle backslashes immediately preceeding the quote that it *itself* adds. So we need to be responsible for this.
-        arg = arg.gsub(/(\\*)$/, '\\1\\1')
+        arg = arg.gsub(/(\\*)\z/, '\\1\\1')
       end
 
       if needs_single_quoting

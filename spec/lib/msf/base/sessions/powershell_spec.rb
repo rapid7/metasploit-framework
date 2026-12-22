@@ -57,5 +57,29 @@ RSpec.describe Msf::Sessions::PowerShell do
       expect(described_class.to_cmd(['.\\test.exe'] + ["a\rb"])).to eq(".\\test.exe 'a\rb'")
       expect(described_class.to_cmd(['.\\test.exe'] + ["a\tb"])).to eq(".\\test.exe 'a\tb'")
     end
+
+    it 'should quote vertical tabs and form feeds' do
+      expect(described_class.to_cmd(['.\\test.exe', "a\vb"])).to eq(".\\test.exe 'a\vb'")
+      expect(described_class.to_cmd(['.\\test.exe', "a\fb"])).to eq(".\\test.exe 'a\fb'")
+    end
+
+    it 'should quote pipes' do
+      expect(described_class.to_cmd(['.\\test.exe', 'a|whoami'])).to eq(".\\test.exe 'a|whoami'")
+      expect(described_class.to_cmd(['.\\test.exe', '|', 'whoami'])).to eq(".\\test.exe '|' whoami")
+    end
+
+    it 'should double trailing backslashes when the argument contains whitespace' do
+      [' ', "\t", "\v", "\f", "\n", "\r"].each do |char|
+        expect(described_class.to_cmd(['.\\test.exe', "a#{char}b\\"])).to eq(".\\test.exe 'a#{char}b\\\\'")
+      end
+    end
+
+    it 'should not double backslashes before a newline inside the argument' do
+      expect(described_class.to_cmd(['.\\test.exe', "a\\\nb"])).to eq(".\\test.exe 'a\\\nb'")
+    end
+
+    it 'should not double trailing backslashes when the argument has no whitespace' do
+      expect(described_class.to_cmd(['.\\test.exe', 'C:\\temp\\'])).to eq('.\\test.exe C:\\temp\\')
+    end
   end
 end
