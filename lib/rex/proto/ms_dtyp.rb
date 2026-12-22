@@ -36,7 +36,8 @@ module Rex::Proto::MsDtyp
 
     # The SDDL file rights FR, FW and FX stand for FILE_GENERIC_READ, FILE_GENERIC_WRITE and FILE_GENERIC_EXECUTE, which
     # include READ_CONTROL and SYNCHRONIZE. Their low bits overlap the directory service rights (e.g. 0x89 is CC, SW and
-    # LO), so they are only used when the access mask is exactly one of these values.
+    # LO), so #to_sddl_text only uses them when the access mask is exactly one of these values and #permissions never
+    # does. SYNCHRONIZE has no abbreviation of its own, so any other mask with it set is dumped as hex.
     # see: https://learn.microsoft.com/en-us/windows/win32/secauthz/ace-strings
     FILE_GENERIC_RIGHTS = {
       FR: 0x00120089,
@@ -51,9 +52,6 @@ module Rex::Proto::MsDtyp
       if (protocol & 0b1111111000000000) != 0 || ma == 1 || as == 1
         return nil
       end
-
-      file_generic_right = FILE_GENERIC_RIGHTS.key(to_binary_s.unpack1('L<'))
-      return [file_generic_right] if file_generic_right
 
       permissions = []
       permissions << :GA if ga == 1
@@ -85,20 +83,25 @@ module Rex::Proto::MsDtyp
     end
 
     def to_sddl_text
+      value = to_binary_s.unpack1('L<')
+
+      file_generic_right = FILE_GENERIC_RIGHTS.key(value)
+      return file_generic_right.to_s if file_generic_right
+
       perms = permissions
 
-      if perms.nil?
-        # if one of these conditions are true, we can't reduce this to a set of flags so dump it as hex
-        return "0x#{to_binary_s.unpack1('L<').to_s(16).rjust(8, '0')}"
+      # if one of these conditions are true, we can't reduce this to a set of flags so dump it as hex
+      if perms.nil? || (sy == 1 && !perms.include?(:FA))
+        return "0x#{value.to_s(16).rjust(8, '0')}"
       end
 
-
-      permissions.map(&:to_s).join
+      perms.map(&:to_s).join
     end
 
     def self.from_sddl_text(sddl_text)
-      if sddl_text =~ /\A0x[0-9a-fA-F]{1,8}\Z/
-        return self.read([sddl_text.delete_prefix('0x').to_i(16)].pack('L<'))
+      # MsDtypAce.from_sddl_text upcases the whole ACE string, so accept 0X too
+      if sddl_text =~ /\A0[xX][0-9a-fA-F]{1,8}\Z/
+        return self.read([sddl_text[2..].to_i(16)].pack('L<'))
       end
 
       access_mask = self.new

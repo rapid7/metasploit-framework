@@ -106,6 +106,24 @@ RSpec.describe Rex::Proto::MsDtyp::MsDtypAccessMask do
     end
   end
 
+  describe '#permissions' do
+    context 'when the access mask is 0x001200a0' do
+      subject(:instance) { described_class.read([0x001200a0].pack('L<')) }
+
+      it 'lists the individual rights instead of FX' do
+        expect(instance.permissions).to eq %i[WP LO RC]
+      end
+    end
+
+    context 'when the access mask is 0x00100020' do
+      subject(:instance) { described_class.read([0x00100020].pack('L<')) }
+
+      it 'lists the rights that have an abbreviation' do
+        expect(instance.permissions).to eq %i[WP]
+      end
+    end
+  end
+
   describe '#to_sddl_text' do
     context 'when high protocol bits are set' do
       subject(:instance) { described_class.new(protocol: 0x1234) }
@@ -122,7 +140,11 @@ RSpec.describe Rex::Proto::MsDtyp::MsDtypAccessMask do
       0x00000089 => 'CCSWLO',
       0x00000116 => 'DCLCRPCR',
       0x000000a0 => 'WPLO',
-      0x000200a0 => 'WPLORC'
+      0x000200a0 => 'WPLORC',
+      # SYNCHRONIZE has no abbreviation of its own, so other masks with it are dumped as hex
+      0x00160089 => '0x00160089', # FRWD
+      0x0012019f => '0x0012019f', # FRFW
+      0x00100000 => '0x00100000'  # SYNCHRONIZE only
     }.each do |value, sddl_text|
       context "when the access mask is 0x#{value.to_s(16).rjust(8, '0')}" do
         subject(:instance) { described_class.read([value].pack('L<')) }
