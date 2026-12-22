@@ -180,9 +180,9 @@ module Metasploit
           self.queued_results ||= []
           self.queued_credentials ||= []
 
-          unless opts[:final] || self.queued_credentials.length > queue_size
+          unless opts[:final]
             self.queued_credentials.push [ opts[:type], opts[:community], opts[:version], opts[:data] ]
-            return
+            return if self.queued_credentials.length <= queue_size
           end
 
           return if self.queued_credentials.empty?
