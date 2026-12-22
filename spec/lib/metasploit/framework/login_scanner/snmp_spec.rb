@@ -76,4 +76,22 @@ RSpec.describe Metasploit::Framework::LoginScanner::SNMP do
       end
     end
   end
+
+  describe '#send_snmp_request' do
+    let(:listener) { UDPSocket.new.tap { |socket| socket.bind('127.0.0.1', 0) } }
+    let(:scanner) { described_class.new(host: '127.0.0.1', port: listener.addr[1]) }
+
+    after(:each) do
+      scanner.shutdown_socket
+      listener.close
+    end
+
+    it 'sends the packet over the connected UDP socket' do
+      scanner.configure_socket
+      scanner.send_snmp_request('snmp packet')
+
+      expect(listener.wait_readable(5)).to be_truthy
+      expect(listener.recvfrom(64).first).to eq('snmp packet')
+    end
+  end
 end

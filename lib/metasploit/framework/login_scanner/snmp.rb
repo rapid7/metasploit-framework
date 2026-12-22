@@ -271,7 +271,8 @@ module Metasploit
           end
 
           if protocol == 'udp'
-            return sock.send(pkt, 0, host, port)
+            # The socket is connected, passing the peer again raises EISCONN on macOS
+            return sock.write(pkt)
           end
         end
 
