@@ -1125,6 +1125,40 @@ RSpec.shared_examples_for 'Msf::DBManager::Import::MetasploitFramework::XML' do
         expect { db_manager.import_msf_xml(data: data, workspace: workspace) }.not_to(change(&counts))
       end
 
+      context 'with the same vulns and note on the host too' do
+        before(:example) do
+          ref = FactoryBot.create(:mdm_ref, name: 'CVE-2020-0001')
+          service = source_host.services.find_by(port: 80)
+          [service, nil].each do |vuln_service|
+            info = vuln_service ? 'Service' : 'Host'
+            FactoryBot.create(:mdm_vuln, host: source_host, service: vuln_service, name: "#{info} CVE", info: "#{info} CVE").refs << ref
+          end
+          vuln = FactoryBot.create(:mdm_vuln, host: source_host, service: nil, name: 'Default password', info: 'Host password')
+          source_workspace.notes.create!(vuln: vuln, ntype: 'vuln.comment', data: { text: 'host' })
+          source_workspace.notes.create!(host: source_host, ntype: 'http.title', data: { title: 'Port 80' })
+        end
+
+        it 'keeps the host vulns separate' do
+          import_msf_xml
+
+          expect(vulns_in(workspace)).to match_array(vulns_in(source_workspace))
+        end
+
+        it 'keeps the host notes separate' do
+          import_msf_xml
+
+          expect(notes_in(workspace)).to match_array(notes_in(source_workspace))
+        end
+
+        it 'does not add or move any of them when imported twice' do
+          import_msf_xml
+          db_manager.import_msf_xml(data: data, workspace: workspace)
+
+          expect(notes_in(workspace)).to match_array(notes_in(source_workspace))
+          expect(workspace.vulns.reload.map { |vuln| [vuln.service&.port, vuln.info] }).to match_array(source_workspace.vulns.map { |vuln| [vuln.service&.port, vuln.info] })
+        end
+      end
+
       context 'without service ids' do
         let(:data) do
           super().gsub(%r{<service-id>.*?</service-id>}, '')

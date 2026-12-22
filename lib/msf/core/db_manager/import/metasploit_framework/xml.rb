@@ -386,6 +386,7 @@ module Msf::DBManager::Import::MetasploitFramework::XML
       note_data[:workspace] = wspace
       note_data[:host] = hobj
       note_data[:service] = imported_services[note.at_xpath('./service-id')&.text.presence]
+      note_data[:host_only] = note_data[:service].nil?
       import_msf_note_element(note,allow_yaml,note_data)
     end
 
@@ -412,6 +413,7 @@ module Msf::DBManager::Import::MetasploitFramework::XML
       vuln_data[:workspace] = wspace
       vuln_data[:host] = hobj
       vuln_data[:service] = imported_services[vuln.at_xpath('./service-id')&.text.presence]
+      vuln_data[:host_only] = vuln_data[:service].nil?
       vuln_data[:info] = nils_for_nulls(unserialize_object(vuln.at("info"), allow_yaml))
       vuln_data[:name] = nils_for_nulls(vuln.at("name").text.to_s.strip)
       %W{created-at updated-at exploited-at}.each { |datum|
