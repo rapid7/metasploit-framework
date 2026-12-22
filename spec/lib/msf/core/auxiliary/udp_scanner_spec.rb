@@ -49,6 +49,18 @@ RSpec.describe Msf::Auxiliary::UDPScanner do
         expect { subject.scanner_send('probe', '192.0.2.5', 161) }.not_to raise_error
       end
     end
+
+    it 'builds the probe again for the new socket when a send is retried' do
+      full_sock = double('full_socket', port: 1111)
+      allow(full_sock).to receive(:send).and_raise(::Errno::ENOBUFS)
+      new_sock = double('new_socket', port: 2222)
+      allow(subject).to receive(:udp_socket).and_return(full_sock, new_sock)
+      allow(subject).to receive(:scanner_recv)
+      allow(subject).to receive(:sleep)
+
+      expect(new_sock).to receive(:send).with('probe from 2222', 0)
+      subject.scanner_send(->(sock) { "probe from #{sock.port}" }, '192.0.2.5', 161)
+    end
   end
 
   describe '#scanner_recv' do

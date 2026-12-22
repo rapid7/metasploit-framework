@@ -41,7 +41,7 @@ class MetasploitModule < Msf::Auxiliary
   def create_probe(ip, meth, branch, tag, callid)
     suser = Rex::Text.rand_text_alphanumeric(rand(8) + 1)
     shost = Rex::Socket.source_address(ip)
-    src = "#{shost}:5060"
+    src = "#{shost}:#{udp_sock.getsockname[2]}"
 
     if branch.nil?
       branch = "z9hG4bK#{"%.8x" % rand(0x100000000)}"
