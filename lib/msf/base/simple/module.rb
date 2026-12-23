@@ -21,6 +21,9 @@ module Module
     if (value = opts['Options'])
       if value.is_a?(String)
         self.datastore.import_options_from_s(value)
+      elsif value.is_a?(Msf::DataStore)
+        extra_options = value.to_h.select { |k, v| !v.nil? || value.user_defined.key?(k) }
+        self.datastore.import_options_from_hash(extra_options)
       else
         self.datastore.import_options_from_hash(value)
       end

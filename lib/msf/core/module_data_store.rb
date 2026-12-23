@@ -33,6 +33,8 @@ module Msf
     # @param [String] key The key to search for
     # @return [DataStoreSearchResult]
     def search_for(key)
+      return search_result(:not_found, nil) if deregistered_option?(key)
+
       k = find_key_case(key)
       return search_result(:user_defined, @user_defined[k]) if @user_defined.key?(k)
 

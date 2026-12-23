@@ -1025,6 +1025,52 @@ RSpec.describe Msf::ModuleDataStore do
         end
       end
     end
+
+    context 'when an option has been deregistered' do
+      subject do
+        s = default_subject.copy
+        options = Msf::OptionContainer.new([
+          Msf::OptString.new('HttpUsername', [false, 'HTTP username', ''], aliases: ['HTTP_USER']),
+          Msf::OptString.new('HttpPassword', [false, 'HTTP password', ''])
+        ])
+        s.import_options(options)
+        s.remove_option('HttpUsername')
+        s.remove_option('HttpPassword')
+        s
+      end
+
+      before(:each) do
+        framework_datastore['HttpUsername'] = 'global_admin'
+        framework_datastore['HTTP_USER'] = 'global_alias_admin'
+        framework_datastore['HttpPassword'] = 'global_secret'
+      end
+
+      it 'does not fall back to the framework datastore for deregistered options or their aliases' do
+        aggregate_failures do
+          expect(subject['HttpUsername']).to be_nil
+          expect(subject['httpusername']).to be_nil
+          expect(subject['HTTP_USER']).to be_nil
+          expect(subject['HttpPassword']).to be_nil
+          expect(subject.search_for('HttpUsername').found?).to be(false)
+        end
+      end
+
+      it 'ignores parent datastore values when assigned or merged' do
+        parent_datastore = described_class.new(mod)
+        parent_datastore.import_options(
+          Msf::OptionContainer.new([Msf::OptString.new('HttpUsername', [false, 'HTTP username', ''])])
+        )
+        parent_datastore['HttpUsername'] = 'parent_admin'
+
+        subject['HttpUsername'] = 'copied_admin'
+        subject.merge!(parent_datastore)
+
+        aggregate_failures do
+          expect(subject['HttpUsername']).to be_nil
+          expect(subject.options).not_to have_key('HttpUsername')
+        end
+      end
+    end
   end
 
   describe 'testing all the things' do

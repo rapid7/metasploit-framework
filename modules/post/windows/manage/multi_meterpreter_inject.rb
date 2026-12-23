@@ -144,6 +144,7 @@ class MetasploitModule < Msf::Post
     pay = client.framework.payloads.create(payload)
     pay.datastore['LHOST'] = lhost
     pay.datastore['LPORT'] = lport
+    pay.validate
     return pay
   end
 

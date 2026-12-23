@@ -209,4 +209,81 @@ RSpec.describe Msf::DataStore do
     end
   end
 
+  describe '#remove_option' do
+    let(:options) do
+      Msf::OptionContainer.new([
+        Msf::OptString.new('HttpUsername', [false, 'HTTP username', 'default_user'], aliases: ['HTTP_USER']),
+        Msf::OptString.new('RHOSTS', [true, 'Target hosts'])
+      ])
+    end
+
+    subject(:datastore) do
+      ds = described_class.new
+      ds.import_options(options)
+      ds.import_defaults_from_hash({ 'HttpUsername' => 'imported_user' }, imported_by: 'spec')
+      ds['HttpUsername'] = 'configured_user'
+      ds
+    end
+
+    before do
+      datastore.remove_option('HttpUsername')
+    end
+
+    it 'removes the option, user-defined value, defaults, and aliases' do
+      aggregate_failures do
+        expect(datastore.options).not_to have_key('HttpUsername')
+        expect(datastore.key?('HttpUsername')).to be(false)
+        expect(datastore['HttpUsername']).to be_nil
+        expect(datastore['HTTP_USER']).to be_nil
+        expect(datastore.deregistered_option?('HttpUsername')).to be(true)
+        expect(datastore.deregistered_option?('httpusername')).to be(true)
+        expect(datastore.deregistered_option?('HTTP_USER')).to be(true)
+      end
+    end
+
+    it 'ignores subsequent assignments via []=, store, merge!, and import_defaults_from_hash' do
+      other = described_class.new
+      other.import_options(options)
+      other['HttpUsername'] = 'leaked_from_other'
+
+      datastore['HttpUsername'] = 'leaked_assign'
+      datastore['HTTP_USER'] = 'leaked_alias'
+      datastore.store('httpusername', 'leaked_store')
+      datastore.merge!('HttpUsername' => 'leaked_hash_merge')
+      datastore.merge!(other)
+      datastore.import_defaults_from_hash({ 'HttpUsername' => 'leaked_default' }, imported_by: 'spec')
+
+      aggregate_failures do
+        expect(datastore['HttpUsername']).to be_nil
+        expect(datastore['HTTP_USER']).to be_nil
+        expect(datastore.options).not_to have_key('HttpUsername')
+        expect(datastore.user_defined).not_to have_key('HttpUsername')
+      end
+    end
+
+    it 'preserves deregistered status across #copy and resets it on #clear' do
+      copied = datastore.copy
+      copied['HttpUsername'] = 'leaked_to_copy'
+
+      expect(copied['HttpUsername']).to be_nil
+      expect(copied.deregistered_option?('HttpUsername')).to be(true)
+
+      copied.clear
+      expect(copied.deregistered_option?('HttpUsername')).to be(false)
+    end
+
+    it 'allows the option to be explicitly re-registered via #import_options' do
+      replacement = Msf::OptionContainer.new([
+        Msf::OptString.new('HttpUsername', [false, 'Replacement HTTP username', 'new_default'])
+      ])
+      datastore.import_options(replacement)
+      datastore['HttpUsername'] = 'explicit_user'
+
+      aggregate_failures do
+        expect(datastore.deregistered_option?('HttpUsername')).to be(false)
+        expect(datastore['HttpUsername']).to eq('explicit_user')
+      end
+    end
+  end
+
 end

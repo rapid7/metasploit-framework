@@ -56,4 +56,50 @@ RSpec.describe Msf::Module::Options do
       end
     end
   end
+
+  describe '#deregister_options' do
+    let(:framework_datastore) { Msf::DataStore.new }
+    let(:framework) { instance_double(Msf::Framework, datastore: framework_datastore) }
+
+    before(:each) do
+      allow(mod).to receive(:framework).and_return(framework)
+      mod.send(:register_options, [
+        Msf::OptString.new('HttpUsername', [false, 'HTTP username', 'default_user']),
+        Msf::OptString.new('RHOST', [true, 'Target host'])
+      ])
+      framework_datastore['HttpUsername'] = 'global_admin'
+      mod.send(:deregister_options, 'HttpUsername')
+    end
+
+    it 'removes the option and blocks local assignment and global fallback' do
+      mod.datastore['HttpUsername'] = 'parent_admin'
+
+      aggregate_failures do
+        expect(mod.options).not_to have_key('HttpUsername')
+        expect(mod.datastore['HttpUsername']).to be_nil
+      end
+    end
+
+    it 'propagates deregistered options on #share_datastore without overriding options registered on the target datastore' do
+      shared_mod = ::Msf::Module.new
+      shared_mod.extend described_class
+      shared_mod.extend Msf::Module::DataStore
+      allow(shared_mod).to receive(:framework).and_return(framework)
+      shared_mod.send(:register_options, [Msf::OptString.new('RHOST', [true, 'Target host'])])
+
+      mod.extend Msf::Module::DataStore
+      mod.send(:register_options, [Msf::OptString.new('HttpPassword', [false, 'HTTP password']), Msf::OptString.new('RHOST', [true, 'Target host'])])
+      mod.send(:deregister_options, 'HttpPassword', 'RHOST')
+
+      framework_datastore['HttpPassword'] = 'global_secret'
+      framework_datastore['RHOST'] = '192.0.2.50'
+
+      mod.share_datastore(shared_mod.datastore)
+
+      aggregate_failures do
+        expect(mod.datastore['HttpPassword']).to be_nil
+        expect(mod.datastore['RHOST']).to eq('192.0.2.50')
+      end
+    end
+  end
 end

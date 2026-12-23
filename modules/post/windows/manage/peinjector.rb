@@ -84,7 +84,7 @@ class MetasploitModule < Msf::Post
       end
     end
     # Validate the options for the module
-    pay.options.validate(pay.datastore)
+    pay.validate
     return pay
   end
 
