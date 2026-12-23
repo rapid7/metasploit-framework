@@ -26,9 +26,10 @@ module Rex::Proto::X11::Extension
     uint8 :opcode, value: 98 # QueryExtension
     uint8 :pad0, value: 0
     uint16 :request_length, value: -> { num_bytes / 4 }
-    uint16 :extension_length, value: -> { extension.to_s.gsub(/\x00+\z/, '').length } # cut off the \x00 padding
+    uint16 :extension_length, initial_value: -> { extension.to_s.gsub(/\x00+\z/, '').length } # cut off the \x00 padding
     uint16 :pad1, initial_value: 0 # seems to possibly be a counter for how many times this has been called
-    string :extension, length: 12, trim_padding: true
+    string :extension, read_length: :extension_length, trim_padding: true
+    string :pad2, length: -> { (4 - (extension.length % 4)) % 4 }
   end
 
   # built based on Wireshark processor
