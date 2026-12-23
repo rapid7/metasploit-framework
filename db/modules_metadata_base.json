@@ -65940,7 +65940,7 @@
     "author": [
       "jheysel-r7"
     ],
-    "description": "This module supports running an HTTP server which validates credentials, and\n          then attempts to execute a relay attack against an LDAP server on the\n          configured RHOSTS hosts.\n\n          It is not possible to relay NTLMv2 to LDAP due to the Message Integrity Check\n          (MIC). As a result, this will only work with NTLMv1. The module takes care of\n          removing the relevant flags to bypass signing.\n\n          If the relay succeeds, an LDAP session to the target will be created. This can\n          be used by any modules that support LDAP sessions, like `admin/ldap/rbcd` or\n          `auxiliary/gather/ldap_query`.\n\n          Supports LDAP and captures NTLMv1 as well as NTLMv2 hashes.",
+    "description": "This module supports running an HTTP server which validates credentials, and\n          then attempts to execute a relay attack against an LDAP server on the\n          configured RHOSTS hosts.\n\n          Supports relaying NTLMv1 and NTLMv2. NTLMv2 clients must not request NTLM\n          signing or sealing, since removing those flags invalidates the Message\n          Integrity Check (MIC). NTLMv1 signing flags are removed automatically.\n          Targets must not require LDAP signing.\n\n          If the relay succeeds, an LDAP session to the target will be created. This can\n          be used by any modules that support LDAP sessions, like `admin/ldap/rbcd` or\n          `auxiliary/gather/ldap_query`.\n\n          Supports LDAP and captures NTLMv1 as well as NTLMv2 hashes.",
     "references": [],
     "platform": "",
     "arch": "",
@@ -65948,7 +65948,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-02 13:39:02 +0000",
+    "mod_time": "2026-09-30 14:06:46 +0000",
     "path": "/modules/auxiliary/server/relay/http_to_ldap.rb",
     "is_install_path": true,
     "ref_name": "server/relay/http_to_ldap",
