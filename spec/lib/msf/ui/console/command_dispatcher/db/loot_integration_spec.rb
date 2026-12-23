@@ -6,6 +6,10 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Db do
 
   subject(:dispatcher) { described_class.new(driver) }
 
+  # The remote service runs in another process and cannot see the uncommitted
+  # Active Record fixtures created in this example's transaction.
+  let(:db_manager) { framework.db.get_data_service }
+
   let(:workspace) { framework.db.add_workspace('codex_loot_integration') }
   let(:host) { Mdm::Host.create!(workspace: workspace, address: '192.0.2.1') }
   let!(:passwd) do
