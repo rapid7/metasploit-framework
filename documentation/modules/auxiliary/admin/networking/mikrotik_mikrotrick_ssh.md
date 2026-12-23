@@ -109,7 +109,9 @@ The next run checks the saved username and random ownership comment. It
 recovers a matching account, retries the same credentials if the account is
 absent, or stops if an unrelated account now uses that name. Recovery records
 are kept under the Framework configuration directory's `local/mikrotrick`
-subdirectory with owner-only file permissions.
+subdirectory with owner-only file permissions. This recovery history is
+shared across workspaces. When a credential database is connected, a recovered
+account is reported to the workspace selected for the current run.
 
 ### NEW_PASSWORD
 

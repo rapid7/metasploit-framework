@@ -49,6 +49,27 @@ RSpec.describe 'auxiliary/admin/networking/mikrotik_mikrotrick_ssh' do
 
       expect(mod.check).to eq(Msf::Exploit::CheckCode::Unknown)
     end
+
+    it 'returns Unknown when SSH disconnects without a recognized rejection' do
+      allow(mod).to receive(:close_console)
+      allow(mod).to receive(:establish_console).and_raise(Net::SSH::Disconnect, 'connection closed by remote host')
+
+      expect(mod.check).to eq(Msf::Exploit::CheckCode::Unknown)
+    end
+
+    it 'returns Unknown when the SSH rekey times out' do
+      allow(mod).to receive(:close_console)
+      allow(mod).to receive(:establish_console).and_raise(Net::SSH::Timeout, 'timeout waiting for next packet')
+
+      expect(mod.check).to eq(Msf::Exploit::CheckCode::Unknown)
+    end
+
+    it 'returns Safe for the recognized patched RouterOS rejection' do
+      allow(mod).to receive(:close_console)
+      allow(mod).to receive(:establish_console).and_raise(Msf::Exploit::Remote::SSH::Mikrotrick::Rejected, 'RouterOS rejected the pre-authentication rekey: disconnected:  (2)')
+
+      expect(mod.check).to eq(Msf::Exploit::CheckCode::Safe)
+    end
   end
 
   describe '#ssh_options' do
@@ -83,6 +104,17 @@ RSpec.describe 'auxiliary/admin/networking/mikrotik_mikrotrick_ssh' do
       fresh.add_user
 
       expect(recovery.synchronize(&:read)).to eq([record.merge('status' => 'created')])
+    end
+
+    it 'reports a recovered account to the workspace selected for the current run' do
+      recovery.synchronize { |locked| locked.write([record]) }
+      fresh = prepare_module(framework.modules.create('auxiliary/admin/networking/mikrotik_mikrotrick_ssh'))
+      allow(fresh).to receive(:active_db?).and_return(true)
+      allow(fresh).to receive(:myworkspace_id).and_return(2)
+      expect(console).to receive(:execute).once.and_return("#{marker}owned")
+      expect(fresh).to receive(:create_credential_and_login).with(hash_including(workspace_id: 2, username: record['username'])).and_return(double('credential login'))
+
+      fresh.add_user
     end
 
     it 'recovers the same account after reporting newly created credentials is interrupted' do
