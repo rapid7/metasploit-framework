@@ -2,6 +2,7 @@
 require "rex/parser/nokogiri_doc_mixin"
 require 'rex'
 require 'uri'
+require 'ipaddr'
 
 module Rex
   module Parser
@@ -33,6 +34,8 @@ module Rex
       @state[:current_tag][name] = true
       case name
       when "Scan" # Start of the thing.
+        @host_object = nil
+        @report_data = { :workspace => @args[:workspace] }
         @state[:report_item] = {}
       when "Name", "StartURL", "StartTime", "Banner", "Os", "Text", "Severity", "CWE", "URL", "Parameter"
         @state[:has_text] = true
@@ -55,6 +58,8 @@ module Rex
       case name
       when "Scan"
         # Clears most of the @state out, we're done with this web site.
+        @host_object = nil
+        @report_data = { :workspace => @args[:workspace] }
         @state.delete_if {|k| k != :current_tag}
       when "Name"
         @state[:has_text] = false
@@ -63,8 +68,13 @@ module Rex
         @text = nil
       when "StartURL" # Populates @state[:starturl_uri], we use this a lot
         @state[:has_text] = false
-        # StartURL does not always include the scheme
-        @text.prepend("http://") unless URI.parse(@text).scheme
+        if @text
+          @text = @text.strip
+          # StartURL does not always include the scheme; match explicit scheme:// prefixes
+          # so host:port values (such as example.com:8080 or localhost:8080) are not
+          # misparsed or rejected by URI.parse.
+          @text.prepend('http://') unless @text.empty? || %r{\A[a-zA-Z][a-zA-Z0-9+.-]*://}.match?(@text)
+        end
         collect_host
         collect_service_from_url
         @text = nil
@@ -396,6 +406,7 @@ module Rex
 
     def report_other_vuln(&block)
       return if should_skip_this_page
+      return unless @host_object
       return unless @state[:vuln_info]
 
       db.emit(:vuln, @state[:vuln_info][:name], &block) if block
@@ -455,6 +466,39 @@ module Rex
       ( real_method && real_method[1] ) ? real_method[1] : "GET"
     end
 
+    # Checks whether the collected scan host is valid, alive, and not blacklisted.
+    #
+    # @return [Boolean] true if the host should be reported to the database, false otherwise.
+    def host_is_okay
+      return false unless @report_data[:host]
+      return false unless valid_ip(@report_data[:host])
+      return false unless @report_data[:state] == Msf::HostState::Alive
+
+      !address_blacklisted?(@report_data[:host])
+    end
+
+    # Checks whether a resolved IP address matches any literal or range entry in `@args[:blacklist]`.
+    # Invalid blacklist entries and mismatched IP address families are treated as non-matches.
+    #
+    # @param address [String] Resolved IPv4 or IPv6 address.
+    # @return [Boolean] true if `address` is excluded by the blacklist, false otherwise.
+    def address_blacklisted?(address)
+      return false unless @args[:blacklist]
+
+      target_ip = IPAddr.new(address)
+      @args[:blacklist].any? do |entry|
+        next true if entry == address
+        next false unless entry.to_s.include?(':') == target_ip.ipv6?
+
+        walker = Rex::Socket::RangeWalker.new(entry)
+        walker.valid? && walker.include?(address)
+      rescue StandardError
+        false
+      end
+    rescue IPAddr::InvalidAddressError
+      false
+    end
+
     def report_host(&block)
       return unless @report_data[:host]
       return unless in_tag("Scan")
@@ -502,7 +546,10 @@ module Rex
     end
 
     def report_web_site(url,&block)
+      @state[:web_site] = nil
+      @state[:fullurl] = nil
       return unless in_tag("Crawler")
+      return unless @host_object
       return unless url
       return if url.strip.empty?
       uri = URI.parse(url) rescue nil
@@ -514,6 +561,7 @@ module Rex
       return unless (host && port && scheme)
       address = resolve_address(host)
       return unless address
+      return if address_blacklisted?(address)
       # If we didn't create the service, we don't care about the site
       service_object = db.services(:workspace => @args[:workspace],
                                    :hosts => {address: address},
