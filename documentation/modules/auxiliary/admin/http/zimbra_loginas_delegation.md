@@ -84,6 +84,18 @@ remains indeterminate: an absent ACE could still appear later, while an existing
 ACE could belong to another actor. Automatic cleanup does not revoke that
 ambiguous entry or declare the attempt complete.
 
+Owner and grantee sessions created by the module are logged out after their
+final use. For GRANT, logout follows the permitted grant-recovery attempts;
+an unresolved grant still requires the receipt-based recovery below. A check's
+sessions end before execution authenticates again. Early failures and
+cancellation after authentication also attempt logout.
+
+An unconfirmed logout warning identifies the account, server and creation time.
+The module instance retains the token for cleanup retry without printing it.
+Restore the original target settings before retrying cleanup. If the instance
+is no longer available, revoke that session through account or administrator
+controls, or allow it to expire. Ending a session does not revoke a loginAs grant.
+
 Automatic cleanup belongs to the GRANT execution that created the entry. A
 subsequent check, LIST, or READ cannot authorize that cleanup. When an acknowledged
 grant still needs cleanup, direct reuse of that execution instance refuses actions

@@ -9,6 +9,7 @@ RSpec.shared_context 'Zimbra loginAs module' do
   end
 
   before do
+    allow(mod).to receive(:zimbra_end_session).and_return(status: :success)
     mod.datastore.merge!(
       'RHOST' => '192.0.2.10', 'RHOSTS' => '192.0.2.10', 'AutoCheck' => false,
       'USERNAME' => 'grantee@example.test', 'PASSWORD' => 'grantee-password',
@@ -130,6 +131,10 @@ RSpec.describe 'Zimbra loginAs delegation' do
     expect(mod.instance_variable_get(:@created_grant)).to equal(pending)
     expect(mod.instance_variable_get(:@pending_revoke)).to be_nil
   end
+end
+
+RSpec.describe 'Zimbra loginAs fresh-session verification' do
+  include_context 'Zimbra loginAs module'
 
   describe 'fresh-session grant verification' do
     let(:context) do
@@ -161,6 +166,33 @@ RSpec.describe 'Zimbra loginAs delegation' do
       expect(mod.instance_variable_get(:@created_grant)).to be_nil
     end
 
+    [false, true].each do |cleanup_fails|
+      it "logs out both sessions after permitted grant recovery when recovery failure is #{cleanup_fails}" do
+        mod.datastore['REVOKE_AFTER'] = true
+        allow(mod).to receive(:zimbra_authenticate).with('owner@example.test', 'synthetic').and_return(status: :success, token: 'owner-token')
+        allow(mod).to receive(:zimbra_authenticate).with('grantee@example.test', 'synthetic').and_return(status: :success, token: 'grantee-token')
+        mod.zimbra_session_authenticate('owner@example.test', 'synthetic')
+        mod.zimbra_session_authenticate('grantee@example.test', 'synthetic')
+        allow(mod).to receive(:delegated_search).and_return(status: :success)
+        allow(mod).to receive(:report_confirmation)
+        expect(mod).to receive(:cleanup_created_grant).once.ordered do
+          mod.instance_variable_set(:@created_grant, nil) unless cleanup_fails
+          !cleanup_fails
+        end
+        expect(mod).to receive(:zimbra_end_session).with('owner-token').ordered.and_return(status: :success)
+        expect(mod).to receive(:zimbra_end_session).with('grantee-token').ordered.and_return(status: :success)
+
+        if cleanup_fails
+          expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /cleanup could not be verified/)
+          expect(mod.instance_variable_get(:@created_grant)).not_to be_nil
+        else
+          mod.run
+        end
+        mod.cleanup
+        expect(mod.instance_variable_get(:@zimbra_owned_sessions)).to be_empty
+      end
+    end
+
     %i[victim_uuid grantee_uuid].each do |identity|
       it "rejects a changed #{identity} and cleans up using the original grant identities" do
         delegated[identity] = '33333333-3333-4333-8333-333333333333'
@@ -187,6 +219,10 @@ RSpec.describe 'Zimbra loginAs delegation' do
       expect(mod.send(:prepare_grantee_context)).to include(victim_uuid: context[:victim_uuid], grantee_uuid: context[:grantee_uuid])
     end
   end
+end
+
+RSpec.describe 'Zimbra loginAs recovery identity' do
+  include_context 'Zimbra loginAs module'
 
   describe 'receipt-based revocation' do
     let(:context) do
@@ -458,6 +494,97 @@ RSpec.describe 'Zimbra loginAs delegation unrecognized mutation acknowledgements
       expect { mod.run }.to raise_error(Msf::Auxiliary::Failed, /revocation is indeterminate/)
       mod.cleanup
       expect(mod.instance_variable_get(:@pending_revoke)).to eq('/tmp/revoke.json')
+    end
+  end
+end
+
+RSpec.describe 'LoginAs session teardown' do
+  include_context 'Msf::Simple::Framework#modules loading'
+  let(:mod) { load_and_create_module(module_type: 'auxiliary', reference_name: 'admin/http/zimbra_loginas_delegation') }
+
+  %w[LIST GRANT].each do |selected_action|
+    %i[check_simple run_simple].each do |operation|
+      it "ends the authenticated session after #{operation} fails identity lookup for #{selected_action}" do
+        mod.datastore.merge!('RHOSTS' => '192.0.2.10', 'AutoCheck' => false, 'ACTION' => selected_action, 'USERNAME' => 'grantee@example.test', 'PASSWORD' => 'synthetic', 'VICTIM' => 'owner@example.test', 'VICTIM_PASSWORD' => 'synthetic')
+        operations = []
+        allow(mod).to receive(:send_request_cgi) do |options, *_args|
+          operation_name = Nokogiri::XML(options.fetch('data')).at_xpath('/*[local-name()="Envelope"]/*[local-name()="Body"]/*').name
+          operations << operation_name
+          reply = Rex::Proto::Http::Response.new(200)
+          content = case operation_name
+                    when 'AuthRequest'
+                      '<AuthResponse xmlns="urn:zimbraAccount"><authToken>audit-token</authToken></AuthResponse>'
+                    when 'EndSessionRequest'
+                      '<EndSessionResponse xmlns="urn:zimbraAccount"/>'
+                    else
+                      '<GetInfoResponse xmlns="urn:zimbraAccount"/>'
+                    end
+          reply.body = '<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body>' + content + '</soap:Body></soap:Envelope>'
+          reply
+        end
+        allow(mod).to receive(:record_authentication)
+        if operation == :run_simple
+          # run_simple clones the module. Retain the same synthetic transport on that instance.
+          mod.run_simple('RunAsJob' => false) do |copy|
+            allow(copy).to receive(:send_request_cgi) { |*args| mod.send_request_cgi(*args) }
+            allow(copy).to receive(:record_authentication)
+          end
+        else
+          mod.check_simple
+        end
+        expect(operations).to eq(%w[AuthRequest GetInfoRequest EndSessionRequest])
+      end
+    end
+  end
+end
+
+RSpec.describe 'loginAs session cancellation' do
+  include_context 'Msf::Simple::Framework#modules loading'
+  let(:mod) { load_and_create_module(module_type: 'auxiliary', reference_name: 'admin/http/zimbra_loginas_delegation') }
+
+  before do
+    mod.datastore.merge!('RHOSTS' => '192.0.2.10', 'AutoCheck' => false, 'ACTION' => 'LIST', 'USERNAME' => 'grantee@example.test', 'PASSWORD' => 'synthetic', 'VICTIM' => 'owner@example.test')
+    allow(mod).to receive(:record_authentication)
+    reply = Rex::Proto::Http::Response.new(200)
+    reply.body = '<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><AuthResponse xmlns="urn:zimbraAccount"><authToken>returned-token</authToken></AuthResponse></soap:Body></soap:Envelope>'
+    allow(mod).to receive(:send_request_cgi).and_return(reply)
+    allow(mod).to receive(:zimbra_end_session).and_return(status: :success)
+  end
+
+  %i[check run].each do |operation|
+    %i[interrupt kill].each do |cancellation|
+      it "ends the session after #{cancellation} at authentication return during #{operation}" do
+        fired = false
+        requested = false
+        requests = Queue.new
+        canceller = Thread.new do
+          target = requests.pop
+          cancellation == :kill ? target.kill : target.raise(Interrupt, 'authentication return')
+          requested = true
+        end
+        tracer = TracePoint.new(:return) do |event|
+          next unless !fired && event.self.equal?(mod) && event.method_id == :zimbra_authenticate && event.return_value[:status] == :success
+
+          fired = true
+          requests << Thread.current
+          Thread.pass until requested
+        end
+        worker = Thread.new do
+          tracer.enable { mod.public_send(operation) }
+        rescue Interrupt
+          nil
+        end
+        expect(worker.join(5)).to eq(worker)
+        expect(fired).to be(true)
+        expect(mod).to have_received(:zimbra_end_session).with('returned-token').once
+        expect(mod.instance_variable_get(:@zimbra_owned_sessions)).to be_empty
+      ensure
+        tracer&.disable
+        worker&.kill
+        worker&.join
+        canceller&.kill
+        canceller&.join
+      end
     end
   end
 end

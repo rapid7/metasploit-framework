@@ -148,6 +148,8 @@ class MetasploitModule < Msf::Auxiliary
         Msf::Exploit::CheckCode::Unknown("Delegated mailbox access was not demonstrated: #{result_reason(access)}")
       end
     end
+  ensure
+    zimbra_close_sessions
   end
 
   def run
@@ -174,6 +176,8 @@ class MetasploitModule < Msf::Auxiliary
     when 'REVOKE'
       run_revoke
     end
+  ensure
+    finish_owned_sessions
   end
 
   def report_vuln(opts = {})
@@ -192,10 +196,21 @@ class MetasploitModule < Msf::Auxiliary
     # GRANT execution that created this state authorizes automatic revocation.
     cleanup_created_grant if @created_grant && @grant_cleanup_authorized && action.name == 'GRANT'
   ensure
-    super
+    begin
+      finish_owned_sessions
+    ensure
+      super
+    end
   end
 
   private
+
+  def finish_owned_sessions
+    # run_grant has completed its permitted recovery attempts. A retained grant
+    # receipt requires explicit recovery; a later check must not replay it.
+    @grant_cleanup_authorized = false
+    zimbra_close_sessions
+  end
 
   def owner_action?
     %w[GRANT REVOKE].include?(action.name)
@@ -247,7 +262,7 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def prepare_owner_context
-    authentication = zimbra_authenticate(datastore['VICTIM'], datastore['VICTIM_PASSWORD'])
+    authentication = zimbra_session_authenticate(datastore['VICTIM'], datastore['VICTIM_PASSWORD'])
     return authentication unless authentication[:status] == :success
 
     record_authentication(datastore['VICTIM'], datastore['VICTIM_PASSWORD'], authentication)
@@ -276,7 +291,7 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def prepare_grantee_context
-    authentication = zimbra_authenticate(datastore['USERNAME'], datastore['PASSWORD'])
+    authentication = zimbra_session_authenticate(datastore['USERNAME'], datastore['PASSWORD'])
     return authentication unless authentication[:status] == :success
 
     record_authentication(datastore['USERNAME'], datastore['PASSWORD'], authentication)
