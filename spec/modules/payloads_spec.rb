@@ -1735,6 +1735,14 @@ RSpec.describe 'modules/payloads', :content do
                           reference_name: 'cmd/windows/tftp/x64'
   end
 
+  context 'custom' do
+    it_should_behave_like 'payload is not cached',
+                          ancestor_reference_names: [
+                            'singles/custom'
+                          ],
+                          reference_name: 'custom'
+  end
+
   context 'firefox/exec' do
     it_should_behave_like 'payload cached size is consistent',
                           ancestor_reference_names: [

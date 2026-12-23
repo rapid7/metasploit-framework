@@ -40,7 +40,7 @@ For example:
 Fetch payloads do not support `EXE::Custom`. That option disables the payload handler, which also prevents the fetch
 listener from starting. Remove any module or global `EXE::Custom` setting before using a fetch payload. Use the
 `custom` payloads below to supply an existing executable. Native executable/dropper targets and
-[command stagers](How-to-use-command-stagers.md) continue to support `EXE::Custom`.
+[[command stagers|How-to-use-command-stagers.md]] continue to support `EXE::Custom`.
 
 ### Custom Executables
 
