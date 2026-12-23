@@ -4,6 +4,9 @@
 
 <!-- Describe what this change does and why it is needed. Link related issues and explain breaking changes and migration steps. State any AI tools used and their role, or "None". -->
 
+<!-- For a bug fix, enter "fix" below. For new or improved functionality, enter "enhancement". Leave blank for new modules or if unsure. -->
+Release note:
+
 ## Setup and Reproduction (if applicable)
 
 <!-- Give steps to reproduce the bug or set up a test target, including exact software versions, required configuration, and how to obtain lab credentials. A link to existing instructions in an issue or module documentation is enough. Delete this section if it does not apply. -->
