@@ -20519,7 +20519,7 @@
       "smtps"
     ],
     "targets": null,
-    "mod_time": "2025-05-10 14:09:40 +0000",
+    "mod_time": "2026-12-05 14:48:28 +0000",
     "path": "/modules/auxiliary/fuzzers/smtp/smtp_fuzzer.rb",
     "is_install_path": true,
     "ref_name": "fuzzers/smtp/smtp_fuzzer",
