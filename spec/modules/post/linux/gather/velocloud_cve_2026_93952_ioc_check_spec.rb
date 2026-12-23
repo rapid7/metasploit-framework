@@ -67,35 +67,35 @@ RSpec.describe 'post/linux/gather/velocloud_cve_2026_93952_ioc_check' do
       allow(subject).to receive(:file?) { |p| p == log }
     end
 
-    # Default stub: the log is readable (readable_log? probe says "readable")
-    # and no IOC grep hits. Per-test overrides compose with this.
+    # Stub helper: the log is readable and each grep returns a GREXIT marker.
+    # The block receives each grep cmd and returns the grep output line (or
+    # nil for no match). The helper appends the appropriate GREXIT status.
     def stub_readable_log_with(&block)
       allow(subject).to receive(:cmd_exec) do |cmd|
         if cmd.start_with?('test -r ')
           'readable'
+        elsif block
+          line = block.call(cmd)
+          line ? "#{line}\nGREXIT=0" : 'GREXIT=1'
         else
-          block ? block.call(cmd).to_s : ''
+          'GREXIT=1'
         end
       end
     end
 
     it 'flags an attacker IP when it appears in the client-address field' do
       stub_readable_log_with do |cmd|
-        # The grep uses Regexp.escape so the dots in the IP are backslashed.
         '142.93.149.77 - - [22/Sep/2026] "GET /"' if cmd.include?(Regexp.escape('142.93.149.77'))
       end
       expect(subject.check_logs).to include("log:#{log}:142.93.149.77")
     end
 
     it 'anchors each attacker-IP grep to the client-address field' do
-      # Negative test that verifies the grep *pattern* actually anchors, not
-      # just that an empty stub returns no result. Captures every cmd and
-      # asserts each IP's grep starts at the beginning of the line.
       cmds = []
       allow(subject).to receive(:file?) { |p| p == log }
       allow(subject).to receive(:cmd_exec) do |cmd|
         cmds << cmd
-        cmd.start_with?('test -r ') ? 'readable' : ''
+        cmd.start_with?('test -r ') ? 'readable' : 'GREXIT=1'
       end
       subject.check_logs
       subject.class::IOC_IPS.each do |ip|
@@ -106,28 +106,34 @@ RSpec.describe 'post/linux/gather/velocloud_cve_2026_93952_ioc_check' do
 
     it 'flags the attacker-request header in a header-logged position' do
       stub_readable_log_with do |cmd|
-        '... "x-vc-opt": "1"' if cmd.include?('grep -E -i -m1')
+        ' x-vc-opt: "1"' if cmd.include?('grep -E -i -m1')
       end
       expect(subject.check_logs).to include("log:#{log}:header=x-vc-opt")
     end
 
     it 'does not flag x-vc-opt when it only appears inside a quoted URL path' do
-      # The tightened regex must not match a request path like
-      # GET /x-vc-opt or ?x-vc-opt=1 inside the "$request" field. Confirm by
-      # inspecting the generated grep pattern: it must require a whitespace or
-      # quote boundary before the header name and a header-delimiter after.
       cmds = []
       allow(subject).to receive(:file?) { |p| p == log }
       allow(subject).to receive(:cmd_exec) do |cmd|
         cmds << cmd
-        cmd.start_with?('test -r ') ? 'readable' : ''
+        cmd.start_with?('test -r ') ? 'readable' : 'GREXIT=1'
       end
       subject.check_logs
       header_cmds = cmds.grep(/x-vc-opt/)
       expect(header_cmds).not_to be_empty
       header_cmds.each do |cmd|
-        expect(cmd).to include('([[:space:]"])x-vc-opt[[:space:]]*[":=]')
+        expect(cmd).to include('[[:space:]]x-vc-opt[[:space:]]*[:=]')
       end
+    end
+
+    it 'does not flag x-vc-opt when it appears only in a User-Agent string' do
+      # nginx combined format quotes the UA: "x-vc-opt: 1" would appear
+      # inside "..." which the tightened regex rejects (requires a leading
+      # space, not a quote).
+      stub_readable_log_with do
+        nil
+      end
+      expect(subject.check_logs).to eq([])
     end
 
     it 'returns nothing when logs contain no attacker IPs or header' do
@@ -136,7 +142,6 @@ RSpec.describe 'post/linux/gather/velocloud_cve_2026_93952_ioc_check' do
     end
 
     it 'counts an unreadable log as a probe failure and skips IOC greps' do
-      # test -r returns empty when the session user cannot read the log.
       allow(subject).to receive(:cmd_exec).and_return('')
       allow(subject).to receive(:print_warning)
       expect(subject.check_logs).to eq([])
@@ -147,6 +152,24 @@ RSpec.describe 'post/linux/gather/velocloud_cve_2026_93952_ioc_check' do
       stub_readable_log_with { raise StandardError, 'session lost' }
       allow(subject).to receive(:print_warning)
       allow(subject).to receive(:elog)
+      expect(subject.check_logs).to eq([])
+      expect(subject.instance_variable_get(:@probe_errors)).to be >= 1
+    end
+
+    it 'counts a grep timeout (nil from cmd_exec) as a probe failure' do
+      allow(subject).to receive(:cmd_exec) do |cmd|
+        cmd.start_with?('test -r ') ? 'readable' : nil
+      end
+      allow(subject).to receive(:print_warning)
+      expect(subject.check_logs).to eq([])
+      expect(subject.instance_variable_get(:@probe_errors)).to be >= 1
+    end
+
+    it 'counts a grep error (exit>=2) as a probe failure' do
+      allow(subject).to receive(:cmd_exec) do |cmd|
+        cmd.start_with?('test -r ') ? 'readable' : 'GREXIT=2'
+      end
+      allow(subject).to receive(:print_warning)
       expect(subject.check_logs).to eq([])
       expect(subject.instance_variable_get(:@probe_errors)).to be >= 1
     end

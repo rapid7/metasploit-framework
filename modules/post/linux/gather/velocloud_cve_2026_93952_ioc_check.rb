@@ -197,26 +197,31 @@ class MetasploitModule < Msf::Post
       # Anchor to the client-address field so a request for /<ip> or a
       # matching Referer / User-Agent does not false-positive. nginx's
       # default combined log format places $remote_addr as the first
-      # whitespace-separated field.
-      hit = cmd_exec("grep -E -m1 '^#{Regexp.escape(ip)}[[:space:]]' #{log} 2>/dev/null")
-      next if hit.nil? || hit.strip.empty?
+      # whitespace-separated field. Append the exit status so a shell
+      # timeout (nil from cmd_exec) is distinguishable from "no match"
+      # (exit=1) and from a grep error (exit>=2).
+      raw = cmd_exec("grep -E -m1 '^#{Regexp.escape(ip)}[[:space:]]' #{log} 2>/dev/null; echo GREXIT=$?")
+      grep_result = parse_grep_result(raw, log, "IP #{ip}")
+      next unless grep_result
 
       print_bad("Attacker IP #{ip} found in #{log}")
       hits << "log:#{log}:#{ip}"
     end
 
-    # Bounded case-insensitive scan for the attacker-request header. Match
-    # the name only when it appears in a header-logged position: preceded by
-    # whitespace or a quote AND followed by '=', ':', or a quote. This
-    # avoids false positives on URLs like GET /x-vc-opt or query strings
-    # like ?x-vc-opt= which would otherwise match a whole-line grep. The
-    # header is only emitted in access logs when the nginx log_format
-    # includes $http_x_vc_opt or logs the header name literally; on log
-    # formats that do neither, this check is inconclusive by design.
-    header_hit = cmd_exec(
-      "grep -E -i -m1 '([[:space:]\"])#{IOC_LOG_HEADER}[[:space:]]*[\":=]' #{log} 2>/dev/null"
+    # Bounded case-insensitive scan for the attacker-request header. The
+    # pattern requires the name to appear outside the $request and
+    # $http_user_agent quoted fields: it must be preceded by a space (not a
+    # quote, which would place it inside a quoted combined-format field) and
+    # followed by a colon or equals sign (the delimiters used when nginx
+    # logs headers literally or via log_format variables). This rejects
+    # URLs like GET /x-vc-opt, query strings like ?x-vc-opt=1, and
+    # User-Agent values containing the string. On log formats that do not
+    # record the header at all, this check is inconclusive by design.
+    raw = cmd_exec(
+      "grep -E -i -m1 '[[:space:]]#{IOC_LOG_HEADER}[[:space:]]*[:=]' #{log} 2>/dev/null; echo GREXIT=$?"
     )
-    unless header_hit.nil? || header_hit.strip.empty?
+    grep_result = parse_grep_result(raw, log, "header #{IOC_LOG_HEADER}")
+    if grep_result
       print_bad("Attacker-request header '#{IOC_LOG_HEADER}' found in #{log}")
       hits << "log:#{log}:header=#{IOC_LOG_HEADER}"
     end
@@ -227,6 +232,36 @@ class MetasploitModule < Msf::Post
     elog("Failed to scan #{log}", error: e)
     @probe_errors += 1
     hits
+  end
+
+  # Parse a grep output with an appended GREXIT=$? marker. Returns the
+  # matched line on a hit, nil on a clean "no match", and nil (with a
+  # probe-error increment) on timeout or grep failure.
+  def parse_grep_result(raw, log, label)
+    if raw.nil?
+      print_warning("Grep for #{label} in #{log} timed out; log check incomplete")
+      @probe_errors += 1
+      return nil
+    end
+
+    if raw =~ /GREXIT=(\d+)/
+      status = Regexp.last_match(1).to_i
+      line = raw.sub(/GREXIT=\d+\s*\z/, '').strip
+      if status == 0
+        return line unless line.empty?
+      elsif status == 1
+        return nil
+      end
+
+      print_warning("Grep for #{label} in #{log} failed (exit #{status}); log check incomplete")
+      @probe_errors += 1
+      return nil
+    end
+
+    # No marker at all: treat as timeout / session loss.
+    print_warning("Grep for #{label} in #{log} returned no exit status; log check incomplete")
+    @probe_errors += 1
+    nil
   end
 
   # Confirm the session can actually read the log file. file? only reports
