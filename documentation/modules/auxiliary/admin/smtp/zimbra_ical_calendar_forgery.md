@@ -37,6 +37,14 @@ credentials are optional. With the SOAP verifier configured, a successful
 action's prerequisites, but cannot establish exploitability without delivery.
 Without verification credentials, SMTP reachability returns `Unknown`.
 
+Verification sessions are logged out after `check` or the final verification
+step in `run`, including early failures and cancellation after authentication.
+If logout is unconfirmed, the warning identifies the account, server and session
+creation time. The module instance retains the token for cleanup retry without
+printing it. Restore the original web target settings before retrying cleanup;
+if the instance is gone, use account or administrator controls to revoke the
+session, or allow it to expire.
+
 ### Lab setup
 
 The tested lab used Network Edition on Ubuntu 22.04 x64. To recreate it, obtain

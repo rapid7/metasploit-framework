@@ -136,6 +136,8 @@ class MetasploitModule < Msf::Auxiliary
       "Zimbra SOAP verified the action prerequisites for #{verification[:account]}#{version_suffix(verification[:version])}; " \
       'controlled SMTP delivery is required to test exploitability'
     )
+  ensure
+    zimbra_close_sessions
   end
 
   def run
@@ -166,6 +168,18 @@ class MetasploitModule < Msf::Auxiliary
     print_good(proof[:reason])
     service = report_ical_service
     report_action_vulnerability(context, proof[:reason], service)
+  ensure
+    zimbra_close_sessions
+  end
+
+  def cleanup
+    zimbra_close_sessions
+  ensure
+    super
+  end
+
+  def zimbra_session_target
+    super.merge(port: datastore['WEB_PORT'], ssl: datastore['WEB_SSL'], sni: vhost.to_s.dup.freeze).freeze
   end
 
   def zimbra_soap_http_request(options, timeout = nil)
@@ -377,7 +391,7 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def prepare_verification(context)
-    login = zimbra_authenticate(datastore['VERIFY_USERNAME'], datastore['VERIFY_PASSWORD'])
+    login = zimbra_session_authenticate(datastore['VERIFY_USERNAME'], datastore['VERIFY_PASSWORD'])
     return login unless login[:status] == :success
 
     service = report_verification_service

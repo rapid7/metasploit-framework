@@ -8,6 +8,7 @@ RSpec.describe 'Zimbra iCalendar forgery verification' do
   let(:appointment) { { id: '300', folder: '10', recurring: false, organizer: 'owner@example.test', sequence: 1, attendees: { 'attendee@example.test' => 'NE' } } }
 
   before do
+    allow(mod).to receive(:zimbra_end_session).and_return(status: :success)
     mod.datastore.merge!('RHOST' => '192.0.2.10', 'VERIFY_USERNAME' => 'owner@example.test', 'VERIFY_PASSWORD' => 'synthetic', 'AutoCheck' => false)
     allow(mod).to receive(:zimbra_authenticate).and_return(status: :success, token: 'token')
     allow(mod).to receive(:zimbra_calendar_folder_ancestors).and_return(status: :success, ids: %w[10 1])
@@ -57,6 +58,25 @@ RSpec.describe 'Zimbra iCalendar forgery verification' do
     expect(mod).to receive(:print_warning).with(/Observed.*DECLINED.*cannot attribute the change/)
 
     mod.run
+  end
+
+  it 'keeps the verification session until polling completes and then logs out' do
+    mod.zimbra_session_authenticate('owner@example.test', 'synthetic')
+    allow(mod).to receive(:validate_options!)
+    allow(mod).to receive(:action_context).and_return(context)
+    allow(mod).to receive(:prepare_verification).and_return(status: :success, token: 'token', before: appointment)
+    allow(mod).to receive(:deliver!).and_return("250 Accepted\r\n")
+    allow(mod).to receive(:print_action)
+    expect(mod).to receive(:wait_for_calendar_result).ordered.and_return(status: :observed, reason: 'Observed status')
+    expect(mod).to receive(:zimbra_end_session).with('token').ordered.and_return(status: :success)
+
+    mod.run
+    expect(mod.instance_variable_get(:@zimbra_owned_sessions)).to be_empty
+  end
+
+  it 'uses the web authority for session recovery instead of the SMTP port and SNI' do
+    mod.datastore.merge!('WEB_PORT' => 8443, 'WEB_SSL' => true, 'VHOST' => 'web.example.test', 'SSLServerNameIndication' => 'smtp.example.test')
+    expect(mod.zimbra_session_target).to include(port: 8443, ssl: true, sni: 'web.example.test')
   end
   it 'refuses replacement of a recurring event before delivery' do
     replacement = context.merge(action: 'CANCEL_MODIFY', method: 'REQUEST')
@@ -190,6 +210,99 @@ RSpec.describe 'Zimbra iCalendar forgery verification' do
     it 'rejects a target list before starting any module instance' do
       mod.define_singleton_method(:run_simple) { |_options| raise 'Unexpected module execution' }
       expect(dispatcher.cmd_run('rhosts=192.0.2.10 192.0.2.11')).to be(false)
+    end
+  end
+end
+
+RSpec.describe 'Calendar session teardown' do
+  include_context 'Msf::Simple::Framework#modules loading'
+  let(:mod) { load_and_create_module(module_type: 'auxiliary', reference_name: 'admin/smtp/zimbra_ical_calendar_forgery') }
+
+  %i[check_simple run_simple].each do |operation|
+    it "ends the authenticated session after #{operation} fails identity lookup" do
+      mod.datastore.merge!('RHOSTS' => '192.0.2.10', 'AutoCheck' => false, 'MAILFROM' => 'sender@example.test', 'MAILTO' => 'owner@example.test', 'ORGANIZER' => 'organizer@example.test', 'SUBJECT' => 'Meeting', 'VERIFY_USERNAME' => 'owner@example.test', 'VERIFY_PASSWORD' => 'synthetic')
+      operations = []
+      wire = lambda do |options, *_args|
+        name = Nokogiri::XML(options.fetch('data')).at_xpath('/*[local-name()="Envelope"]/*[local-name()="Body"]/*').name
+        operations << name
+        reply = Rex::Proto::Http::Response.new(200)
+        content = case name
+                  when 'AuthRequest'
+                    '<AuthResponse xmlns="urn:zimbraAccount"><authToken>audit-token</authToken></AuthResponse>'
+                  when 'EndSessionRequest'
+                    '<EndSessionResponse xmlns="urn:zimbraAccount"/>'
+                  else
+                    '<GetInfoResponse xmlns="urn:zimbraAccount"/>'
+                  end
+        reply.body = '<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body>' + content + '</soap:Body></soap:Envelope>'
+        reply
+      end
+      configure = lambda do |instance|
+        allow(instance).to receive(:zimbra_soap_http_request, &wire)
+        allow(instance).to receive(:zimbra_smtp_probe).and_return(status: :success)
+        allow(instance).to receive(:report_verification_service)
+        allow(instance).to receive(:store_valid_credential)
+      end
+      configure.call(mod)
+      if operation == :run_simple
+        mod.run_simple('RunAsJob' => false) { |copy| configure.call(copy) }
+      else
+        mod.check_simple
+      end
+      expect(operations).to eq(%w[AuthRequest GetInfoRequest EndSessionRequest])
+    end
+  end
+end
+
+RSpec.describe 'Calendar session cancellation' do
+  include_context 'Msf::Simple::Framework#modules loading'
+  let(:mod) { load_and_create_module(module_type: 'auxiliary', reference_name: 'admin/smtp/zimbra_ical_calendar_forgery') }
+
+  before do
+    mod.datastore.merge!('RHOSTS' => '192.0.2.10', 'AutoCheck' => false, 'MAILFROM' => 'sender@example.test', 'MAILTO' => 'owner@example.test', 'ORGANIZER' => 'organizer@example.test', 'SUBJECT' => 'Meeting', 'VERIFY_USERNAME' => 'owner@example.test', 'VERIFY_PASSWORD' => 'synthetic')
+    allow(mod).to receive(:zimbra_smtp_probe).and_return(status: :success)
+    allow(mod).to receive(:report_verification_service)
+    allow(mod).to receive(:store_valid_credential)
+    reply = Rex::Proto::Http::Response.new(200)
+    reply.body = '<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><AuthResponse xmlns="urn:zimbraAccount"><authToken>returned-token</authToken></AuthResponse></soap:Body></soap:Envelope>'
+    allow(mod).to receive(:zimbra_soap_http_request).and_return(reply)
+    allow(mod).to receive(:zimbra_end_session).and_return(status: :success)
+  end
+
+  %i[check run].each do |operation|
+    %i[interrupt kill].each do |cancellation|
+      it "ends the session after #{cancellation} at authentication return during #{operation}" do
+        fired = false
+        requested = false
+        requests = Queue.new
+        canceller = Thread.new do
+          target = requests.pop
+          cancellation == :kill ? target.kill : target.raise(Interrupt, 'authentication return')
+          requested = true
+        end
+        tracer = TracePoint.new(:return) do |event|
+          next unless !fired && event.self.equal?(mod) && event.method_id == :zimbra_authenticate && event.return_value[:status] == :success
+
+          fired = true
+          requests << Thread.current
+          Thread.pass until requested
+        end
+        worker = Thread.new do
+          tracer.enable { mod.public_send(operation) }
+        rescue Interrupt
+          nil
+        end
+        expect(worker.join(5)).to eq(worker)
+        expect(fired).to be(true)
+        expect(mod).to have_received(:zimbra_end_session).with('returned-token').once
+        expect(mod.instance_variable_get(:@zimbra_owned_sessions)).to be_empty
+      ensure
+        tracer&.disable
+        worker&.kill
+        worker&.join
+        canceller&.kill
+        canceller&.join
+      end
     end
   end
 end
