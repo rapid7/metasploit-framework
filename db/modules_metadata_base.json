@@ -97626,7 +97626,7 @@
       "Or Peles",
       "msutovsky-r7"
     ],
-    "description": "This module exploits CVE-2026-43503 (DirtyClone), a Linux kernel\n          local privilege escalation vulnerability. Refer to the module's\n          references for vulnerability details and affected configurations.",
+    "description": "This module exploits CVE-2026-43503 (DirtyClone), a Linux kernel\n          local privilege escalation vulnerability in the DirtyFrag family of\n          page-cache corruption bugs. When the xt_TEE netfilter target clones\n          an ESP-in-UDP packet, __pskb_copy_fclone() strips the\n          SKBFL_SHARED_FRAG flag from the cloned sk_buff, causing esp_input()\n          to decrypt the payload in-place directly over spliced page-cache\n          pages. A local unprivileged user can overwrite a read-only setuid\n          binary in memory (default: /usr/bin/su) to execute commands as root\n          without modifying the file on disk.\n\n          Linux kernels up to 7.1-rc4 are affected (fixed in 7.1-rc5).\n          Exploitation requires the xt_TEE and esp4 or esp6 kernel modules,\n          unprivileged user namespaces, and currently targets x64 systems.",
     "references": [
       "URL-https://research.jfrog.com/post/dissecting-and-exploiting-linux-lpe-variant-dirtyclone-cve-2026-43503/",
       "CVE-2026-43503"
@@ -97639,7 +97639,7 @@
     "targets": [
       "Auto"
     ],
-    "mod_time": "2026-10-09 06:46:35 +0000",
+    "mod_time": "2026-12-24 03:19:25 +0000",
     "path": "/modules/exploits/linux/local/dirtyclone_cve_2026_43503.rb",
     "is_install_path": true,
     "ref_name": "linux/local/dirtyclone_cve_2026_43503",
