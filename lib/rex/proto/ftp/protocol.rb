@@ -267,7 +267,7 @@ module Rex
           return send_cmd(args, true, nsock) unless type
 
           # Set the transfer mode and connect to the remote server
-          return nil unless data_connect(mode)
+          return nil unless data_connect(mode, nsock)
 
           # Our pending command should have got a connection now.
           res = send_cmd(args, true, nsock)
