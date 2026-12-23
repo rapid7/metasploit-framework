@@ -15358,7 +15358,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-12-05 15:15:56 +0000",
+    "mod_time": "2026-12-23 20:55:08 +0000",
     "path": "/modules/auxiliary/dos/http/f5_bigip_apm_max_sessions.rb",
     "is_install_path": true,
     "ref_name": "dos/http/f5_bigip_apm_max_sessions",
