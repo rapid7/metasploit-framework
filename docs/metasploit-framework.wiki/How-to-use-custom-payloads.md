@@ -6,7 +6,7 @@ Each interface takes a different kind of input, so it helps to be clear about th
 
 * **Shellcode** is raw, position-independent machine code with no executable container. It is delivered into a process and executed in memory, so it cannot depend on being loaded at a fixed address.
 * **Executable files** are complete binaries with an executable container, such as a Windows PE executable or DLL, or an MSI package.
-* **Commands** are strings that a shell on the target executes. Command payloads (`cmd/...`) and command stagers deliver payloads by running commands on the target; see [[How to use Command Stagers|./How-to-use-command-stagers.md]] and [[How to use Fetch Payloads|./How-to-use-fetch-payloads.md]]. None of the custom payload interfaces described here take commands as input.
+* **Commands** are strings that a shell on the target executes. Command payloads (`cmd/...`) and command stagers deliver payloads by running commands on the target; see [[How to use Command Stagers|./How-to-use-command-stagers.md]] and [[How to use Fetch Payloads|./How-to-use-fetch-payloads.md]]. The interfaces below carry raw content rather than generating command payloads, but an exploit may still interpret the supplied content as a command depending on the target, and target bad-character restrictions still apply.
 
 One thing to keep in mind about all of these interfaces: the framework does not verify that what you supply matches the target. Give it shellcode for the wrong architecture, or an x64 binary for a 32-bit target, and it will deliver it as-is. It simply won't run.
 
@@ -14,7 +14,7 @@ One thing to keep in mind about all of these interfaces: the framework does not 
 
 | Interface | Accepts | Delivered as |
 |-----------|---------|--------------|
-| `generic/custom` payload | Raw payload bytes from a file (`PAYLOADFILE`) or a string (`PAYLOADSTR`) | Payload bytes, used as-is |
+| `generic/custom` payload | Raw payload bytes from a file (`PAYLOADFILE`) or a string (`PAYLOADSTR`) | Payload bytes, unchanged by the payload module |
 | `windows/custom` and `windows/x64/custom` stages | Shellcode from a file (`SHELLCODE_FILE`) | Shellcode stage, paired with a stager |
 | `EXE::Custom` datastore option | Path to a complete executable file | That file, in place of a generated payload executable or DLL |
 | `MSI::Custom` datastore option | Path to a complete MSI file | That file, in place of a generated MSI |
@@ -26,7 +26,7 @@ One thing to keep in mind about all of these interfaces: the framework does not 
 * `PAYLOADFILE` - A local file whose contents are read as raw binary and used as the payload.
 * `PAYLOADSTR` - A string used directly as the payload.
 
-Set one or the other; if both are set, `PAYLOADSTR` takes precedence. The content is used exactly as provided - the framework does not wrap, encode, or otherwise transform it, and only the `none` encoder is compatible with this payload. Because `generic/custom` has no transport of its own, no payload handler is started and no session is created. You would use it when an exploit simply needs raw payload bytes.
+Set one or the other; if both are set, `PAYLOADSTR` takes precedence. `generic/custom` returns the content unchanged and lists only the `none` encoder as compatible, so automatic encoder selection will not transform it. The final payload can still be changed by the exploit: `PrependEncoder` and `AppendEncoder` bytes are added around the payload, and an explicitly configured `ENCODER` can be used instead of the compatible encoder list. Because `generic/custom` has no transport of its own, no payload handler is started and no session is created. You would use it when an exploit simply needs raw payload content, including when a target treats a `PAYLOADSTR` string as a command.
 
 As with other generic payloads, the target platform and architecture come from the `PLATFORM` and `ARCH` options, or from the associated exploit's target.
 
@@ -38,9 +38,14 @@ As with other generic payloads, the target platform and architecture come from t
 
 Before the handler starts, the framework checks that the file exists and is readable, but it does not inspect the contents.
 
-These stages can be paired with the standard Windows stagers, producing payloads such as `windows/x64/custom/reverse_tcp`. They can also be used as the stage of a fetch payload, which delivers an executable combining a Windows stager with your shellcode. Those payloads are named `cmd/windows/<protocol>/<arch>/custom/<stager>` under the `http`, `https`, `ftp`, `tftp`, and `smb` protocols, and `cmd/windows/powershell/custom/<stager>` under the `powershell` adapter. See [[How to use Fetch Payloads|./How-to-use-fetch-payloads.md]] for how fetch payloads work.
+These stages can be paired with the standard Windows stagers, producing payloads such as `windows/x64/custom/reverse_tcp`. They can also be used with fetch and PowerShell command adapters:
 
-Both the standalone stages and the fetch-payload forms are limited to Windows, x86 and x64.
+* **Fetch adapters** produce payloads named `cmd/windows/<protocol>/<arch>/custom/<stager>` for the `http`, `https`, `ftp`, `tftp`, and `smb` protocols. A fetch payload serves an executable containing the stager; the custom shellcode from `SHELLCODE_FILE` is sent by the handler when the stager connects, not embedded in the executable. The `http`, `https`, and `ftp` adapters have x86 and x64 forms; `tftp` and `smb` have x64 forms only.
+* **PowerShell command adapters** generate a PowerShell command that runs the payload and are named `cmd/windows/powershell/custom/<stager>` (x86) and `cmd/windows/powershell/x64/custom/<stager>` (x64). They do not use the fetch adapter and do not serve an executable.
+
+See [[How to use Fetch Payloads|./How-to-use-fetch-payloads.md]] for how fetch payloads work.
+
+All of the stage-based payloads above are limited to Windows, x86 and x64.
 
 Stages based on `Msf::Payload::Custom` use the `custom` session type, which exists only to acknowledge delivery. As soon as the stage has been sent, the session cleans itself up, prints `Custom stage sent; session has been closed`, and closes the connection. There is no interactive or post-exploitation session to work with afterwards.
 
@@ -50,7 +55,7 @@ Stages based on `Msf::Payload::Custom` use the `custom` session type, which exis
 
 When `EXE::Custom` points at a local file, an exploit that would normally generate a payload executable or DLL delivers that file's contents instead. Two things follow from that:
 
-* The framework does not create a handler for the custom binary. Reading the file sets the `DisablePayloadHandler` option and prints `Using custom payload <path>, no handler will be created!`; the framework makes no attempt to wait for a session from the delivered file. Any callback behavior has to be handled outside of the framework.
+* Reading the file sets `DisablePayloadHandler` and prints `Using custom payload <path>, no handler will be created!`. Because setup runs before the exploit itself, a payload handler may already have been started for the selected payload and can remain open until the module cleans up. The framework does not wait for a session from the delivered file, so any callback behavior has to be handled outside of the framework.
 * The payload you selected for the exploit is not embedded in the delivered file. Matching the file's format and architecture to the target is entirely up to you. A few modules place additional requirements on custom binaries - some of the UAC bypass modules, for example, expect a DLL - and document them in their own module documentation.
 
 `MSI::Custom` works the same way for modules that generate MSI packages: the file at the given path is used in place of a generated MSI.
