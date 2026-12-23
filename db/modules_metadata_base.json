@@ -81940,7 +81940,7 @@
       "PHP",
       "Unix/Linux Command"
     ],
-    "mod_time": "2025-12-17 16:12:31 +0000",
+    "mod_time": "2026-12-05 15:15:47 +0000",
     "path": "/modules/exploits/linux/http/invoiceninja_unauth_rce_cve_2024_55555.rb",
     "is_install_path": true,
     "ref_name": "linux/http/invoiceninja_unauth_rce_cve_2024_55555",
