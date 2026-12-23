@@ -247,11 +247,8 @@ class MetasploitModule < Msf::Post
     if raw =~ /GREXIT=(\d+)/
       status = Regexp.last_match(1).to_i
       line = raw.sub(/GREXIT=\d+\s*\z/, '').strip
-      if status == 0
-        return line unless line.empty?
-      elsif status == 1
-        return nil
-      end
+      return line if status == 0 && !line.empty?
+      return nil if status <= 1
 
       print_warning("Grep for #{label} in #{log} failed (exit #{status}); log check incomplete")
       @probe_errors += 1

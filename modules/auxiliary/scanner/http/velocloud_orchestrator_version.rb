@@ -262,19 +262,19 @@ class MetasploitModule < Msf::Auxiliary
       'uri' => normalize_uri(target_uri.path)
     )
 
-    favicon_match = favicon_match?
     string_match = looks_like_vco?(landing)
-    cookie_match = !(favicon_match || string_match) && login_cookie_match?
+    favicon_match = !string_match && favicon_match?
+    cookie_match = !(string_match || favicon_match) && login_cookie_match?
 
-    unless favicon_match || string_match || cookie_match
+    unless string_match || favicon_match || cookie_match
       vprint_error("#{peer} - VeloCloud Orchestrator not detected")
       return
     end
 
-    signal = if favicon_match
-               'favicon hash'
-             elsif string_match
+    signal = if string_match
                'page content'
+             elsif favicon_match
+               'favicon hash'
              else
                'login cookie'
              end
@@ -315,7 +315,8 @@ class MetasploitModule < Msf::Auxiliary
         port: datastore['RPORT'],
         proto: 'tcp',
         name: name,
-        info: "VeloCloud Orchestrator #{version} affected by CVE-2026-93952",
+        info: "VeloCloud Orchestrator #{version} in affected range for CVE-2026-93952" \
+              ' (requires certificate-based Edge authentication to be exploitable)',
         refs: references
       )
     when false
