@@ -45,10 +45,6 @@ to test.
 
 ## Options
 
-### TARGETURI
-
-Path of the MCP endpoint. The default is `/mcp`.
-
 ### API_KEY
 
 Optional bearer token sent in the `Authorization` header of this module's
