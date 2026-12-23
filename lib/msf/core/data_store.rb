@@ -77,8 +77,6 @@ class DataStore
   # directly.
   #
   def []=(k, v)
-    return v if deregistered_option?(k)
-
     k = find_key_case(k)
 
     opt = @options[k]
@@ -107,8 +105,6 @@ class DataStore
   # Case-insensitive wrapper around store; Skips option validation entirely
   #
   def store(k,v)
-    return v if deregistered_option?(k)
-
     @user_defined[find_key_case(k)] = v
   end
 
@@ -172,6 +168,18 @@ class DataStore
     return false if key.nil?
 
     @deregistered_options.include?(key.to_s.downcase)
+  end
+
+  # Removes any user-defined or imported default values stored under deregistered option names.
+  #
+  # @return [nil]
+  def clear_deregistered_values
+    return nil if @deregistered_options.empty?
+
+    @user_defined.delete_if { |user_key, _v| @deregistered_options.include?(user_key.to_s.downcase) }
+    @defaults.delete_if { |default_key, _v| @deregistered_options.include?(default_key.to_s.downcase) }
+
+    nil
   end
 
   #
@@ -452,7 +460,6 @@ class DataStore
     self.aliases.clear
     self.defaults.clear
     self.user_defined.clear
-    @deregistered_options.clear
 
     self
   end
@@ -507,10 +514,9 @@ class DataStore
   # @param [String] key The key to search for
   # @return [DataStoreSearchResult]
   def search_for(key)
-    return search_result(:not_found, nil) if deregistered_option?(key)
-
     k = find_key_case(key)
     return search_result(:user_defined, @user_defined[k]) if @user_defined.key?(k)
+    return search_result(:not_found, nil) if deregistered_option?(key)
 
     option = @options.fetch(k) { @options.find { |option_name, _option| option_name.casecmp?(k) }&.last }
     if option

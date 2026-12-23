@@ -55,7 +55,7 @@ module Msf::Module::DataStore
     self.datastore = ds
     if previous_datastore.is_a?(Msf::DataStore) && ds.is_a?(Msf::DataStore)
       previous_datastore.deregistered_options.each do |name|
-        next if ds.options.any? { |opt_name, opt| opt_name.casecmp?(name) || opt.aliases.any? { |a| a.casecmp?(name) } }
+        next if ds.options.any? { |opt_name, opt| opt && (opt_name.casecmp?(name) || opt.aliases.any? { |a| a.casecmp?(name) }) }
 
         ds.remove_option(name)
       end

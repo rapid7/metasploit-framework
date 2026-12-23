@@ -241,15 +241,11 @@ RSpec.describe Msf::DataStore do
       end
     end
 
-    it 'ignores subsequent assignments via []=, store, merge!, and import_defaults_from_hash' do
+    it 'ignores deregistered options on merge!(DataStore) and import_defaults_from_hash, and clears leaked values on #clear_deregistered_values' do
       other = described_class.new
       other.import_options(options)
       other['HttpUsername'] = 'leaked_from_other'
 
-      datastore['HttpUsername'] = 'leaked_assign'
-      datastore['HTTP_USER'] = 'leaked_alias'
-      datastore.store('httpusername', 'leaked_store')
-      datastore.merge!('HttpUsername' => 'leaked_hash_merge')
       datastore.merge!(other)
       datastore.import_defaults_from_hash({ 'HttpUsername' => 'leaked_default' }, imported_by: 'spec')
 
@@ -259,17 +255,23 @@ RSpec.describe Msf::DataStore do
         expect(datastore.options).not_to have_key('HttpUsername')
         expect(datastore.user_defined).not_to have_key('HttpUsername')
       end
+
+      # Modules like enum_dns and emailer may still write a deregistered option internally at runtime.
+      datastore['HttpUsername'] = 'runtime_internal_value'
+      expect(datastore['HttpUsername']).to eq('runtime_internal_value')
+
+      datastore.clear_deregistered_values
+      expect(datastore['HttpUsername']).to be_nil
+      expect(datastore.user_defined).not_to have_key('HttpUsername')
     end
 
-    it 'preserves deregistered status across #copy and resets it on #clear' do
+    it 'preserves deregistered status across #copy and #clear' do
       copied = datastore.copy
-      copied['HttpUsername'] = 'leaked_to_copy'
 
-      expect(copied['HttpUsername']).to be_nil
       expect(copied.deregistered_option?('HttpUsername')).to be(true)
 
       copied.clear
-      expect(copied.deregistered_option?('HttpUsername')).to be(false)
+      expect(copied.deregistered_option?('HttpUsername')).to be(true)
     end
 
     it 'allows the option to be explicitly re-registered via #import_options' do

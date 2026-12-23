@@ -1055,15 +1055,19 @@ RSpec.describe Msf::ModuleDataStore do
         end
       end
 
-      it 'ignores parent datastore values when assigned or merged' do
+      it 'ignores parent datastore values when merged and clears leaked assignments on #clear_deregistered_values' do
         parent_datastore = described_class.new(mod)
         parent_datastore.import_options(
           Msf::OptionContainer.new([Msf::OptString.new('HttpUsername', [false, 'HTTP username', ''])])
         )
         parent_datastore['HttpUsername'] = 'parent_admin'
 
-        subject['HttpUsername'] = 'copied_admin'
         subject.merge!(parent_datastore)
+        expect(subject['HttpUsername']).to be_nil
+        expect(subject.options).not_to have_key('HttpUsername')
+
+        subject['HttpUsername'] = 'copied_admin'
+        subject.clear_deregistered_values
 
         aggregate_failures do
           expect(subject['HttpUsername']).to be_nil
