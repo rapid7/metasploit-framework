@@ -91,7 +91,7 @@ class MetasploitModule < Msf::Auxiliary
       fail_with(Failure::Unknown, e)
     end
     if (@channels.empty?)
-      print_status("#{ip}:#{rport} No channels found.")
+      print_status('No channels found.')
     else
       print_good("Channels found: #{@channels}")
       print_good("Unencrypted MQI Channels found: #{@unencrypted_mqi_channels}")
