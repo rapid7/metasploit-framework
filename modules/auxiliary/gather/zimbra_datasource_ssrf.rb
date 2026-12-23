@@ -167,7 +167,12 @@ class MetasploitModule < Msf::Auxiliary
     username = zimbra_xml_string(datastore['USERNAME'])
     password = zimbra_xml_string(datastore['PASSWORD'])
     reporting = zimbra_credential_report_context
-    result = zimbra_authenticate(username, password)
+    result = nil
+    # Keep a validated token reachable by ensure even when cancellation arrives
+    # as authentication returns. Network waits remain cancellable.
+    Thread.handle_interrupt(Object => :never) do
+      result = Thread.handle_interrupt(Object => :on_blocking) { zimbra_authenticate(username, password) }
+    end
     if result[:status] == :success
       report_zimbra_service(nil, peerinfo: result[:peerinfo])
       zimbra_store_valid_credential(reporting, user: username, private: password, proof: result[:http_code], peerinfo: result[:peerinfo])

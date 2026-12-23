@@ -220,3 +220,66 @@ RSpec.describe 'Zimbra DataSource SOAP peer registration' do
     mod.send(:with_authenticated_session) { |authentication| expect(authentication[:status]).to eq(:success) }
   end
 end
+
+RSpec.describe 'Zimbra DataSource authentication return ownership' do
+  include_context 'Msf::Simple::Framework#modules loading'
+  let(:mod) { load_and_create_module(module_type: 'auxiliary', reference_name: 'gather/zimbra_datasource_ssrf') }
+
+  before do
+    mod.datastore.merge!('RHOSTS' => '192.0.2.10', 'USERNAME' => 'user@example.test', 'PASSWORD' => 'synthetic', 'SSRF_HOST' => '127.0.0.1', 'AutoCheck' => false)
+    allow(mod).to receive(:zimbra_loot_directory_error).and_return(nil)
+    allow(mod).to receive(:zimbra_credential_report_context).and_return(nil)
+    allow(mod).to receive(:zimbra_store_valid_credential)
+    allow(mod).to receive(:report_zimbra_service)
+    reply = Rex::Proto::Http::Response.new(200)
+    reply.body = '<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><AuthResponse xmlns="urn:zimbraAccount"><authToken>audit-token</authToken></AuthResponse></soap:Body></soap:Envelope>'
+    allow(mod).to receive(:send_request_cgi).and_return(reply)
+    allow(mod).to receive(:zimbra_get_info).and_return(status: :malformed, reason: 'Synthetic stop after authentication')
+  end
+
+  %i[check run].each do |operation|
+    it "logs out after a normal authentication return during #{operation}" do
+      expect(mod).to receive(:close_session).with('audit-token')
+      if operation == :run
+        expect { mod.run }.to raise_error(Msf::Auxiliary::Failed)
+      else
+        expect(mod.check.code).to eq('unknown')
+      end
+    end
+
+    %i[interrupt kill].each do |cancellation|
+      it "closes the returned session on #{cancellation} at the authentication return during #{operation}" do
+        allow(mod).to receive(:zimbra_data_source_end_session).and_return(status: :success)
+        fired = false
+        requested = false
+        cancel_request = Queue.new
+        canceller = Thread.new do
+          target = cancel_request.pop
+          cancellation == :kill ? target.kill : target.raise(Interrupt, 'authentication return')
+          requested = true
+        end
+        tracer = TracePoint.new(:return) do |event|
+          next unless !fired && event.self.equal?(mod) && event.method_id == :zimbra_authenticate && event.return_value[:status] == :success
+
+          fired = true
+          cancel_request << Thread.current
+          Thread.pass until requested
+        end
+        worker = Thread.new do
+          tracer.enable { mod.public_send(operation) }
+        rescue Interrupt
+          nil
+        end
+        expect(worker.join(5)).to eq(worker)
+        expect(fired).to be(true)
+        expect(mod).to have_received(:zimbra_data_source_end_session).with('audit-token').once
+      ensure
+        tracer&.disable
+        worker&.kill
+        worker&.join
+        canceller&.kill
+        canceller&.join
+      end
+    end
+  end
+end
