@@ -16,7 +16,7 @@ module NATPMP::Packet
 
   def get_external_address(udp_sock, host, port, timeout=1)
     vprint_status("#{host}:#{port} - Probing NAT-PMP for external address")
-    udp_sock.sendto(external_address_request, host, port, 0)
+    udp_sock.send(external_address_request, 0, host, port)
     external_address = nil
     while (r = udp_sock.timed_recvfrom(12, timeout))
       (ver, op, result, epoch, external_address) = parse_external_address_response(r[0])
@@ -41,7 +41,7 @@ module NATPMP::Packet
     req = map_port_request(int_port, ext_port,
       Rex::Proto::NATPMP.const_get(datastore['PROTOCOL']), datastore['LIFETIME'])
     # send it
-    udp_sock.sendto(req, host, datastore['RPORT'], 0)
+    udp_sock.send(req, 0, host, datastore['RPORT'])
     # handle the reply
     while (r = udp_sock.timed_recvfrom(16, timeout))
       (_, _, result, _, _, actual_ext_port, _) = parse_map_port_response(r[0])

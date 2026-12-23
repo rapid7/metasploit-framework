@@ -76,7 +76,7 @@ class MetasploitModule < Msf::Post
           'PeerHost' => ip,
           'PeerPort' => port
         )
-        rudp.sendto('.', ip, port, 0) if rudp
+        rudp.send('.', 0, ip, port) if rudp
       rescue StandardError
         vprint_status("[#{num}:NATIVE] Error connecting to #{ip} #{proto}/#{port}")
       end
