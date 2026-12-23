@@ -34,7 +34,8 @@ jobs:
             driver: pg_ctl
           - os: ubuntu-24.04
             driver: pg_ctlcluster
-          - os: macos-15-intel
+          # Homebrew no longer provides Intel macOS bottles; source builds exceed the job timeout.
+          - os: macos-15
             driver: pg_ctl
           - os: windows-2022
             driver: pg_ctl
