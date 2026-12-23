@@ -567,6 +567,9 @@ NAVIGATION_CONFIG = [
                 title: 'How to use Fetch Payloads'
               },
               {
+                path: 'How-to-use-custom-payloads.md'
+              },
+              {
                 old_wiki_path: 'How-to-write-a-check()-method.md',
                 path: 'How-to-write-a-check-method.md'
               },
