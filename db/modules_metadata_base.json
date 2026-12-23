@@ -105557,7 +105557,7 @@
       "Unix In-Memory",
       "Linux Dropper"
     ],
-    "mod_time": "2026-12-08 15:52:41 +0000",
+    "mod_time": "2026-12-23 15:23:12 +0000",
     "path": "/modules/exploits/linux/snmp/awind_snmp_exec.rb",
     "is_install_path": true,
     "ref_name": "linux/snmp/awind_snmp_exec",
