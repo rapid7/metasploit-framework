@@ -185,35 +185,48 @@ class MetasploitModule < Msf::Post
         next
       end
 
-      IOC_IPS.each do |ip|
-        # Anchor to the client-address field so a request for /<ip> or a
-        # matching Referer / User-Agent does not false-positive. nginx's
-        # default combined log format places $remote_addr as the first
-        # whitespace-separated field.
-        hit = cmd_exec("grep -E -m1 '^#{Regexp.escape(ip)}[[:space:]]' #{log} 2>/dev/null")
-        next if hit.nil? || hit.strip.empty?
-
-        print_bad("Attacker IP #{ip} found in #{log}")
-        results << "log:#{log}:#{ip}"
-      end
-
-      # Bounded case-insensitive scan for the attacker-request header. Match
-      # the name only when it appears in a header-logged position: preceded by
-      # whitespace or a quote AND followed by '=', ':', or a quote. This
-      # avoids false positives on URLs like GET /x-vc-opt or query strings
-      # like ?x-vc-opt= which would otherwise match a whole-line grep. The
-      # header is only emitted in access logs when the nginx log_format
-      # includes $http_x_vc_opt or logs the header name literally; on log
-      # formats that do neither, this check is inconclusive by design.
-      header_hit = cmd_exec(
-        "grep -E -i -m1 '([[:space:]\"])#{IOC_LOG_HEADER}[[:space:]]*[\":=]' #{log} 2>/dev/null"
-      )
-      next if header_hit.nil? || header_hit.strip.empty?
-
-      print_bad("Attacker-request header '#{IOC_LOG_HEADER}' found in #{log}")
-      results << "log:#{log}:header=#{IOC_LOG_HEADER}"
+      results.concat(scan_log(log))
     end
     results
+  end
+
+  def scan_log(log)
+    hits = []
+
+    IOC_IPS.each do |ip|
+      # Anchor to the client-address field so a request for /<ip> or a
+      # matching Referer / User-Agent does not false-positive. nginx's
+      # default combined log format places $remote_addr as the first
+      # whitespace-separated field.
+      hit = cmd_exec("grep -E -m1 '^#{Regexp.escape(ip)}[[:space:]]' #{log} 2>/dev/null")
+      next if hit.nil? || hit.strip.empty?
+
+      print_bad("Attacker IP #{ip} found in #{log}")
+      hits << "log:#{log}:#{ip}"
+    end
+
+    # Bounded case-insensitive scan for the attacker-request header. Match
+    # the name only when it appears in a header-logged position: preceded by
+    # whitespace or a quote AND followed by '=', ':', or a quote. This
+    # avoids false positives on URLs like GET /x-vc-opt or query strings
+    # like ?x-vc-opt= which would otherwise match a whole-line grep. The
+    # header is only emitted in access logs when the nginx log_format
+    # includes $http_x_vc_opt or logs the header name literally; on log
+    # formats that do neither, this check is inconclusive by design.
+    header_hit = cmd_exec(
+      "grep -E -i -m1 '([[:space:]\"])#{IOC_LOG_HEADER}[[:space:]]*[\":=]' #{log} 2>/dev/null"
+    )
+    unless header_hit.nil? || header_hit.strip.empty?
+      print_bad("Attacker-request header '#{IOC_LOG_HEADER}' found in #{log}")
+      hits << "log:#{log}:header=#{IOC_LOG_HEADER}"
+    end
+
+    hits
+  rescue StandardError => e
+    print_warning("Error scanning #{log}; log check incomplete: #{e.message}")
+    elog("Failed to scan #{log}", error: e)
+    @probe_errors += 1
+    hits
   end
 
   # Confirm the session can actually read the log file. file? only reports

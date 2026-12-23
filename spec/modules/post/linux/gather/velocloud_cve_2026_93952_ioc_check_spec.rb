@@ -142,6 +142,14 @@ RSpec.describe 'post/linux/gather/velocloud_cve_2026_93952_ioc_check' do
       expect(subject.check_logs).to eq([])
       expect(subject.instance_variable_get(:@probe_errors)).to be >= 1
     end
+
+    it 'counts a session error during grep as a probe failure and continues' do
+      stub_readable_log_with { raise StandardError, 'session lost' }
+      allow(subject).to receive(:print_warning)
+      allow(subject).to receive(:elog)
+      expect(subject.check_logs).to eq([])
+      expect(subject.instance_variable_get(:@probe_errors)).to be >= 1
+    end
   end
 
   describe '#check_hashes' do
