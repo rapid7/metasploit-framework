@@ -2544,18 +2544,23 @@
     "type": "auxiliary",
     "author": [
       "Defused",
-      "sfewer-r7"
+      "sfewer-r7",
+      "Gwendal Guegniaud",
+      "Pouya Darabi"
     ],
-    "description": "This auxiliary module exploits an authentication bypass via path traversal vulnerability in the Fortinet\n          FortiWeb management interface to create a new local administrator user account. This vulnerability affects the\n          following versions:\n\n          * FortiWeb 8.0.0 through 8.0.1 (Patched in 8.0.2 and above)\n          * FortiWeb 7.6.0 through 7.6.4 (Patched in 7.6.5 and above)\n          * FortiWeb 7.4.0 through 7.4.9 (Patched in 7.4.10 and above)\n          * FortiWeb 7.2.0 through 7.2.11 (Patched in 7.2.12 and above)\n          * FortiWeb 7.0.0 through 7.0.11 (Patched in 7.0.12 and above)",
+    "description": "This module exploits path confusion in the Fortinet FortiWeb management interface\n          to create a local administrator. CVE-2025-64446 affects 8.0.0-8.0.1,\n          7.6.0-7.6.4, 7.4.0-7.4.9, 7.2.0-7.2.11, and 7.0.0-7.0.11.\n          CVE-2026-142383 bypasses the original fix and affects 8.0.2-8.0.5,\n          7.6.5-7.6.9, 7.4.10-7.4.13, and 7.2.12. The latter vulnerability is\n          fixed in 8.0.6, 7.6.10, 7.4.14, and 7.2.13. Unsupported 6.x firmware\n          can also expose the original bypass. The check reads protected system\n          information without creating an account.",
     "references": [
       "CVE-2025-64446",
+      "CVE-2026-142383",
       "EDB-52495",
       "EDB-52502",
       "URL-https://x.com/defusedcyber/status/1975242250373517373",
       "URL-https://github.com/watchtowrlabs/watchTowr-vs-Fortiweb-AuthBypass",
       "URL-https://www.pwndefend.com/2025/11/13/suspected-fortinet-zero-day-exploited-in-the-wild/",
       "URL-https://www.rapid7.com/blog/post/etr-critical-vulnerability-in-fortinet-fortiweb-exploited-in-the-wild/",
-      "URL-https://www.fortiguard.com/psirt/FG-IR-25-910"
+      "URL-https://www.fortiguard.com/psirt/FG-IR-25-910",
+      "URL-https://fortiguard.fortinet.com/psirt/FG-IR-26-280",
+      "URL-https://github.com/pouyadarabi/CVE-2026-142383"
     ],
     "platform": "",
     "arch": "",
@@ -2576,7 +2581,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-06-02 10:32:30 +0000",
+    "mod_time": "2026-12-16 17:42:56 +0000",
     "path": "/modules/auxiliary/admin/http/fortinet_fortiweb_create_admin.rb",
     "is_install_path": true,
     "ref_name": "admin/http/fortinet_fortiweb_create_admin",
@@ -2589,10 +2594,12 @@
       ],
       "Reliability": [],
       "SideEffects": [
-        "ioc-in-logs"
+        "ioc-in-logs",
+        "config-changes"
       ],
       "RelatedModules": [
-        "exploit/linux/http/fortinet_fortiweb_rce"
+        "exploit/linux/http/fortinet_fortiweb_rce",
+        "exploit/linux/http/fortinet_fortiweb_wvs_rce"
       ]
     },
     "session_types": false,
@@ -80174,7 +80181,7 @@
       "FortiWeb 8.x",
       "FortiWeb 7.x and 6.x"
     ],
-    "mod_time": "2026-06-02 10:32:30 +0000",
+    "mod_time": "2026-12-16 17:42:56 +0000",
     "path": "/modules/exploits/linux/http/fortinet_fortiweb_rce.rb",
     "is_install_path": true,
     "ref_name": "linux/http/fortinet_fortiweb_rce",
@@ -80192,11 +80199,83 @@
         "ioc-in-logs"
       ],
       "RelatedModules": [
-        "auxiliary/admin/http/fortinet_fortiweb_create_admin"
+        "auxiliary/admin/http/fortinet_fortiweb_create_admin",
+        "exploit/linux/http/fortinet_fortiweb_wvs_rce"
       ]
     },
     "session_types": false,
     "needs_cleanup": null
+  },
+  "exploit_linux/http/fortinet_fortiweb_wvs_rce": {
+    "name": "Fortinet FortiWeb WVS History Command Injection",
+    "fullname": "exploit/linux/http/fortinet_fortiweb_wvs_rce",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-03-10",
+    "type": "exploit",
+    "author": [
+      "Loic Pantano",
+      "Gwendal Guegniaud",
+      "Pouya Darabi",
+      "bwatters-r7"
+    ],
+    "description": "This module chains the FortiWeb management API authentication bypass\n          CVE-2026-142383 (or CVE-2025-64446 on older releases) with an OS command\n          injection in the web vulnerability scanner's history-delete endpoint.\n          It creates a temporary administrator, logs in, and executes a Unix\n          command payload as root. Cleanup removes the temporary account and\n          Python bootstrap. The appliance must provide curl and a Python 3\n          interpreter named python. No existing scan history is required.\n\n          The observed WVS command injection and fixed-release behavior strongly\n          support attribution to CVE-2025-66178. The advisory lists 8.0.0-8.0.2,\n          7.6.0-7.6.6, 7.4.0-7.4.11, 7.2.0-7.2.12, and 7.0.0-7.0.12 as\n          affected. The complete chain has been tested on the unmodified 7.6.5\n          build1080 and 8.0.1 build0047 Hyper-V appliances. The history command\n          injection was verified fixed on 8.0.3 build0086; a static comparison\n          of that build's CGI has not been obtained.",
+    "references": [
+      "CVE-2025-66178",
+      "CVE-2026-142383",
+      "CVE-2025-64446",
+      "URL-https://fortiguard.fortinet.com/psirt/FG-IR-26-088",
+      "URL-https://fortiguard.fortinet.com/psirt/FG-IR-26-280",
+      "URL-https://www.fortiguard.com/psirt/FG-IR-25-910",
+      "URL-https://github.com/pouyadarabi/CVE-2026-142383"
+    ],
+    "platform": "Unix",
+    "arch": "cmd",
+    "rport": 443,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "FortiWeb 7.x and 8.x Unix Command"
+    ],
+    "mod_time": "2026-12-21 17:45:28 +0000",
+    "path": "/modules/exploits/linux/http/fortinet_fortiweb_wvs_rce.rb",
+    "is_install_path": true,
+    "ref_name": "linux/http/fortinet_fortiweb_wvs_rce",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk",
+        "config-changes"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "RelatedModules": [
+        "auxiliary/admin/http/fortinet_fortiweb_create_admin",
+        "exploit/linux/http/fortinet_fortiweb_rce"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": true
   },
   "exploit_linux/http/fritzbox_echo_exec": {
     "name": "Fritz!Box Webcm Unauthenticated Command Injection",
