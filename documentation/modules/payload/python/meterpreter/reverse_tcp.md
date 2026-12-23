@@ -11,7 +11,7 @@ for all of them.
 
 The Python Meterpreter is suitable for any systems that support Python. Some operating
 systems such as Ubuntu, Debian, Arch Linux, and OS X have it by default. The Python
-Meterpreter supports the CPython implementation versions 2.5-2.7 and 3.1+.
+Meterpreter supports the CPython implementation versions 2.6-2.7 and 3.1+.
 
 ## Deploying python/meterpreter/reverse_tcp
 
