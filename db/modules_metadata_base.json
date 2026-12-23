@@ -12274,6 +12274,90 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_admin/smtp/zimbra_ical_calendar_forgery": {
+    "name": "Zimbra iCalendar Sender Authorization Failures",
+    "fullname": "auxiliary/admin/smtp/zimbra_ical_calendar_forgery",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "Crypto-Cat"
+    ],
+    "description": "Zimbra processes iCalendar MIME parts while delivering email. Three\n          affected paths fail to bind the message sender to the organizer or\n          attendee named inside the component.\n\n          PHANTOM_INJECT sends a fresh REQUEST under an attacker-selected organizer.\n          With automatic invitation insertion enabled, this creates a Calendar item\n          and optional reminder in the target mailbox. RSVP_FORGE sends a REPLY that\n          changes another attendee's participation status in the organizer's event.\n          CANCEL_MODIFY sends a current or newer CANCEL to move an attendee's event\n          to Trash, or a REQUEST to replace its meeting details.\n\n          All actions use the distinct MAILFROM value as both the RFC sender and SMTP\n          envelope sender. Optional owner-authorized SOAP checks inspect the resulting\n          Calendar state. Cancellation and RSVP changes are reported as observations\n          because they cannot be attributed to the submitted message from state alone.\n          The module was tested on\n          Zimbra 10.1.16, 10.1.21, 10.1.22, and 10.1.23. The introduced and fixed releases\n          are unknown.",
+    "references": [
+      "CVE-2026-93627",
+      "CVE-2026-93628",
+      "CVE-2026-93629",
+      "URL-https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2/",
+      "URL-https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93627.md",
+      "URL-https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93628.md",
+      "URL-https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93629.md"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 25,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443,
+      25,
+      465,
+      587,
+      2525,
+      25025,
+      25000
+    ],
+    "autofilter_services": [
+      "http",
+      "https",
+      "smtp",
+      "smtps"
+    ],
+    "targets": null,
+    "mod_time": "2026-12-23 11:11:37 +0000",
+    "path": "/modules/auxiliary/admin/smtp/zimbra_ical_calendar_forgery.rb",
+    "is_install_path": true,
+    "ref_name": "admin/smtp/zimbra_ical_calendar_forgery",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "event-dependent"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk",
+        "screen-effects"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": [
+      {
+        "name": "CANCEL_MODIFY",
+        "description": "Cancel or replace an existing attendee event"
+      },
+      {
+        "name": "PHANTOM_INJECT",
+        "description": "Create a meeting under an attacker-selected organizer"
+      },
+      {
+        "name": "RSVP_FORGE",
+        "description": "Forge an attendee response in an existing organizer event"
+      }
+    ]
+  },
   "auxiliary_admin/sunrpc/solaris_kcms_readfile": {
     "name": "Solaris KCMS + TTDB Arbitrary File Read",
     "fullname": "auxiliary/admin/sunrpc/solaris_kcms_readfile",
