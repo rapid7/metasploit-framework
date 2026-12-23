@@ -64,15 +64,19 @@ class JobContainer < Hash
     j.jid
   end
 
+  # Stops the job with the supplied name and forces it to cleanup. Stopping
+  # the job also leads to its removal, even if cleanup raises an error.
   #
-  # Stops the job with the supplied name and forces it to cleanup.  Stopping
-  # the job also leads to its removal.
-  #
+  # @param jid [String, Integer] Job identifier.
+  # @return [Object, nil] Removed job instance, or `nil` if not found.
   def stop_job(jid)
     if (j = self[jid.to_s])
-      j.stop
-
-      remove_job(j)
+      begin
+        j.stop
+      ensure
+        removed = remove_job(j)
+      end
+      removed
     end
   end
 
@@ -94,6 +98,18 @@ class JobContainer < Hash
       list << [sidx, self[sidx]]
     end
     list.each(&block)
+  end
+
+  # Overrides the builtin 'each_key' operator so removing jobs during iteration
+  # does not mutate the live hash iterator.
+  #
+  # @yieldparam key [String] Job identifier key.
+  # @return [Enumerator, Rex::JobContainer]
+  def each_key(&block)
+    return enum_for(:each_key) unless block_given?
+
+    keys.sort.each(&block)
+    self
   end
 
 protected
