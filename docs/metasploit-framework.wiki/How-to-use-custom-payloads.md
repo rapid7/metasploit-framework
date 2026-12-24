@@ -26,7 +26,7 @@ One thing to keep in mind about all of these interfaces: the framework does not 
 * `PAYLOADFILE` - A local file whose contents are read as raw binary and used as the payload.
 * `PAYLOADSTR` - A string used directly as the payload.
 
-Set one or the other; if both are set, `PAYLOADSTR` takes precedence. `generic/custom` returns the content unchanged and lists only the `none` encoder as compatible, so automatic encoder selection will not transform it. The final payload can still be changed by the exploit: `PrependEncoder` and `AppendEncoder` bytes are added around the payload, and an explicitly configured `ENCODER` can be used instead of the compatible encoder list. Because `generic/custom` has no transport of its own, no payload handler is started and no session is created. You would use it when an exploit simply needs raw payload content, including when a target treats a `PAYLOADSTR` string as a command.
+Set one or the other; if both are set, `PAYLOADSTR` takes precedence. `generic/custom` returns the content unchanged, but payload generation can still transform it: the framework may automatically encode the content to avoid an exploit's bad characters, and an explicitly configured `ENCODER` is used as well. `PrependEncoder` and `AppendEncoder` bytes are also added around the payload. Because `generic/custom` has no transport of its own, no payload handler is started and no session is created. You would use it when an exploit simply needs raw payload content, including when a target treats a `PAYLOADSTR` string as a command.
 
 As with other generic payloads, the target platform and architecture come from the `PLATFORM` and `ARCH` options, or from the associated exploit's target.
 
@@ -45,7 +45,7 @@ These stages can be paired with the standard Windows stagers, producing payloads
 
 See [[How to use Fetch Payloads|./How-to-use-fetch-payloads.md]] for how fetch payloads work.
 
-All of the stage-based payloads above are limited to Windows, x86 and x64.
+The stage-based payloads above are limited to Windows, x86 and x64.
 
 Stages based on `Msf::Payload::Custom` use the `custom` session type, which exists only to acknowledge delivery. As soon as the stage has been sent, the session cleans itself up, prints `Custom stage sent; session has been closed`, and closes the connection. There is no interactive or post-exploitation session to work with afterwards.
 
@@ -55,7 +55,7 @@ Stages based on `Msf::Payload::Custom` use the `custom` session type, which exis
 
 When `EXE::Custom` points at a local file, an exploit that would normally generate a payload executable or DLL delivers that file's contents instead. Two things follow from that:
 
-* Reading the file sets `DisablePayloadHandler` and prints `Using custom payload <path>, no handler will be created!`. Because setup runs before the exploit itself, a payload handler may already have been started for the selected payload and can remain open until the module cleans up. The framework does not wait for a session from the delivered file, so any callback behavior has to be handled outside of the framework.
+* Reading the file sets `DisablePayloadHandler` and prints `Using custom payload <path>, no handler will be created!`. Because setup runs before the exploit itself, a payload handler may already have been started for the selected payload; it can accept a compatible callback and can remain open until the module cleans up. The framework normally does not wait for a session from the delivered file, although `ForceBlocking` can make it wait. Handling the callback outside the framework is an option, not a requirement.
 * The payload you selected for the exploit is not embedded in the delivered file. Matching the file's format and architecture to the target is entirely up to you. A few modules place additional requirements on custom binaries - some of the UAC bypass modules, for example, expect a DLL - and document them in their own module documentation.
 
 `MSI::Custom` works the same way for modules that generate MSI packages: the file at the given path is used in place of a generated MSI.
