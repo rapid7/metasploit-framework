@@ -77,6 +77,10 @@ module Metasploit
                 result_options[:connection] = client.sock
                 retain_client = true
               end
+            elsif client.initial_connection_info[:no_reply]
+              # the server never answered the login, so this says nothing about the credential
+              result_options[:status] = Metasploit::Model::Login::Status::UNABLE_TO_CONNECT
+              result_options[:proof] = client.initial_connection_info[:errors].first
             else
               result_options[:status] = Metasploit::Model::Login::Status::INCORRECT
             end
