@@ -17,7 +17,7 @@ class MetasploitModule < Msf::Auxiliary
                         on the internal network using the Emby SSRF vulnerability (CVE-2020-26948).',
       'Author' => 'Btnz',
       'License' => MSF_LICENSE,
-      'Disclosure Date' => '2020-10-01',
+      'DisclosureDate' => '2020-07-22',
       'Notes' => {
         'Stability' => [],
         'SideEffects' => [],
@@ -69,33 +69,33 @@ class MetasploitModule < Msf::Auxiliary
 
       # Check to see if the captured headers are populated
       if server_header.nil? && location_header.nil?
-        vprint_error("#{target_host}:#{p} No HTTP headers")
+        vprint_error("Port #{p}: No HTTP headers")
       end
 
       # If the body is blank, just stop now as there is no chance of a title
-      vprint_error("#{target_host}:#{p} No webpage body") if res.body.nil?
+      vprint_error("Port #{p}: No webpage body") if res.body.nil?
 
       # Very basic, just match the first title tag we come to. If the match fails,
       # there is no chance that we will have a title
       rx = %r{<title>[\n\t\s]*(?<title>.+?)[\s\n\t]*</title>}im.match(res.body.to_s)
       unless rx
-        vprint_error("#{target_host}:#{p} No webpage title")
+        vprint_error("Port #{p}: No webpage title")
         next
       end
 
       # Last bit of logic to capture the title
       rx[:title].strip!
       if rx[:title].empty?
-        vprint_error("#{target_host}:#{p} No webpage title")
+        vprint_error("Port #{p}: No webpage title")
         next
       end
 
       rx_title = Rex::Text.html_decode(rx[:title])
       if datastore['SHOW_TITLES']
-        print_good("#{target_host}:#{p} Title: #{rx_title}")
-        print_good("#{target_host}:#{p}     HTTP Code: #{res.code}")
-        print_good("#{target_host}:#{p}     Location Header: #{location_header}")
-        print_good("#{target_host}:#{p}     Server Header: #{server_header}")
+        print_good("Port #{p} Title: #{rx_title}")
+        print_good("Port #{p}     HTTP Code: #{res.code}")
+        print_good("Port #{p}     Location Header: #{location_header}")
+        print_good("Port #{p}     Server Header: #{server_header}")
       end
       if datastore['STORE_NOTES']
         notedata = { code: res.code, port: p, server: server_header, title: rx_title, redirect: location_header }

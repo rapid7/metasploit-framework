@@ -27,6 +27,8 @@ class MetasploitModule < Msf::Auxiliary
           ['CVE', '2024-4040'],
           ['URL', 'https://attackerkb.com/topics/20oYjlmfXa/cve-2024-4040/rapid7-analysis']
         ],
+        'DisclosureDate' => '2024-04-18',
+        'DefaultOptions' => { 'RPORT' => 8080 },
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           # The CrushFTP.log file will contain a log of the HTTP requests
@@ -40,7 +42,6 @@ class MetasploitModule < Msf::Auxiliary
 
     register_options(
       [
-        Opt::RPORT(8080),
         OptBool.new('STORE_LOOT', [true, 'Store the target file as loot', false]),
         OptString.new('TARGETFILE', [true, 'The target file to read. This can be a full path, a relative path, or a network share path (if firewalls permit). Files containing binary data may not be read accurately', 'users/MainUsers/groups.XML']),
         OptString.new('TARGETURI', [true, 'The URI path to CrushFTP', '/']),

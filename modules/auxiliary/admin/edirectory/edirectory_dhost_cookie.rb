@@ -23,6 +23,7 @@ class MetasploitModule < Msf::Auxiliary
         ],
         'Author' => 'hdm',
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2009-11-13',
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'SideEffects' => [],

@@ -142,7 +142,7 @@ class MetasploitModule < Msf::Auxiliary
 
       if !@connected
         if last_str
-          print_status("The service may have crashed: iteration:#{interection - 1} String=''#{last_str}'' error=#{last_err}")
+          print_status("The service may have crashed: iteration:#{interaction - 1} String=''#{last_str}'' error=#{last_err}")
         else
           print_status("Could not connect to the service: #{last_err}")
         end

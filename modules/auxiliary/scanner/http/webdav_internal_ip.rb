@@ -18,6 +18,7 @@ class MetasploitModule < Msf::Auxiliary
       'Description' => 'Detect webservers internal IPs though WebDAV',
       'Author' => ['et'],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2002-03-05',
       'References' => [
         [ 'CVE', '2002-0422' ]
       ]

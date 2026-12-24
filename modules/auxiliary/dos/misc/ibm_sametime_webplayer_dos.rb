@@ -137,8 +137,8 @@ class MetasploitModule < Msf::Auxiliary
       vprint_status('User appears to be currently offline or not in a Sametime video session')
       return true
     elsif res =~ /200 OK/i
-      vrint_error("#{peer} - DoS packet unsuccessful. Response received (200)")
-      vrint_status("#{peer} - Check user is running an effected version of IBM Lotus Sametime WebPlayer")
+      vprint_error('DoS packet unsuccessful. Response received (200)')
+      vprint_status('Check user is running an affected version of IBM Lotus Sametime WebPlayer')
       return false
     else
       vprint_status('Unexpected response')

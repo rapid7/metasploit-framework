@@ -87,11 +87,11 @@ RSpec.describe Rex::Proto::X11::Extension do
     end
   end
 
-  describe 'X11ExtensionToggleReply' do
+  describe 'X11ExtensionToggleResponse' do
     context '#read' do
-      it do
-        request = Rex::Proto::X11::Extension::X11ExtensionToggleReply.read(enable_resp)
-        expect(request.reply_sequence_number).to eq(2)
+      it 'reads the sequence number and maximum request length' do
+        request = Rex::Proto::X11::Extension::X11ExtensionToggleResponse.read(enable_resp)
+        expect(request.sequence_number).to eq(2)
         expect(request.maximum_request_length).to eq(4194303)
       end
     end

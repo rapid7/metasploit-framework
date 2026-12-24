@@ -25,7 +25,13 @@ class MetasploitModule < Msf::Auxiliary
         'Campbell Murray',
         'xistence <xistence[at]0x90.nl>',
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '1999-01-01',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
+      }
     )
 
     register_options(

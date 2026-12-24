@@ -31,6 +31,7 @@ class MetasploitModule < Msf::Auxiliary
       },
       'Author' => [ 'CG', 'nebulus' ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2010-08-10',
       'References' => [
         [ 'CVE', '2010-2861' ],
         [ 'BID', '42342' ],

@@ -29,6 +29,7 @@ class MetasploitModule < Msf::Auxiliary
         ],
         'Author' => 'Matteo Cantoni <goony[at]nothink.org>',
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '1999-01-01',
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'SideEffects' => [],

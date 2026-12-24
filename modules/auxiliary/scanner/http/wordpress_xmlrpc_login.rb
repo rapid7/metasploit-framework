@@ -26,6 +26,7 @@ class MetasploitModule < Msf::Auxiliary
           'Cenk Kalpakoglu <cenk.kalpakoglu[at]gmail.com>',
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2000-02-04',
         'References' => [
           ['URL', 'https://wordpress.org/'],
           ['URL', 'http://www.ethicalhack3r.co.uk/security/introduction-to-the-wordpress-xml-rpc-api/'],

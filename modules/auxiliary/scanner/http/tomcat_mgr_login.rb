@@ -49,7 +49,8 @@ class MetasploitModule < Msf::Auxiliary
         [ 'CVE', '1999-0502'] # Weak password
       ],
       'Author' => [ 'MC', 'Matteo Cantoni <goony[at]nothink.org>', 'jduck' ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2009-11-09',
     )
 
     register_options(

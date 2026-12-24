@@ -23,6 +23,12 @@ class MetasploitModule < Msf::Auxiliary
         [ 'BID', '47842' ],
         [ 'URL', 'http://www.indusoft.com/hotfixes/hotfixes.php' ]
       ],
+      'DisclosureDate' => '2011-05-04',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
+      },
       'Author' => [
         'Unknown', # Vulnerability discovery
         'juan vazquez' # Metasploit module

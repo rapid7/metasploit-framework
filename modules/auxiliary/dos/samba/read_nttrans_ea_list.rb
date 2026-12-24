@@ -47,6 +47,7 @@ class MetasploitModule < Msf::Auxiliary
           ['EDB', '27778'],
           ['CVE', '2013-4124']
         ],
+        'DisclosureDate' => '2013-08-05',
         'Notes' => {
           'Stability' => [CRASH_SERVICE_DOWN],
           'SideEffects' => [],

@@ -39,15 +39,16 @@ class MetasploitModule < Msf::Auxiliary
         'Erik Wynter', # @wyntererik - additional research and Metasploit
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2020-05-05',
+      'DefaultOptions' => { 'RPORT' => 29118 },
       'References' => [
         ['CVE', '2020-11532'],
         ['PACKETSTORM', '157609'],
-      ],
+      ]
     )
     register_options [
       OptString.new('CONFIG_FILE', [false, 'YAML file specifying the data repositories (tables) and fields (columns) to dump', File.join(Msf::Config.data_directory, 'exploits', 'manageengine_xnode', 'CVE-2020-11532', 'adaudit_plus_xnode_conf.yaml')]),
-      OptBool.new('DUMP_ALL', [false, 'Dump all data from the available data repositories (tables). If true, CONFIG_FILE will be ignored.', false]),
-      Opt::RPORT(29118)
+      OptBool.new('DUMP_ALL', [false, 'Dump all data from the available data repositories (tables). If true, CONFIG_FILE will be ignored.', false])
     ]
   end
 

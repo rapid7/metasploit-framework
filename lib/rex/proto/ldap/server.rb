@@ -43,7 +43,7 @@ module Rex
           end
 
           def write(data)
-            srvsock.sendto(data, peerhost, peerport)
+            srvsock.send(data, 0, peerhost, peerport)
           end
         end
 

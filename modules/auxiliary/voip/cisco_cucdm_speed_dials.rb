@@ -25,6 +25,7 @@ class MetasploitModule < Msf::Auxiliary
           ['BID', '68331']
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2014-07-02',
         'Actions' => [
           [ 'List', { 'Description' => 'Getting the speeddials for the MAC address' } ],
           [ 'Modify', { 'Description' => 'Modifying a speeddial for the MAC address' } ],

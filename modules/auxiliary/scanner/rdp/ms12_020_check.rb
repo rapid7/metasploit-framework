@@ -29,10 +29,11 @@ class MetasploitModule < Msf::Auxiliary
           'Brandon McCann "zeknox" <bmccann[at]accuvant.com>'
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2012-03-13',
         'Notes' => {
-          'Reliability' => UNKNOWN_RELIABILITY,
-          'Stability' => UNKNOWN_STABILITY,
-          'SideEffects' => UNKNOWN_SIDE_EFFECTS
+          'Stability' => [CRASH_SAFE],
+          'SideEffects' => [IOC_IN_LOGS],
+          'Reliability' => []
         }
       )
     )

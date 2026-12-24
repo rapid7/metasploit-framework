@@ -21,6 +21,7 @@ class MetasploitModule < Msf::Auxiliary
           'jjarmoc' # improvements
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2013-01-08',
         'References' => [
           ['CVE', '2013-0156'],
           ['URL', 'https://www.rapid7.com/blog/post/2013/01/09/serialization-mischief-in-ruby-land-cve-2013-0156/']
