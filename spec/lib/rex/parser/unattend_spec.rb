@@ -27,6 +27,36 @@ RSpec.describe Rex::Parser::Unattend do
       expect(results[0]['password']).to eq('Password1')
     end
 
+    context 'with domain accounts' do
+      def parse_domain_accounts(lists)
+        described_class.parse(REXML::Document.new(<<~XML))
+          <unattend><settings><component><UserAccounts><DomainAccounts>
+            #{lists}
+          </DomainAccounts></UserAccounts></component></settings></unattend>
+        XML
+      end
+
+      let(:alice) { '<DomainAccount><Name>alice</Name><Group>Administrators</Group></DomainAccount>' }
+      let(:bob) { '<DomainAccount><Name>bob</Name><Group>Backup Operators</Group></DomainAccount>' }
+      let(:alice_result) { { 'type' => 'domain', 'username' => 'alice', 'group' => 'Administrators' } }
+      let(:bob_result) { { 'type' => 'domain', 'username' => 'bob', 'group' => 'Backup Operators' } }
+
+      it 'returns every account in a list' do
+        xml = "<DomainAccountList><Domain>Fabrikam.com</Domain>#{alice}#{bob}</DomainAccountList>"
+        expect(parse_domain_accounts(xml)).to eq([alice_result, bob_result])
+      end
+
+      it 'returns the accounts from every list' do
+        xml = "<DomainAccountList>#{alice}</DomainAccountList><DomainAccountList>#{bob}</DomainAccountList>"
+        expect(parse_domain_accounts(xml)).to eq([alice_result, bob_result])
+      end
+
+      it 'returns nothing for a list without accounts' do
+        xml = '<DomainAccountList><Domain>Fabrikam.com</Domain></DomainAccountList>'
+        expect(parse_domain_accounts(xml)).to be_empty
+      end
+    end
+
     pos_xmls = [dj, b64, comb, std, lng]
 
     neg_xmls = [insecure]

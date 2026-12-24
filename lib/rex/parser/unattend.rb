@@ -117,10 +117,12 @@ class Unattend
       #
       when account_types[1]  #DomainAccounts
         element.elements.each do |account_list|
-          name = account_list.elements['DomainAccount/Name'].get_text.value rescue ''
-          group = account_list.elements['DomainAccount/Group'].get_text.value rescue 'true'
+          account_list.get_elements('DomainAccount').each do |account|
+            name = account.elements['Name'].get_text.value rescue ''
+            group = account.elements['Group'].get_text.value rescue 'true'
 
-          results << {'type' => 'domain', 'username' => name, 'group' => group}
+            results << {'type' => 'domain', 'username' => name, 'group' => group}
+          end
         end
       #
       # Extract the username/password from LocalAccounts
