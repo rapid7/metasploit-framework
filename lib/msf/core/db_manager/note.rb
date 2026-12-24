@@ -64,6 +64,7 @@ module Msf::DBManager::Note
   # +:data+::       whatever it is you're making a note of
   # +:port+::       along with +:host+ and +:proto+, a service to associate with this Note
   # +:proto+::      along with +:host+ and +:port+, a service to associate with this Note
+  # +:host_only+::  when no service is given, only match an existing Note that has no service either
   # +:update+::     what to do in case a similar Note exists, see below
   #
   # The +:update+ option can have the following values:
@@ -158,7 +159,7 @@ module Msf::DBManager::Note
 
     conditions = { :ntype => ntype }
     conditions[:host_id] = host[:id] if host
-    conditions[:service_id] = service[:id] if service
+    conditions[:service_id] = service&.id if service || opts[:host_only]
     conditions[:vuln_id] = opts[:vuln_id]
 
     case mode.to_sym

@@ -1051,6 +1051,141 @@ RSpec.shared_examples_for 'Msf::DBManager::Import::MetasploitFramework::XML' do
       end
     end
 
+    context 'with an export of vulns and notes on several services' do
+      let(:source_workspace) do
+        FactoryBot.create(:mdm_workspace)
+      end
+
+      let(:source_host) do
+        FactoryBot.create(:mdm_host, workspace: source_workspace)
+      end
+
+      let(:data) do
+        Tempfile.create('msf_export') do |file|
+          Msf::DBExport.new(source_workspace).to_xml_file(file.path)
+          File.binread(file.path)
+        end
+      end
+
+      def vulns_in(workspace)
+        workspace.vulns.reload.map { |vuln| [vuln.service&.port, vuln.name, vuln.info, vuln.vuln_attempts.count] }
+      end
+
+      def notes_in(workspace)
+        workspace.notes.reload.map { |note| [note.service&.port, note.vuln&.info, note.ntype, note.data] }
+      end
+
+      def web_vulns_in(workspace)
+        workspace.web_vulns.reload.map { |vuln| [vuln.web_site.service.port, vuln.name, vuln.path] }
+      end
+
+      before(:example) do
+        [80, 443].each do |port|
+          service = FactoryBot.create(:mdm_service, host: source_host, port: port, proto: 'tcp', name: 'http')
+          vuln = FactoryBot.create(:mdm_vuln, host: source_host, service: service, name: 'Default password', info: "Port #{port}")
+          vuln.vuln_attempts.create!(attempted_at: Time.now.utc, exploited: false)
+          source_workspace.notes.create!(host: source_host, service: service, ntype: 'http.title', data: { title: "Port #{port}" })
+          %w[first second].each do |text|
+            source_workspace.notes.create!(vuln: vuln, ntype: 'vuln.comment', data: { text: text })
+          end
+          web_site = FactoryBot.create(:mdm_web_site, service: service, vhost: source_host.address.to_s)
+          FactoryBot.create(:mdm_web_vuln, web_site: web_site, name: 'XSS', path: '/search')
+        end
+        FactoryBot.create(:mdm_vuln, host: source_host, service: nil, name: 'Missing patch', info: 'Host')
+        %w[alice bob].each do |user|
+          source_workspace.notes.create!(host: source_host, ntype: 'smb.user', data: { user: user })
+        end
+      end
+
+      it 'keeps every vuln on its service' do
+        import_msf_xml
+
+        expect(vulns_in(workspace)).to match_array(vulns_in(source_workspace))
+        expect(workspace.vulns.count).to eq(3)
+      end
+
+      it 'keeps every note on its service or vuln' do
+        import_msf_xml
+
+        expect(notes_in(workspace)).to match_array(notes_in(source_workspace))
+        expect(workspace.notes.count).to eq(8)
+      end
+
+      it 'keeps every web vuln on its service' do
+        import_msf_xml
+
+        expect(web_vulns_in(workspace)).to match_array(web_vulns_in(source_workspace))
+      end
+
+      it 'does not duplicate vulns or notes when imported twice' do
+        import_msf_xml
+
+        counts = -> { [workspace.vulns.count, workspace.notes.count, workspace.services.count] }
+
+        expect { db_manager.import_msf_xml(data: data, workspace: workspace) }.not_to(change(&counts))
+      end
+
+      context 'with the same vulns and note on the host too' do
+        before(:example) do
+          ref = FactoryBot.create(:mdm_ref, name: 'CVE-2020-0001')
+          service = source_host.services.find_by(port: 80)
+          [service, nil].each do |vuln_service|
+            info = vuln_service ? 'Service' : 'Host'
+            FactoryBot.create(:mdm_vuln, host: source_host, service: vuln_service, name: "#{info} CVE", info: "#{info} CVE").refs << ref
+          end
+          vuln = FactoryBot.create(:mdm_vuln, host: source_host, service: nil, name: 'Default password', info: 'Host password')
+          source_workspace.notes.create!(vuln: vuln, ntype: 'vuln.comment', data: { text: 'host' })
+          source_workspace.notes.create!(host: source_host, ntype: 'http.title', data: { title: 'Port 80' })
+        end
+
+        it 'keeps the host vulns separate' do
+          import_msf_xml
+
+          expect(vulns_in(workspace)).to match_array(vulns_in(source_workspace))
+        end
+
+        it 'keeps the host notes separate' do
+          import_msf_xml
+
+          expect(notes_in(workspace)).to match_array(notes_in(source_workspace))
+        end
+
+        it 'does not add or move any of them when imported twice' do
+          import_msf_xml
+          db_manager.import_msf_xml(data: data, workspace: workspace)
+
+          expect(notes_in(workspace)).to match_array(notes_in(source_workspace))
+          expect(workspace.vulns.reload.map { |vuln| [vuln.service&.port, vuln.info] }).to match_array(source_workspace.vulns.map { |vuln| [vuln.service&.port, vuln.info] })
+        end
+      end
+
+      context 'without service ids' do
+        let(:data) do
+          super().gsub(%r{<service-id>.*?</service-id>}, '')
+        end
+
+        it 'imports the vulns and notes on the host' do
+          import_msf_xml
+
+          expect(workspace.vulns.map { |vuln| [vuln.service, vuln.name] }).to match_array([[nil, 'Default password'], [nil, 'Missing patch']])
+          expect(workspace.notes.where(ntype: 'http.title').map { |note| [note.service, note.data] }).to match_array([[nil, { title: 'Port 80' }], [nil, { title: 'Port 443' }]])
+        end
+
+        context 'or ids on the services' do
+          let(:data) do
+            super().gsub(%r{(<service>\s*)<id>.*?</id>}, '\1')
+          end
+
+          it 'does not link them to an unrelated service' do
+            import_msf_xml
+
+            expect(workspace.vulns.where.not(service_id: nil)).to be_empty
+            expect(workspace.notes.where.not(service_id: nil)).to be_empty
+          end
+        end
+      end
+    end
+
     context 'with web_forms/web_form elements' do
       let(:data) do
         xml.tag!('MetasploitV4') do
