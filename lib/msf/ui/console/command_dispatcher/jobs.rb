@@ -36,7 +36,7 @@ module Msf
             "-v" => [ false, "Print more detailed info.  Use with -i and -l"  ],
             "-p" => [ true,  "Add persistence to job by job ID"               ],
             "-P" => [ false, "Persist all running jobs on restart."           ],
-            "-S" => [ true,  "Row search filter."                             ]
+            ["-S", "--search"] => [ true, "Row search filter.", "<filter>"    ]
           )
 
           def commands
@@ -121,6 +121,7 @@ module Msf
             kill_job = false
             job_id = nil
             job_list = nil
+            search_term = nil
 
             # Parse the command options
             @@jobs_opts.parse(args) do |opt, _idx, val|
@@ -172,7 +173,7 @@ module Msf
             end
 
             if dump_list
-              print("\n#{Serializer::ReadableText.dump_jobs(framework, verbose)}\n")
+              print("\n#{Serializer::ReadableText.dump_jobs(framework, verbose, search_term: search_term)}\n")
             end
             if dump_info
               if job_id && framework.jobs[job_id.to_s]
