@@ -37,6 +37,7 @@ module Auxiliary::IAX2
     @iax.shutdown if @iax
     @iax = Rex::Proto::IAX2::Client.new(
       :server_host    => datastore['IAX_HOST'],
+      :server_port    => datastore['IAX_PORT'],
       :username       => datastore['IAX_USER'],
       :password       => datastore['IAX_PASS'],
       :caller_name    => datastore['IAX_CID_NAME'],
