@@ -26,6 +26,12 @@ RSpec.describe Msf::Auxiliary::Redis do
       end
     end
 
+    context 'given an array with an empty bulk string' do
+      it 'returns an empty string for it' do
+        expect(subject.parse_redis_response("*3\r\n$5\r\ntoken\r\n$0\r\n\r\n$4\r\nrole")).to eql(['token', '', 'role'])
+      end
+    end
+
     context "given a nested array" do
       it "correctly parses it" do
         expect(subject.parse_redis_response("*2\r\n$1\r\n0\r\n*1\r\n$4\r\ntest\r\njunk")).to eql(["0",["test"]])
