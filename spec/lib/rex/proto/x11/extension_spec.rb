@@ -19,6 +19,18 @@ RSpec.describe Rex::Proto::X11::Extension do
     "\x62\x00\x05\x00\t\x00\x00\x00XKEYBOARD\x00\x00\x00"
   end
 
+  let(:query_extension_xtest) do
+    "\x62\x00\x04\x00\x05\x00\x00\x00XTEST\x00\x00\x00"
+  end
+
+  let(:query_extension_xinput) do
+    "\x62\x00\x06\x00\x0f\x00\x00\x00XInputExtension\x00"
+  end
+
+  let(:query_extension_ge) do
+    "\x62\x00\x08\x00\x17\x00\x00\x00Generic Event Extension\x00"
+  end
+
   let(:query_extension_resp) do
     "\x01\x00\x01\x00\x00\x00\x00\x00\x01\x86\x00\x00\x00\x00\x00\x00" \
     "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
@@ -55,6 +67,45 @@ RSpec.describe Rex::Proto::X11::Extension do
       it do
         request = Rex::Proto::X11::Extension::X11QueryExtensionRequest.new(extension: 'XKEYBOARD')
         expect(request.to_binary_s).to eq(query_extension2)
+      end
+    end
+    context '#read XTEST' do
+      it do
+        request = Rex::Proto::X11::Extension::X11QueryExtensionRequest.read(query_extension_xtest)
+        expect(request.extension).to eq('XTEST')
+        expect(request.request_length).to eq(4)
+      end
+    end
+    context '#initialize XTEST' do
+      it do
+        request = Rex::Proto::X11::Extension::X11QueryExtensionRequest.new(extension: 'XTEST')
+        expect(request.to_binary_s).to eq(query_extension_xtest)
+      end
+    end
+    context '#read XInputExtension' do
+      it do
+        request = Rex::Proto::X11::Extension::X11QueryExtensionRequest.read(query_extension_xinput)
+        expect(request.extension).to eq('XInputExtension')
+        expect(request.request_length).to eq(6)
+      end
+    end
+    context '#initialize XInputExtension' do
+      it do
+        request = Rex::Proto::X11::Extension::X11QueryExtensionRequest.new(extension: 'XInputExtension')
+        expect(request.to_binary_s).to eq(query_extension_xinput)
+      end
+    end
+    context '#read Generic Event Extension' do
+      it do
+        request = Rex::Proto::X11::Extension::X11QueryExtensionRequest.read(query_extension_ge)
+        expect(request.extension).to eq('Generic Event Extension')
+        expect(request.request_length).to eq(8)
+      end
+    end
+    context '#initialize Generic Event Extension' do
+      it do
+        request = Rex::Proto::X11::Extension::X11QueryExtensionRequest.new(extension: 'Generic Event Extension')
+        expect(request.to_binary_s).to eq(query_extension_ge)
       end
     end
   end
