@@ -34,6 +34,17 @@ module Rex::Proto::MsDtyp
     ALL  = MsDtypAccessMask.new({ gr: 1, gw: 1, gx: 1, ga: 1, ma: 1, as: 1, sy: 1, wo: 1, wd: 1, rc: 1, de: 1, protocol: 0xffff })
     NONE = MsDtypAccessMask.new({ gr: 0, gw: 0, gx: 0, ga: 0, ma: 0, as: 0, sy: 0, wo: 0, wd: 0, rc: 0, de: 0, protocol: 0 })
 
+    # The SDDL file rights FR, FW and FX stand for FILE_GENERIC_READ, FILE_GENERIC_WRITE and FILE_GENERIC_EXECUTE, which
+    # include READ_CONTROL and SYNCHRONIZE. Their low bits overlap the directory service rights (e.g. 0x89 is CC, SW and
+    # LO), so #to_sddl_text only uses them when the access mask is exactly one of these values and #permissions never
+    # does. SYNCHRONIZE has no abbreviation of its own, so any other mask with it set is dumped as hex.
+    # see: https://learn.microsoft.com/en-us/windows/win32/secauthz/ace-strings
+    FILE_GENERIC_RIGHTS = {
+      FR: 0x00120089,
+      FW: 0x00120116,
+      FX: 0x001200a0
+    }.freeze
+
     # Obtain an array of the abbreviated names of permissions that the access mask specifies.
     #
     # @return [Array<Symbol>, nil] Returns nil if the permissions can't be represented as an array of abbreviations.
@@ -50,18 +61,15 @@ module Rex::Proto::MsDtyp
 
       file_access_mask = protocol & 0b000111111111
       permissions << :FA if file_access_mask == 0b000111111111 && de == 1 && rc == 1 && wd == 1 && wo == 1 && sy == 1
-      permissions << :FR if file_access_mask == 0b000010001001
-      permissions << :FW if file_access_mask == 0b000100010110
-      permissions << :FX if file_access_mask == 0b000010100000
 
       # windows does not reduce registry access flags (i.e. KA, KR, KW) so ignore them here to match it
 
-      permissions << :CC if (protocol & 0b000000000001) != 0 && !permissions.include?(:FA) && !permissions.include?(:FR)
-      permissions << :DC if (protocol & 0b000000000010) != 0 && !permissions.include?(:FA) && !permissions.include?(:FW)
-      permissions << :LC if (protocol & 0b000000000100) != 0 && !permissions.include?(:FA) && !permissions.include?(:FW)
-      permissions << :SW if (protocol & 0b000000001000) != 0 && !permissions.include?(:FA) && !permissions.include?(:FR)
-      permissions << :RP if (protocol & 0b000000010000) != 0 && !permissions.include?(:FA) && !permissions.include?(:FW)
-      permissions << :WP if (protocol & 0b000000100000) != 0 && !permissions.include?(:FA) && !permissions.include?(:FX)
+      permissions << :CC if (protocol & 0b000000000001) != 0 && !permissions.include?(:FA)
+      permissions << :DC if (protocol & 0b000000000010) != 0 && !permissions.include?(:FA)
+      permissions << :LC if (protocol & 0b000000000100) != 0 && !permissions.include?(:FA)
+      permissions << :SW if (protocol & 0b000000001000) != 0 && !permissions.include?(:FA)
+      permissions << :RP if (protocol & 0b000000010000) != 0 && !permissions.include?(:FA)
+      permissions << :WP if (protocol & 0b000000100000) != 0 && !permissions.include?(:FA)
       permissions << :DT if (protocol & 0b000001000000) != 0 && !permissions.include?(:FA)
       permissions << :LO if (protocol & 0b000010000000) != 0 && !permissions.include?(:FA)
       permissions << :CR if (protocol & 0b000100000000) != 0 && !permissions.include?(:FA)
@@ -75,20 +83,25 @@ module Rex::Proto::MsDtyp
     end
 
     def to_sddl_text
+      value = to_binary_s.unpack1('L<')
+
+      file_generic_right = FILE_GENERIC_RIGHTS.key(value)
+      return file_generic_right.to_s if file_generic_right
+
       perms = permissions
 
-      if perms.nil?
-        # if one of these conditions are true, we can't reduce this to a set of flags so dump it as hex
-        return "0x#{to_binary_s.unpack1('L<').to_s(16).rjust(8, '0')}"
+      # if one of these conditions are true, we can't reduce this to a set of flags so dump it as hex
+      if perms.nil? || (sy == 1 && !perms.include?(:FA))
+        return "0x#{value.to_s(16).rjust(8, '0')}"
       end
 
-
-      permissions.map(&:to_s).join
+      perms.map(&:to_s).join
     end
 
     def self.from_sddl_text(sddl_text)
-      if sddl_text =~ /\A0x[0-9a-fA-F]{1,8}\Z/
-        return self.read([sddl_text.delete_prefix('0x').to_i(16)].pack('L<'))
+      # MsDtypAce.from_sddl_text upcases the whole ACE string, so accept 0X too
+      if sddl_text =~ /\A0[xX][0-9a-fA-F]{1,8}\Z/
+        return self.read([sddl_text[2..].to_i(16)].pack('L<'))
       end
 
       access_mask = self.new
@@ -133,10 +146,16 @@ module Rex::Proto::MsDtyp
           access_mask.sy = true
         when 'FR'
           access_mask.protocol |= 0x89
+          access_mask.rc = true
+          access_mask.sy = true
         when 'FW'
           access_mask.protocol |= 0x116
+          access_mask.rc = true
+          access_mask.sy = true
         when 'FX'
           access_mask.protocol |= 0xa0
+          access_mask.rc = true
+          access_mask.sy = true
         # registry key access rights
         when 'KA'
           access_mask.protocol |= 0x3f
@@ -146,10 +165,13 @@ module Rex::Proto::MsDtyp
           access_mask.wo = true
         when 'KR'
           access_mask.protocol |= 0x19
+          access_mask.rc = true
         when 'KW'
           access_mask.protocol |= 0x06
+          access_mask.rc = true
         when 'KX'
           access_mask.protocol |= 0x19
+          access_mask.rc = true
         when 'NR', 'NW', 'NX'
           raise SDDLParseError.new('unsupported ACE access right: ' + right)
         when ''
