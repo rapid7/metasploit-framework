@@ -7887,7 +7887,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-28 09:23:36 +0000",
+    "mod_time": "2026-12-22 22:49:45 +0000",
     "path": "/modules/auxiliary/admin/ldap/vmware_vcenter_vmdir_auth_bypass.rb",
     "is_install_path": true,
     "ref_name": "admin/ldap/vmware_vcenter_vmdir_auth_bypass",
@@ -33160,6 +33160,61 @@
     "post_auth": false,
     "default_credential": false,
     "notes": {},
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
+  "auxiliary_scanner/garak/garak_flowise": {
+    "name": "Garak Flowise Target Discovery",
+    "fullname": "auxiliary/scanner/garak/garak_flowise",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "Vyankatesh Rohokale"
+    ],
+    "description": "Identifies Flowise using its unauthenticated ping and version\n          endpoints, then lists the saved flows through its API. Reports flow\n          IDs, names, types and prediction endpoints for use with the garak\n          integration module, and saves credential-free garak REST generator\n          configurations. Listing flows requires an API key with permission to\n          view flows; a flow that is protected by its own API key also needs\n          that key when garak runs it. This scanner does not run flows, submit\n          prompts, or verify generation behavior or vulnerabilities.",
+    "references": [
+      "URL-https://docs.flowiseai.com/api-reference/chatflows",
+      "URL-https://docs.flowiseai.com/api-reference/prediction",
+      "URL-https://github.com/NVIDIA/garak/blob/main/garak/generators/rest.py"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 3000,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-12-19 06:23:32 +0000",
+    "path": "/modules/auxiliary/scanner/garak/garak_flowise.rb",
+    "is_install_path": true,
+    "ref_name": "scanner/garak/garak_flowise",
+    "check": false,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
