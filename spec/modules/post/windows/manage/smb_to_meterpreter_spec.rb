@@ -473,11 +473,59 @@ RSpec.describe 'post/windows/manage/smb_to_meterpreter' do
       end
     end
 
+    context 'when SERVICE_PERSIST is true and LPORT is 0' do
+      before do
+        subject.datastore['SERVICE_PERSIST'] = true
+        subject.datastore['LPORT'] = 0
+      end
+
+      it 'fails before a handler or an executable is created when a handler is requested' do
+        subject.datastore['HANDLER'] = true
+        expect(subject).not_to receive(:run_upgrade)
+
+        expect { subject.run }.to raise_error(Msf::Post::Failed, /LPORT 0 cannot be used with SERVICE_PERSIST/)
+      end
+
+      it 'does not change the behavior when no handler is requested' do
+        expect(subject).to receive(:run_upgrade)
+
+        subject.run
+      end
+    end
+
     context 'with valid session and LHOST' do
       it 'executes the full upload and service creation flow' do
         expect(simple_client).to receive(:connect).with("\\\\192.0.2.1\\ADMIN$")
         expect(smb_client).to receive(:tree_connect).with("\\\\192.0.2.1\\IPC$")
         subject.run
+      end
+    end
+  end
+
+  describe '#start_upgrade_handler with a busy default port' do
+    before do
+      subject.datastore.unset('LPORT')
+      subject.datastore['PAYLOAD'] = 'windows/x64/meterpreter/reverse_tcp'
+      allow(subject).to receive(:check_for_listener).and_return(true)
+    end
+
+    context 'when SERVICE_PERSIST is true' do
+      before { subject.datastore['SERVICE_PERSIST'] = true }
+
+      it 'does not use the automatic port and launches no handler' do
+        expect(subject).not_to receive(:launch_upgrade_handler)
+        expect { subject.send(:start_upgrade_handler, '10.0.0.1') }
+          .to raise_error(Msf::Post::Failed, /already in use by another handler/)
+      end
+    end
+
+    context 'when SERVICE_PERSIST is false' do
+      before { subject.datastore['SERVICE_PERSIST'] = false }
+
+      it 'still asks the operating system for a free port' do
+        expect(subject).to receive(:launch_upgrade_handler).with('10.0.0.1', 0).and_return('1')
+        allow(subject).to receive(:adopt_upgrade_handler_port)
+        subject.send(:start_upgrade_handler, '10.0.0.1')
       end
     end
   end

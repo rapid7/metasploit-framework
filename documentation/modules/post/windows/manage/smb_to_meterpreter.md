@@ -43,6 +43,38 @@ When set to `true`, the module automatically starts an `exploit/multi/handler` t
 receive the incoming Meterpreter connection. Set to `false` if you have a handler
 running separately. (Default: `true`)
 
+### LPORT
+
+The port the handler listens on and the payload connects back to. (Default: `4444`)
+
+If you do not set `LPORT` and the default port is already used by another handler or
+another process, the module asks the operating system for a free port, starts the
+handler on it, and generates the payload for that port. The module prints the port it
+uses. This works with the reverse TCP payloads, which are the ones the module selects
+by itself (`windows/meterpreter/reverse_tcp` and `windows/x64/meterpreter/reverse_tcp`),
+because their handler reports the port it bound.
+
+A payload chosen with `PAYLOAD_OVERRIDE` that uses a different handler, for example
+reverse HTTP, reverse HTTPS or reverse TCP over SSL, does not report the port it
+bound. If the default port is busy and you use such a payload, the module cannot learn
+the new port and stops with `The handler is running but its assigned port is unknown.
+Set LPORT manually.` Set `LPORT` to a free port in that case.
+
+The automatic port is also not used when `ReverseListenerBindPort` is set in the global
+datastore (`setg`). The handler then binds that fixed port and never asks the operating
+system for a free one. If the default port is busy and `LPORT` is not set, the module
+stops with an error before it starts a handler. Set `LPORT` to a free port in that case.
+
+The automatic port is not used either when `SERVICE_PERSIST` is `true`. The retained
+service runs an executable with the port written into it, and a temporary handler on a
+port chosen at run time is stopped when the module ends. If the default port is busy and
+`LPORT` is not set, the module stops with an error. Set `LPORT` to a free port that you
+keep listening on. For the same reason `LPORT` 0 is refused when `SERVICE_PERSIST` is `true`
+and the module starts the handler.
+
+If you set `LPORT` yourself, the module never changes it. When the port is in use, the
+module stops with an error instead of choosing another port.
+
 ### TARGET_ARCH
 
 The target architecture. Determines which Meterpreter payload variant is used.
