@@ -35,6 +35,7 @@ module Msf
     def search_for(key)
       k = find_key_case(key)
       return search_result(:user_defined, @user_defined[k]) if @user_defined.key?(k)
+      return search_result(:not_found, nil) if deregistered_option?(key)
 
       # Preference globally set values over a module's option default
       framework_datastore_search = search_framework_datastore(key)

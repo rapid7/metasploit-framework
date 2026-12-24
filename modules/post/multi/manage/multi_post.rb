@@ -91,7 +91,7 @@ class MetasploitModule < Msf::Post
           m.datastore[opt_pair[0]] = opt_pair[1]
         end
       end
-      m.options.validate(m.datastore)
+      m.validate
       m.run_simple(
         'LocalInput' => user_input,
         'LocalOutput' => user_output

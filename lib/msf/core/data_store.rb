@@ -1,4 +1,7 @@
 # -*- coding: binary -*-
+
+require 'set'
+
 module Msf
 
 ###
@@ -43,7 +46,13 @@ class DataStore
 
     # values explicitly defined, which take precedence over default values
     @user_defined = Hash.new
+
+    # option names explicitly deregistered from this datastore
+    @deregistered_options = Set.new
   end
+
+  # @return [Set<String>] Downcased option names explicitly deregistered from this datastore
+  attr_reader :deregistered_options
 
   # @return [Hash{String => Msf::OptBase}] The options associated with this datastore. Used for validating values/defaults/etc
   attr_accessor :options
@@ -131,9 +140,44 @@ class DataStore
   # @return [nil]
   def remove_option(name)
     k = find_key_case(name)
-    @user_defined.delete(k)
-    @aliases.delete_if { |_, v| v.casecmp?(k) }
+    removed_names = Set.new([name.to_s.downcase, k.to_s.downcase])
+    opt = @options[k] || @options.find { |option_name, _v| option_name.casecmp?(k) || option_name.casecmp?(name) }&.last
+    opt&.aliases&.each do |alias_name|
+      removed_names << alias_name.to_s.downcase
+    end
+    @aliases.each do |alias_key, target_key|
+      if target_key.casecmp?(k) || target_key.casecmp?(name)
+        removed_names << alias_key.to_s.downcase
+      end
+    end
+
+    @deregistered_options.merge(removed_names)
+    @user_defined.delete_if { |user_key, _v| removed_names.include?(user_key.to_s.downcase) }
+    @defaults.delete_if { |default_key, _v| removed_names.include?(default_key.to_s.downcase) }
+    @aliases.delete_if { |alias_key, target_key| target_key.casecmp?(k) || target_key.casecmp?(name) || removed_names.include?(alias_key.to_s.downcase) }
     @options.delete_if { |option_name, _v| option_name.casecmp?(k) || option_name.casecmp?(name) }
+
+    nil
+  end
+
+  # Returns whether an option name has been explicitly deregistered from this datastore.
+  #
+  # @param [String, nil] key The option name to check.
+  # @return [Boolean] True if the option was deregistered and not subsequently re-registered.
+  def deregistered_option?(key)
+    return false if key.nil?
+
+    @deregistered_options.include?(key.to_s.downcase)
+  end
+
+  # Removes any user-defined or imported default values stored under deregistered option names.
+  #
+  # @return [nil]
+  def clear_deregistered_values
+    return nil if @deregistered_options.empty?
+
+    @user_defined.delete_if { |user_key, _v| @deregistered_options.include?(user_key.to_s.downcase) }
+    @defaults.delete_if { |default_key, _v| @deregistered_options.include?(default_key.to_s.downcase) }
 
     nil
   end
@@ -146,8 +190,10 @@ class DataStore
     options.each_option do |name, option|
       if self.options[name].nil? || overwrite
         key = name
+        @deregistered_options.delete(key.downcase)
         option.aliases.each do |a|
           @aliases[a.downcase] = key.downcase
+          @deregistered_options.delete(a.downcase)
         end
         @options[key] = option
       end
@@ -210,20 +256,29 @@ class DataStore
   # @param [Object] imported_by Who imported the defaults, not currently used
   # @return [nil]
   def import_defaults_from_hash(hash, imported_by:)
-    @defaults.merge!(hash)
+    hash.each do |k, v|
+      next if deregistered_option?(k)
+
+      @defaults[k] = v
+    end
+    @defaults
   end
 
   # TODO: Doesn't normalize data in the same vein as:
   # https://github.com/rapid7/metasploit-framework/pull/6644
   # @deprecated Use {#import_options}
   def import_option(key, val, imported = true, imported_by = nil, option = nil)
-    store(key, val)
-
     if option
+      @deregistered_options.delete(key.to_s.downcase)
       option.aliases.each do |a|
+        @deregistered_options.delete(a.downcase)
         @aliases[a.downcase] = key.downcase
       end
+    elsif deregistered_option?(key)
+      return val
     end
+
+    store(key, val)
     @options[key] = option
   end
 
@@ -346,10 +401,24 @@ class DataStore
   # @param [Msf::Datastore, Hash] other
   def merge!(other)
     if other.is_a?(DataStore)
-      self.aliases.merge!(other.aliases)
-      self.options.merge!(other.options)
-      self.defaults.merge!(other.defaults)
+      other.aliases.each do |alias_key, target_key|
+        next if deregistered_option?(alias_key) || deregistered_option?(target_key)
+
+        self.aliases[alias_key] = target_key
+      end
+      other.options.each do |opt_name, opt|
+        next if deregistered_option?(opt_name)
+
+        self.options[opt_name] = opt
+      end
+      other.defaults.each do |default_key, default_val|
+        next if deregistered_option?(default_key)
+
+        self.defaults[default_key] = default_val
+      end
       other.user_defined.each do |k, v|
+        next if deregistered_option?(k)
+
         @user_defined[find_key_case(k)] = v
       end
     else
@@ -447,6 +516,7 @@ class DataStore
   def search_for(key)
     k = find_key_case(key)
     return search_result(:user_defined, @user_defined[k]) if @user_defined.key?(k)
+    return search_result(:not_found, nil) if deregistered_option?(key)
 
     option = @options.fetch(k) { @options.find { |option_name, _option| option_name.casecmp?(k) }&.last }
     if option
@@ -480,6 +550,9 @@ class DataStore
   # @return [Hash{String => String}] The key is the old option name, the value is the new option name
   attr_accessor :aliases
 
+  # @return [Set<String>] Downcased option names explicitly deregistered from this datastore
+  attr_writer :deregistered_options
+
   #
   # Copy the state from the other Msf::DataStore. The state will be coped in a shallow fashion, other than
   # imported and user_defined strings.
@@ -491,6 +564,7 @@ class DataStore
     self.aliases = other.aliases.dup
     self.defaults = other.defaults.transform_values { |value| value.kind_of?(String) ? value.dup : value }
     self.user_defined = other.user_defined.transform_values { |value| value.kind_of?(String) ? value.dup : value }
+    self.deregistered_options = other.deregistered_options.dup
 
     self
   end

@@ -18,6 +18,7 @@ module Msf::Module::Options
   # container.
   #
   def validate
+    self.datastore.clear_deregistered_values if self.datastore.respond_to?(:clear_deregistered_values)
     self.options.validate(self.datastore)
   end
 
