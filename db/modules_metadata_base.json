@@ -105070,7 +105070,7 @@
       "Linux SPARC64",
       "Linux s390x"
     ],
-    "mod_time": "2026-05-14 11:43:36 +0000",
+    "mod_time": "2026-12-24 06:08:43 +0000",
     "path": "/modules/exploits/linux/samba/is_known_pipename.rb",
     "is_install_path": true,
     "ref_name": "linux/samba/is_known_pipename",
@@ -105130,7 +105130,7 @@
       "Linux Heap Brute Force (OpenWRT MIPS)",
       "DEBUG"
     ],
-    "mod_time": "2026-05-14 11:43:36 +0000",
+    "mod_time": "2026-12-24 06:08:43 +0000",
     "path": "/modules/exploits/linux/samba/lsa_transnames_heap.rb",
     "is_install_path": true,
     "ref_name": "linux/samba/lsa_transnames_heap",
@@ -105191,7 +105191,7 @@
       "2:3.5.6~dfsg-3squeeze6 on Debian Squeeze",
       "3.5.10-0.107.el5 on CentOS 5"
     ],
-    "mod_time": "2026-05-14 11:43:36 +0000",
+    "mod_time": "2026-12-24 06:08:43 +0000",
     "path": "/modules/exploits/linux/samba/setinfopolicy_heap.rb",
     "is_install_path": true,
     "ref_name": "linux/samba/setinfopolicy_heap",
