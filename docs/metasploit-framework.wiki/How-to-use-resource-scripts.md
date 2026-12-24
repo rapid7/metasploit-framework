@@ -32,6 +32,8 @@ When present, `msfconsole.rc` executes every time `msfconsole` starts. This is u
 
 ### Example `msfconsole.rc`
 
+Replace the placeholder `LHOST` address (`192.0.2.1`) with an address reachable by your target:
+
 ```msf
 # Set global defaults
 setg VERBOSE true
