@@ -166,6 +166,36 @@ RSpec.describe Rex::Proto::LDAP::Server do
         expect(result).to be_nil
       end
     end
+
+    context 'when searching LDIF data with a requested attribute list' do
+      subject(:ldif) do
+        { 'cn=admin,dc=example,dc=com' => { 'objectClass' => ['top'], 'cn' => ['admin'] } }
+      end
+
+      let(:filter) { Net::LDAP::Filter.present?('cn') }
+
+      # Regression: the requested attribute names were matched against the
+      # downcased entry keys without being downcased themselves, so a client
+      # requesting an attribute in its conventional case (e.g. objectClass) got
+      # it dropped. LDAP attribute descriptions are case-insensitive (RFC 4512).
+      it 'returns an attribute requested in a different case than the entry key' do
+        result = server.search_result(filter, 1, ['objectClass'])
+
+        expect(result).to include('objectClass')
+      end
+
+      it 'still returns an attribute requested in the same case' do
+        result = server.search_result(filter, 1, ['cn'])
+
+        expect(result).to include('cn')
+      end
+
+      it 'returns every attribute when the filter is :all' do
+        result = server.search_result(filter, 1, :all)
+
+        expect(result).to include('objectClass').and include('cn')
+      end
+    end
   end
 
   describe '#processed_pdu_handler' do
