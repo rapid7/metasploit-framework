@@ -225,4 +225,85 @@ RSpec.describe Rex::Proto::Http::Packet do
       end
     end
   end
+
+  describe '#parse with bodyless responses (204 and 304)' do
+    it 'completes a 204 No Content response without Connection or Content-Length headers' do
+      response = Rex::Proto::Http::Response.new
+      result = response.parse("HTTP/1.1 204 No Content\r\n\r\n")
+
+      expect([result, response.completed?, response.code, response.body, response.bufq]).to eq([
+        described_class::ParseCode::Completed,
+        true,
+        204,
+        '',
+        ''
+      ])
+    end
+
+    it 'completes a 304 Not Modified response without Connection or Content-Length headers' do
+      response = Rex::Proto::Http::Response.new
+      result = response.parse("HTTP/1.1 304 Not Modified\r\n\r\n")
+
+      expect([result, response.completed?, response.code, response.body, response.bufq]).to eq([
+        described_class::ParseCode::Completed,
+        true,
+        304,
+        '',
+        ''
+      ])
+    end
+
+    it 'leaves a pipelined response queued in bufq after a 204 response' do
+      next_response = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"
+      response = Rex::Proto::Http::Response.new
+      result = response.parse("HTTP/1.1 204 No Content\r\n\r\n#{next_response}")
+
+      expect([result, response.body, response.bufq]).to eq([
+        described_class::ParseCode::Completed,
+        '',
+        next_response
+      ])
+    end
+
+    it 'leaves a pipelined response queued in bufq after a 304 keep-alive response' do
+      next_response = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"
+      response = Rex::Proto::Http::Response.new
+      result = response.parse("HTTP/1.1 304 Not Modified\r\nConnection: keep-alive\r\n\r\n#{next_response}")
+
+      expect([result, response.body, response.bufq]).to eq([
+        described_class::ParseCode::Completed,
+        '',
+        next_response
+      ])
+    end
+
+    it 'ignores Content-Length on a 304 Not Modified response' do
+      response = Rex::Proto::Http::Response.new
+      result = response.parse("HTTP/1.1 304 Not Modified\r\nContent-Length: 100\r\n\r\n", max_body_size: 10)
+
+      expect([result, response.body, response.bufq]).to eq([
+        described_class::ParseCode::Completed,
+        '',
+        ''
+      ])
+    end
+
+    it 'ignores chunked transfer-encoding on a 204 No Content response' do
+      response = Rex::Proto::Http::Response.new
+      result = response.parse("HTTP/1.1 204 No Content\r\nTransfer-Encoding: chunked\r\n\r\n")
+
+      expect([result, response.transfer_chunked, response.body]).to eq([
+        described_class::ParseCode::Completed,
+        false,
+        ''
+      ])
+    end
+
+    it 'keeps read-until-EOF behavior for 200 responses without length or keep-alive headers' do
+      response = Rex::Proto::Http::Response.new
+      result = response.parse("HTTP/1.1 200 OK\r\n\r\n")
+
+      expect(result).to eq(described_class::ParseCode::Partial)
+    end
+  end
 end
