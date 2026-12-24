@@ -108,7 +108,7 @@ class MetasploitModule < Msf::Auxiliary
           print_status("#{peer} Storing #{peers.length} NTP client hosts in the database...")
           peers.each do |r|
             maddr, mport, mserv = r
-            next if maddr == '127.0.0.1' # some NTP servers peer with themselves..., but we can't store loopback
+            next if ['127.0.0.1', '::1'].include?(maddr) # some NTP servers peer with themselves..., but we can't store loopback
 
             report_note(
               :host => maddr,
@@ -152,6 +152,8 @@ class MetasploitModule < Msf::Auxiliary
     idx = 0
     peer_tuples = []
     1.upto(pcnt) do
+      break if data.length < idx + plen
+
       # u_int32 firsttime; /* first time we received a packet */
       # u_int32 lasttime;  /* last packet from this host */
       # u_int32 restr;     /* restrict bits (was named lastdrop) */
@@ -161,9 +163,14 @@ class MetasploitModule < Msf::Auxiliary
       # u_int32 flags;     /* flags about destination */
       # u_short port;      /* port number of last reception */
 
-      _, _, _, _, saddr, daddr, _, dport = data[idx, 30].unpack("NNNNNNNn")
+      _, _, _, _, saddr, daddr, _, dport, _, _, v6_flag = data[idx, 36].unpack("NNNNNNNnCCN")
 
-      peer_tuples << [ Rex::Socket.addr_itoa(saddr), dport, Rex::Socket.addr_itoa(daddr) ]
+      if v6_flag == 0
+        peer_tuples << [ Rex::Socket.addr_itoa(saddr), dport, Rex::Socket.addr_itoa(daddr) ]
+      else
+        # IPv6 entry: addr6 and daddr6 follow v6_flag and 4 bytes of padding
+        peer_tuples << [ Rex::Socket.addr_ntoa(data[idx + 40, 16]), dport, Rex::Socket.addr_ntoa(data[idx + 56, 16]) ]
+      end
       idx += plen
     end
     peer_tuples
