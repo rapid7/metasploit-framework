@@ -190,8 +190,8 @@ RSpec.describe 'kerberos keytab' do
                       Pac Attributes:
                         Flag length: 2
                         Flags: 1
-                          .... .... .... .... .... .... .... ..0. Pac Was Requested: The PAC_WAS_REQUESTED bit is NOT SET
-                          .... .... .... .... .... .... .... ...1 Pac Was Given Implicitly: The PAC_WAS_GIVEN_IMPLICITLY bit is SET
+                          .... .... .... .... .... .... .... ..0. Pac Was Given Implicitly: The PAC_WAS_GIVEN_IMPLICITLY bit is NOT SET
+                          .... .... .... .... .... .... .... ...1 Pac Was Requested: The PAC_WAS_REQUESTED bit is SET
                       Pac Server Checksum:
                         Signature: 0e081d0f36228b8b592c6947c8c96435
                       Pac Privilege Server Checksum:
