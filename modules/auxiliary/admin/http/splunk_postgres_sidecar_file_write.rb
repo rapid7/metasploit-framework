@@ -8,6 +8,7 @@
 class MetasploitModule < Msf::Auxiliary
   include Msf::Exploit::Remote::HttpClient
   include Msf::Auxiliary::Report
+  prepend Msf::Exploit::Remote::AutoCheck
 
   def initialize(info = {})
     super(
@@ -81,8 +82,14 @@ class MetasploitModule < Msf::Auxiliary
     send_unauthenticated('method' => 'GET', 'uri' => normalize_uri(target_uri.path, 'en-US', 'account', 'login'))
   end
 
+  # Same product fingerprint as the companion scanner: the login response must
+  # carry a Splunk server header, a splunkweb cookie or Splunk page content.
   def splunk_response?(res)
-    res && res.code == 200 && (res.body.to_s.include?('Splunk') || res.headers.to_s.include?('Splunk'))
+    return false unless res && res.code == 200
+
+    res.headers['Server'].to_s.include?('Splunkd') ||
+      res.get_cookies.to_s.include?('splunkweb') ||
+      res.body.to_s.include?('Splunk')
   end
 
   def backup_uri
@@ -137,6 +144,7 @@ class MetasploitModule < Msf::Auxiliary
     unless splunk_response?(res)
       fail_with(Failure::Unknown, 'The target does not appear to be Splunk Enterprise')
     end
+    report_service(host: rhost, port: rport, proto: 'tcp', name: ssl ? 'https' : 'http', info: 'Splunk Web')
 
     path = datastore['FILEPATH'].to_s
     unless path.start_with?('/') && path.length > 1
