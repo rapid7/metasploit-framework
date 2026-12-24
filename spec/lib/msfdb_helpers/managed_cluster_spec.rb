@@ -157,21 +157,44 @@ RSpec.describe MsfdbHelpers::PgCtl do
       allow(PG).to receive(:library_version).and_return(150_000)
     end
 
-    it 'reuses already-created roles and databases during bootstrap' do
+    def stub_bootstrap_connection(role_exists:, db_owners:)
       connection = instance_double(PG::Connection)
-      role_result = instance_double(PG::Result, any?: true)
-      database_result = instance_double(PG::Result, any?: true, getvalue: 'msf')
+      role_result = instance_double(PG::Result, any?: role_exists)
       allow(PG).to receive(:connect).and_yield(connection)
       allow(connection).to receive(:quote_ident) { |value| "\"#{value}\"" }
       allow(connection).to receive(:escape_literal) { |value| "'#{value}'" }
       allow(connection).to receive(:exec_params).with(/pg_roles/, anything).and_return(role_result)
-      allow(connection).to receive(:exec_params).with(/pg_database/, anything).and_return(database_result)
+      db_owners.each do |name, owner|
+        res = instance_double(PG::Result, any?: !owner.nil?, getvalue: owner)
+        allow(connection).to receive(:exec_params).with(/pg_database/, [name]).and_return(res)
+      end
       allow(connection).to receive(:exec)
+      connection
+    end
+
+    it 'reuses already-created roles and databases during bootstrap' do
+      connection = stub_bootstrap_connection(role_exists: true, db_owners: { 'msf' => 'msf', 'msftest' => 'msftest' })
 
       cluster.send(:create_database_users!, 'bootstrap-password', 'app-password', 'test-password')
 
       expect(connection).to have_received(:exec).with(/ALTER ROLE "msf" .*PASSWORD 'app-password'/)
       expect(connection).not_to have_received(:exec).with(/CREATE DATABASE/)
+    end
+
+    it 'creates the test database owned by the test database user' do
+      connection = stub_bootstrap_connection(role_exists: false, db_owners: { 'msf' => nil, 'msftest' => nil })
+
+      cluster.send(:create_database_users!, 'bootstrap-password', 'app-password', 'test-password')
+
+      expect(connection).to have_received(:exec).with('CREATE DATABASE "msf" OWNER "msf"')
+      expect(connection).to have_received(:exec).with('CREATE DATABASE "msftest" OWNER "msftest"')
+    end
+
+    it 'rejects an existing test database owned by the wrong user' do
+      stub_bootstrap_connection(role_exists: true, db_owners: { 'msf' => 'msf', 'msftest' => 'msf' })
+
+      expect { cluster.send(:create_database_users!, 'bootstrap-password', 'app-password', 'test-password') }
+        .to raise_error(MsfdbHelpers::SecurityError, /unexpected owner/)
     end
 
     it 'rejects an old libpq before creating a checkpoint or cluster' do
