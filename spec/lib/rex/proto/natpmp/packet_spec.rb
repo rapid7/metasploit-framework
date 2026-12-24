@@ -29,6 +29,13 @@ RSpec.describe Rex::Proto::NATPMP do
       expect(epoch).to eq(28816)
       expect(addr).to eq('0.0.0.0')
     end
+    it 'should parse 8 byte error responses without an address' do
+      data = "\x00\x80\x00\x03\x00\x00\x70\x90"
+      ver, opcode, result, epoch, addr = subject.parse_external_address_response(data)
+      expect(result).to eq(3)
+      expect(epoch).to eq(28816)
+      expect(addr).to be_nil
+    end
   end
 
   describe '#parse_map_port_response' do
