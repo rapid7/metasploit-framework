@@ -31,7 +31,7 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def scan_host(ip)
-    scanner_send(create_probe(ip, 'udp'), ip, datastore['RPORT'])
+    scanner_send(->(sock) { create_probe(ip, 'udp', sock) }, ip, datastore['RPORT'])
   end
 
   def scanner_process(data, shost, _)
