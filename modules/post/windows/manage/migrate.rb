@@ -98,10 +98,12 @@ class MetasploitModule < Msf::Post
     end
   end
 
-  # Creates a temp notepad.exe to migrate to depending the architecture.
+  # Creates a temp notepad.exe to migrate to depending on the architecture.
   def create_temp_proc
     target_ppid = session.sys.process[datastore['PPID_NAME']] || datastore['PPID']
-    cmd = get_notepad_pathname(client.arch, client.sys.config.getenv('windir'), client.arch)
+    windir = client.sys.config.getenv('windir')
+    target_arch = sysinfo&.dig('Architecture') || client.arch
+    cmd = get_notepad_pathname(target_arch, windir, client.arch) || get_notepad_pathname(client.arch, windir, client.arch)
 
     print_status('Spawning notepad.exe process to migrate into')
 
