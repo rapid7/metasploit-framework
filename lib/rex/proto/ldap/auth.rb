@@ -226,7 +226,8 @@ module Rex
           else
             auth_info[:error_msg] = "Unknown hash type from #{host}, ignoring ..."
           end
-          auth_info.merge(process_ntlm_hash(arg)) unless arg.nil?
+          # process_ntlm_hash returns nil for anonymous/unknown and empty password responses
+          auth_info.merge(process_ntlm_hash(arg) || arg.slice(:error_msg))
         end
 
         #
