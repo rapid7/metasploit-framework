@@ -32,7 +32,7 @@ class MetasploitModule < Msf::Auxiliary
         'Author' => [
           'Richard van Eeden', # Original discovery
           'sleepya', # Public PoC for the explicit check
-          'sinn3r'
+          'sinn3r' # Metasploit module
         ],
         'License' => MSF_LICENSE,
         'References' => [
@@ -49,10 +49,11 @@ class MetasploitModule < Msf::Auxiliary
           'SMBDomain' => '',
           'DCERPC::fake_bind_multi' => false
         },
+        'DisclosureDate' => '2015-02-23',
         'Notes' => {
-          'Reliability' => UNKNOWN_RELIABILITY,
-          'Stability' => UNKNOWN_STABILITY,
-          'SideEffects' => UNKNOWN_SIDE_EFFECTS
+          'Stability' => [CRASH_SAFE],
+          'SideEffects' => [IOC_IN_LOGS],
+          'Reliability' => []
         }
       )
     )

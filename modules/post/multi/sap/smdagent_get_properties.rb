@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Post
           used by the SMDAgent to connect to the SAP Solution Manager server.
         },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2019-06-11',
         'Author' => [
           'Yvan Genuer', # @_1ggy The researcher who originally found this vulnerability
           'Vladimir Ivanov' # @_generic_human_ This Metasploit module

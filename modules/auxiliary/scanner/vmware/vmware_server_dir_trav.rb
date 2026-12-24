@@ -29,6 +29,7 @@ class MetasploitModule < Msf::Auxiliary
         [ 'CVE', '2009-3733' ],
         [ 'URL', 'http://fyrmassociates.com/tools/gueststealer-v1.1.pl' ]
       ],
+      'DisclosureDate' => '2009-10-27',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [IOC_IN_LOGS],

@@ -25,12 +25,15 @@ class MetasploitModule < Msf::Auxiliary
         ['URL', 'https://www.fortiguard.com/psirt/FG-IR-20-045'],
         ['URL', 'https://www.redguard.ch/blog/2020/07/02/fortimail-unauthenticated-login-bypass/']
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2020-04-27',
+      'DefaultOptions' => {
+        'RPORT' => 443
+      }
     )
 
     register_options([
-      OptString.new('TARGETURI', [true, 'Path to the FortiMail admin page', '/admin/AdminLogin.html']),
-      Opt::RPORT(443)
+      OptString.new('TARGETURI', [true, 'Path to the FortiMail admin page', '/admin/AdminLogin.html'])
     ])
 
     register_advanced_options([

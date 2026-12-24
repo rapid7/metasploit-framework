@@ -59,6 +59,7 @@ class MetasploitModule < Msf::Auxiliary
           ['CVE', '2026-10631'],
           ['URL', 'https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories']
         ],
+        'DisclosureDate' => '2026-10-08',
         'DefaultOptions' => {
           'RPORT' => 443,
           'SSL' => true

@@ -20,6 +20,7 @@ class MetasploitModule < Msf::Auxiliary
       ],
       'Author' => [ 'aushack' ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2009-07-01',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [IOC_IN_LOGS],

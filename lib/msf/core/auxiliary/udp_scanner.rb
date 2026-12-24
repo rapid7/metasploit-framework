@@ -133,7 +133,7 @@ module Auxiliary::UDPScanner
         sock.send(data, 0)
       else
         sock = udp_socket(ip, port, bind_peer: false)
-        sock.sendto(data, ip, port, 0)
+        sock.send(data, 0, ip, port)
       end
 
     rescue ::Errno::ENOBUFS

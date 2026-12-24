@@ -27,6 +27,8 @@ class MetasploitModule < Msf::Auxiliary
           ['CVE', '2025-13316'],
           ['URL', 'https://www.rapid7.com/blog/post/cve-2025-13315-cve-2025-13316-critical-twonky-server-authentication-bypass-not-fixed/']
         ],
+        'DisclosureDate' => '2025-11-19',
+        'DefaultOptions' => { 'RPORT' => 9000 },
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           # No IoCs, in logs or individual files, are known
@@ -39,7 +41,6 @@ class MetasploitModule < Msf::Auxiliary
 
     register_options(
       [
-        Opt::RPORT(9000),
         OptString.new('TARGETURI', [true, 'The URI path to Twonky Server', '/'])
       ]
     )

@@ -32,11 +32,12 @@ class MetasploitModule < Msf::Auxiliary
         [ 'URL', 'https://labs.f-secure.com/tools/sap-metasploit-modules/' ]
       ],
       'Author' => [
-        'Agnivesh Sathasivam',
-        'nmonkee',
+        'Agnivesh Sathasivam', # Metasploit module
+        'nmonkee', # Metasploit module
         'ChrisJohnRiley' # module cleanup / streamlining
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2006-11-12',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [],

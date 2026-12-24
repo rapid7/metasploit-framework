@@ -32,8 +32,8 @@ class MetasploitModule < Msf::Auxiliary
   def run_host(ip)
     snmp = connect_snmp
 
-    unless snmp.get_value('1.2.840.10036.2.1.1.9.12') =~ /DDW3611/
-      vprint_eror("#{ip} system is not DDW3611")
+    unless snmp.get_value('1.2.840.10036.2.1.1.9.12').to_s =~ /DDW3611/
+      vprint_error("#{ip} system is not DDW3611")
       return
     end
 
@@ -155,7 +155,7 @@ class MetasploitModule < Msf::Auxiliary
     vprint_error(e.message)
   rescue ::Interrupt
     raise $ERROR_INFO
-  rescue Standarderror => e
+  rescue StandardError => e
     print_error("#{ip} - Error: #{e.class} #{e}")
     disconnect_snmp
   end

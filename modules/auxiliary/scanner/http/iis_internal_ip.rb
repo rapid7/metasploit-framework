@@ -23,6 +23,7 @@ class MetasploitModule < Msf::Auxiliary
           'Matthew Dunn - k0pak4'
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2000-07-13',
         'References' => [
           ['CVE', '2000-0649'],
           ['CVE', '2002-0422'],

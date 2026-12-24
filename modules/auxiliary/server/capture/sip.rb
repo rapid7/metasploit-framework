@@ -98,7 +98,7 @@ class MetasploitModule < Msf::Auxiliary
     auth << 'Content-Length: 0'
     auth << ''
 
-    @sock.sendto(auth.join("\r\n") << "\r\n", @requestor[:ip].to_s, @requestor[:port])
+    @sock.send(auth.join("\r\n") << "\r\n", 0, @requestor[:ip].to_s, @requestor[:port])
   end
 
   # removes any leading ipv6 stuff, such as ::ffff: as it breaks JtR

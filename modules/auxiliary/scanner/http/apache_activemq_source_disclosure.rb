@@ -20,6 +20,7 @@ class MetasploitModule < Msf::Auxiliary
           over Windows 2003 SP2 and Ubuntu 10.04.
         },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2010-04-22',
         'Author' => [
           'Veerendra G.G', # Vulnerability discovery
           'juan vazquez' # Metasploit module

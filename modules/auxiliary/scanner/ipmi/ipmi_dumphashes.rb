@@ -347,7 +347,7 @@ class MetasploitModule < Msf::Auxiliary
 
   def udp_send(data)
     begin
-      udp_sock.sendto(data, rhost, datastore['RPORT'], 0)
+      udp_sock.send(data, 0, rhost, datastore['RPORT'])
     rescue ::Interrupt
       raise $!
     rescue ::Exception

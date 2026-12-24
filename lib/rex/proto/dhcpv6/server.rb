@@ -125,7 +125,7 @@ module Rex
 
             msg_type, response = result
             # DHCPv6 clients listen on the client port; reply to the source address.
-            sock.sendto(response, client_host, Constants::CLIENT_PORT)
+            sock.send(response, 0, client_host, Constants::CLIENT_PORT)
             reporter&.call(msg_type, client_host, buf)
           end
         end

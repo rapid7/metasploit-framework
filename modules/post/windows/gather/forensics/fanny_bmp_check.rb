@@ -21,6 +21,7 @@ class MetasploitModule < Msf::Post
           This is the same exploit that was used in StuxNet.
         },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2010-07-16',
         'Author' => ['William M.'],
         'Platform' => ['win'],
         'SessionTypes' => ['meterpreter', 'shell'],

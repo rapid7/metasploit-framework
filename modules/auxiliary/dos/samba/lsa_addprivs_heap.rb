@@ -23,6 +23,7 @@ class MetasploitModule < Msf::Auxiliary
           ['CVE', '2007-2446'],
           ['OSVDB', '34699'],
         ],
+        'DisclosureDate' => '2007-05-14',
         'Notes' => {
           'Stability' => [CRASH_SERVICE_DOWN],
           'SideEffects' => [],

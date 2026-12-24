@@ -23,6 +23,7 @@ class MetasploitModule < Msf::Auxiliary
       },
       'Author' => ['chao-mu'],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2011-10-05',
       'References' => [
         ['URL', 'http://www.contextis.com/research/blog/reverseproxybypass/'],
         ['CVE', '2011-3368'],

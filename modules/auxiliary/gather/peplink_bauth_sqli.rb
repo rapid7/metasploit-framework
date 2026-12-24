@@ -20,6 +20,7 @@ class MetasploitModule < Msf::Auxiliary
           'Redouane NIBOUCHA <rniboucha[at]yahoo.fr>' # Metasploit module
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2017-06-05',
         'Platform' => %w[linux],
         'References' => [
           [ 'EDB', '42130' ],

@@ -21,13 +21,14 @@ class MetasploitModule < Msf::Auxiliary
           tracked as CVE-2024-24919.
         },
         'Author' => [ 'remmons-r7' ],
+        'DisclosureDate' => '2024-05-28',
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           # At the time of module development, no IOCs for this local file disclosure are known
           'SideEffects' => [],
           'Reliability' => []
         },
-        'DefaultOptions' => { 'SSL' => true },
+        'DefaultOptions' => { 'RPORT' => 443, 'SSL' => true },
         'References' => [
           ['CVE', '2024-24919'],
           # Vendor advisory
@@ -43,7 +44,6 @@ class MetasploitModule < Msf::Auxiliary
 
     register_options(
       [
-        Opt::RPORT(443),
         OptBool.new('STORE_LOOT', [true, 'Store the target file as loot', false]),
         OptString.new('TARGETFILE', [true, 'The target file to read. This should be a full Linux file path. Files containing binary data may not be read accurately', '/etc/shadow']),
         OptString.new('TARGETURI', [true, 'The URI path to Check Point Security Gateway', '/'])

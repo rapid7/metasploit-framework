@@ -12,14 +12,21 @@ class MetasploitModule < Msf::Auxiliary
     super(
       'Name' => 'Telnet Service Encryption Key ID Overflow Detection',
       'Description' => 'Detect telnet services vulnerable to the encrypt option Key ID overflow (BSD-derived telnetd)',
-      'Author' => [ 'Jaime Penalba Estebanez <jpenalbae[at]gmail.com>', 'hdm' ],
+      'Author' => [ 'Jaime Penalba Estebanez <jpenalbae[at]gmail.com>',
+                   'hdm' ],
       'License' => MSF_LICENSE,
       'References' => [
         ['BID', '51182'],
         ['CVE', '2011-4862'],
         ['EDB', '18280'],
         ['URL', 'https://www.rapid7.com/blog/post/2011/12/28/more-fun-with-bsd-derived-telnet-daemons/']
-      ]
+      ],
+      'DisclosureDate' => '2011-12-23',
+      'Notes' => {
+        'Stability' => [CRASH_SERVICE_RESTARTS], # overflow probe may crash telnetd
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
+      }
     )
     register_options(
       [
