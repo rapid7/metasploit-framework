@@ -33,9 +33,12 @@ module SessionDataProxy
     begin
       self.data_service_operation do |data_service|
         is_msf_session = false
+        msf_session = nil
+        original_db_record_id = nil
         if !opts.nil? && opts.kind_of?(Msf::Session)
           msf_session = opts
           is_msf_session = true
+          original_db_record_id = msf_session.db_record&.id
           tmp_opts = SessionDataProxy.convert_msf_session_to_hash(msf_session)
           # only updating session data
           opts = tmp_opts[:session_data]
@@ -45,8 +48,23 @@ module SessionDataProxy
 
         mdm_session = data_service.update_session(opts)
 
-        # reassign returned Mdm::Session to the Msf::Session's db_record
-        msf_session.db_record = mdm_session if is_msf_session
+        # reassign returned Mdm::Session to the Msf::Session's db_record, but only
+        # when recovery has not replaced the record in the meantime. Coordinating
+        # with the session database lock prevents a stale record from overwriting
+        # a record that workspace recovery reported.
+        if is_msf_session
+          assign_db_record = proc do
+            if msf_session.db_record && original_db_record_id && msf_session.db_record.id == original_db_record_id
+              msf_session.db_record = mdm_session
+            end
+          end
+          sessions = msf_session.respond_to?(:framework) ? msf_session.framework&.sessions : nil
+          if sessions&.respond_to?(:synchronize_db_records)
+            sessions.synchronize_db_records(&assign_db_record)
+          else
+            assign_db_record.call
+          end
+        end
 
         mdm_session
       end

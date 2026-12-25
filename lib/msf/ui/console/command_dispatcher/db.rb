@@ -177,8 +177,9 @@ class Db
         ws_ids_to_delete << ws.id if ws
       end
       if ws_ids_to_delete.count > 0
+        session_workspaces = live_session_workspaces
         deleted = framework.db.delete_workspaces(ids: ws_ids_to_delete)
-        process_deleted_workspaces(deleted, starting_ws)
+        process_deleted_workspaces(deleted, starting_ws, session_workspaces)
       else
         print_status("No workspaces matching the given name(s) were found.")
       end
@@ -188,8 +189,9 @@ class Db
       framework.db.workspaces.each do |ws|
         ws_ids_to_delete << ws.id
       end
+      session_workspaces = live_session_workspaces
       deleted = framework.db.delete_workspaces(ids: ws_ids_to_delete)
-      process_deleted_workspaces(deleted, starting_ws)
+      process_deleted_workspaces(deleted, starting_ws, session_workspaces)
     elsif state == :renaming
       if names.length != 2
         print_error("Wrong number of arguments to rename")
@@ -275,7 +277,11 @@ class Db
     end
   end
 
-  def process_deleted_workspaces(deleted_workspaces, starting_ws)
+  # @param deleted_workspaces [Array<Mdm::Workspace>]
+  # @param starting_ws [Mdm::Workspace, nil]
+  # @param session_workspaces [Hash{Msf::Session => Integer, nil, Object}] workspace snapshot from #live_session_workspaces
+  # @return [void]
+  def process_deleted_workspaces(deleted_workspaces, starting_ws, session_workspaces)
     deleted_workspaces.each do |ws|
       print_status "Deleted workspace: #{ws.name}"
       if ws.name == Msf::DBManager::Workspace::DEFAULT_WORKSPACE_NAME
@@ -285,6 +291,95 @@ class Db
         framework.db.workspace = framework.db.default_workspace
         print_status "Switched to workspace: #{framework.db.workspace.name}"
       end
+    end
+
+    reregister_sessions_in_deleted_workspaces(deleted_workspaces, session_workspaces)
+  end
+
+  WORKSPACE_LOOKUP_FAILED = Object.new.freeze
+  WORKSPACE_UNKNOWN = Object.new.freeze
+
+  # Capture each live session's workspace before workspace deletion removes its database record.
+  # SessionManager#each enumerates a snapshot, so registering a session during the database
+  # lookups below cannot raise "can't add a new key into hash during iteration".
+  #
+  # @return [Hash{Msf::Session => Integer, nil, Object}] workspace ID per session, or nil for a
+  #   session without a database record, WORKSPACE_UNKNOWN when the session's host cannot be
+  #   resolved, or WORKSPACE_LOOKUP_FAILED on a lookup error.
+  def live_session_workspaces
+    framework.sessions.each.each_with_object({}) do |(_sid, session), workspaces|
+      next unless session
+
+      workspaces[session] = session_workspace_id(session)
+    end
+  end
+
+  # @param session [Msf::Session]
+  # @return [Integer, nil, Object] workspace ID; nil when the session has no database record,
+  #   WORKSPACE_UNKNOWN when the record has no resolvable host, and WORKSPACE_LOOKUP_FAILED when
+  #   the database lookup raises.
+  def session_workspace_id(session)
+    db_record = session.db_record
+    return nil unless db_record
+
+    workspace_id = db_record.host&.workspace_id
+    workspace_id.nil? ? WORKSPACE_UNKNOWN : workspace_id
+  rescue ActiveRecord::ActiveRecordError => e
+    elog("Failed to look up workspace for session #{session.sid}", error: e)
+    WORKSPACE_LOOKUP_FAILED
+  end
+
+  # Re-register live sessions whose database record was removed with a deleted workspace, or
+  # that had no database record at all. Sessions in surviving or unresolved workspaces are left
+  # unchanged so they keep their existing workspace association.
+  #
+  # @param deleted_workspaces [Array<Mdm::Workspace>]
+  # @param session_workspaces [Hash{Msf::Session => Integer, nil, Object}] workspace snapshot from #live_session_workspaces
+  # @return [void]
+  def reregister_sessions_in_deleted_workspaces(deleted_workspaces, session_workspaces)
+    deleted_workspace_ids = deleted_workspaces.map(&:id)
+    workspace = framework.db.workspace
+
+    framework.sessions.each do |sid, session|
+      next unless session
+      next unless framework.sessions[sid] == session
+      next unless session.alive?
+
+      with_session_db_lock do
+        workspace_id = session_workspaces.fetch(session) { session_workspace_id(session) }
+        workspace_id = session_workspace_id(session) if workspace_id.nil? || workspace_id == WORKSPACE_LOOKUP_FAILED
+        next unless workspace_id.nil? || deleted_workspace_ids.include?(workspace_id)
+
+        original_db_record = session.db_record
+        closed_at = original_db_record&.closed_at
+        close_reason = original_db_record&.close_reason
+
+        session.db_record = nil
+        session.workspace = workspace.name
+        framework.db.report_session(session: session, workspace: workspace)
+        if !session.alive? && session.db_record
+          framework.db.update_session(
+            id: session.db_record.id,
+            closed_at: closed_at || Time.now.utc,
+            close_reason: close_reason || session.db_record.close_reason
+          )
+        end
+      end
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e
+      elog("Failed to re-register session #{session.sid} after workspace deletion", error: e)
+    end
+  end
+
+  # Run a block while holding the session database lock.
+  #
+  # @yield Runs the given block while holding the session database lock.
+  # @return [Object] The value returned by the block.
+  #
+  def with_session_db_lock(&)
+    if framework.sessions.respond_to?(:synchronize_db_records)
+      framework.sessions.synchronize_db_records(&)
+    else
+      yield
     end
   end
 

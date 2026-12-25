@@ -109,11 +109,58 @@ class MetasploitModule < Msf::Post
             workspace_id: myworkspace_id
           }
 
-          create_credential(credential_data)
+          save_credential(credential_data)
         rescue OpenSSL::OpenSSLError => e
           print_error("Could not load SSH Key: #{e.message}")
         end
       end
+    end
+  end
+
+  def save_credential(credential_data)
+    create_credential(credential_data)
+  rescue ActiveRecord::RecordInvalid => e
+    unless recover_session_origin
+      print_warning("Could not save credential to database: #{e.message}")
+      return
+    end
+
+    credential_data[:session_id] = session_db_id
+    credential_data[:workspace_id] = myworkspace_id
+    begin
+      create_credential(credential_data)
+    rescue ActiveRecord::RecordInvalid => retry_error
+      print_warning("Could not save credential to database: #{retry_error.message}")
+    end
+  end
+
+  def recover_session_origin
+    return true unless session_db_id.nil?
+    return false unless framework.db&.active
+
+    workspace = framework.db.workspace
+    with_session_db_lock do
+      next unless session_db_id.nil?
+
+      session.workspace = workspace.name
+      framework.db.report_session(session: session, workspace: workspace)
+    end
+    !session_db_id.nil?
+  rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e
+    print_warning("Could not re-register session in database: #{e.message}")
+    false
+  end
+
+  # Run a block while holding the session database lock.
+  #
+  # @yield Runs the given block while holding the session database lock.
+  # @return [Object] The value returned by the block.
+  #
+  def with_session_db_lock(&)
+    if framework.sessions.respond_to?(:synchronize_db_records)
+      framework.sessions.synchronize_db_records(&)
+    else
+      yield
     end
   end
 end

@@ -113,13 +113,19 @@ class SessionManager < Hash
 
           last_seen_timer = Time.now.utc
 
-          ::ApplicationRecord.connection_pool.with_connection do
-            values.each do |s|
-              # Update the database entry on a regular basis, marking alive threads
-              # as recently seen.  This notifies other framework instances that this
-              # session is being maintained.
-              if s.db_record
-                s.db_record = framework.db.update_session(id: s.db_record.id, last_seen: Time.now.utc)
+          self.mutex.synchronize do
+            ::ApplicationRecord.connection_pool.with_connection do
+              values.each do |s|
+                # Update the database entry on a regular basis, marking alive threads
+                # as recently seen.  This notifies other framework instances that this
+                # session is being maintained.
+                record = s.db_record
+                if record
+                  db_record_id = record.id
+                  updated_record = framework.db.update_session(id: db_record_id, last_seen: Time.now.utc)
+                  # Do not overwrite a record that workspace recovery has replaced in the meantime
+                  s.db_record = updated_record if s.db_record&.id == db_record_id
+                end
               end
             end
           end
@@ -281,6 +287,17 @@ class SessionManager < Hash
     self.mutex.synchronize do
       self.sid_pool += 1
     end
+  end
+
+  #
+  # Serialize database-record checks and assignments that must stay consistent
+  # with workspace recovery writes performed by other callers.
+  #
+  # @yield Runs the given block while holding the session database lock.
+  # @return [Object] The value returned by the block.
+  #
+  def synchronize_db_records(&)
+    mutex.synchronize(&)
   end
 
 protected
