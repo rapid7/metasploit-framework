@@ -46,15 +46,18 @@ jtd.onReady(function(ready) {
         });
     })
 
-    var toggleChildModuleList = function (parent) {
+    var toggleChildModuleList = function (parent, isOpen) {
         var list = parent.querySelector('ul');
         if (!list) {
             return;
         }
-        list.classList.toggle('open');
-        // Recursively automatically open any nested lists of size 1
+        if (isOpen === undefined) {
+            isOpen = !list.classList.contains('open');
+        }
+        list.classList.toggle('open', isOpen);
+        // Keep single-child folders in sync even if a child was toggled separately.
         if (list.children.length === 1) {
-            toggleChildModuleList(list.children[0])
+            toggleChildModuleList(list.children[0], isOpen)
         }
     }
 });
