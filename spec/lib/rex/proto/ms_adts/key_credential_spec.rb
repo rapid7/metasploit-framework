@@ -63,11 +63,21 @@ RSpec.describe Rex::Proto::MsAdts::KeyCredential do
       expect(credential.public_key.e.to_i).to eq(65537)
     end
 
-    it 'has no public key when the key material is missing' do
-      struct = Rex::Proto::MsAdts::MsAdtsKeyCredentialStruct.read(credential_str)
-      entries = struct.credential_entries.reject { |entry| entry.identifier == 3 }
-      struct = Rex::Proto::MsAdts::MsAdtsKeyCredentialStruct.read([struct.version].pack('V') + entries.map(&:to_binary_s).join)
-      expect(Rex::Proto::MsAdts::KeyCredential.from_struct(struct).public_key).to be_nil
+    context 'when the key material is missing' do
+      let(:credential) do
+        struct = Rex::Proto::MsAdts::MsAdtsKeyCredentialStruct.read(credential_str)
+        entries = struct.credential_entries.reject { |entry| entry.identifier == 3 }
+        struct = Rex::Proto::MsAdts::MsAdtsKeyCredentialStruct.read([struct.version].pack('V') + entries.map(&:to_binary_s).join)
+        Rex::Proto::MsAdts::KeyCredential.from_struct(struct)
+      end
+
+      it 'has no public key' do
+        expect(credential.public_key).to be_nil
+      end
+
+      it 'raises a clear error when written' do
+        expect { credential.to_struct }.to raise_error(Rex::RuntimeError, 'KeyCredential entry 3 has no data')
+      end
     end
 
     it 'writing is the inverse of reading' do

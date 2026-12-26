@@ -162,6 +162,8 @@ module Rex::Proto::MsAdts
     # @param data [String] The data to create an entry from
     # @param insert_at_end [Boolean] Whether to insert the new entry at the end of the credential_entries; otherwise will insert at start
     def add_entry(struct, identifier, data, insert_at_end: true)
+      raise Rex::RuntimeError, "KeyCredential entry #{identifier} has no data" if data.nil?
+
       entry = MsAdtsKeyCredentialEntryStruct.new
       entry.identifier = identifier
       entry.data = data
