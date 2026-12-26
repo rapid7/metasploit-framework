@@ -126,7 +126,9 @@ class MetasploitModule < Msf::Auxiliary
         }
       )
 
-      if not res or res.code == 401
+      if res.nil?
+        vprint_error("FAILED LOGIN - #{user.inspect}:#{pass.inspect} - no response received")
+      elsif res.code == 401
         vprint_error("#{Rex::Socket.to_authority(rhost, rport)} - FAILED LOGIN - #{user.inspect}:#{pass.inspect} with code #{res.code}")
       else
         print_good("#{Rex::Socket.to_authority(rhost, rport)} - SUCCESSFUL LOGIN - #{user.inspect}:#{pass.inspect}")
