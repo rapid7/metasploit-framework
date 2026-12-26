@@ -63,6 +63,13 @@ RSpec.describe Rex::Proto::MsAdts::KeyCredential do
       expect(credential.public_key.e.to_i).to eq(65537)
     end
 
+    it 'has no public key when the key material is missing' do
+      struct = Rex::Proto::MsAdts::MsAdtsKeyCredentialStruct.read(credential_str)
+      entries = struct.credential_entries.reject { |entry| entry.identifier == 3 }
+      struct = Rex::Proto::MsAdts::MsAdtsKeyCredentialStruct.read([struct.version].pack('V') + entries.map(&:to_binary_s).join)
+      expect(Rex::Proto::MsAdts::KeyCredential.from_struct(struct).public_key).to be_nil
+    end
+
     it 'writing is the inverse of reading' do
       credential = Rex::Proto::MsAdts::KeyCredential.from_struct(computer_credential_struct)
       result = credential.to_struct

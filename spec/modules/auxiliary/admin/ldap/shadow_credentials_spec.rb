@@ -44,6 +44,13 @@ RSpec.describe 'auxiliary/admin/ldap/shadow_credentials' do
     expect(mod).to have_received(:print_status).with(/DeviceID: #{credential.device_id} - Created/)
   end
 
+  it 'lists a key without a creation time' do
+    credential.key_creation_time_raw = nil
+    mod.action_list(obj)
+
+    expect(mod).to have_received(:print_status).with(/DeviceID: #{credential.device_id} - Created \(unknown\)/)
+  end
+
   it 'removes only the matching key and leaves the other unchanged' do
     mod.datastore['DEVICE_ID'] = credential.device_id.to_s
     expect(ldap).to receive(:replace_attribute).with(dn, attribute, [windows_value]).and_return(true)
