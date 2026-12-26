@@ -600,7 +600,7 @@ resource (mikrotik_config.rb)> run
 [+] 1.1.1.1:22 disabled Open VPN Client to 10.99.99.98 on mac FE:45:B0:31:4A:34 named ovpn-out3 with username user and password password
 [+] 1.1.1.1:22 disabled Open VPN Client to 10.99.99.98 on mac FE:45:B0:31:4A:34 named ovpn-out4 with username user and password password
 [+] 1.1.1.1:22  PPPoE Client on ether2 named pppoe-user and service name internet with username user and password password
-[+] 1.1.1.1:22  L2TP Client to 10.99.99.99 named l2tp-hm with username l2tp-hm and password 123
+[+] 1.1.1.1:22 disabled L2TP Client to 10.99.99.99 named l2tp-hm with username l2tp-hm and password 123
 [+] 1.1.1.1:22  PPTP Client to 10.99.99.99 named pptp-hm with username pptp-hm and password 123
 [+] 1.1.1.1:22 SNMP community write with password write and write access
 [+] 1.1.1.1:22 SNMP community v3 with password 0123456789(SHA1), encryption password 9876543210(AES) and write access

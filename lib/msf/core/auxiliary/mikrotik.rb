@@ -246,11 +246,12 @@ module Msf
         when '/interface pppoe-client'
           # https://wiki.mikrotik.com/wiki/Manual:Interface/PPPoE#PPPoE_Client
           # add disabled=no interface=ether2 name=pppoe-user password=password service-name=internet user=user
+          # PPPoE, L2TP and PPTP clients are disabled by default, so a compact export only shows disabled=no
           values.each do |value|
             next unless value.starts_with?('add ')
 
             value = values_to_hash(value)
-            print_good("#{thost}:#{tport} #{value['disabled'] ? '' : 'disabled'} PPPoE Client on #{value['interface']} named #{value['name']} and service name #{value['service-name']} with username #{value['user']} and password #{value['password']}")
+            print_good("#{thost}:#{tport} #{value['disabled'] == 'no' ? '' : 'disabled'} PPPoE Client on #{value['interface']} named #{value['name']} and service name #{value['service-name']} with username #{value['user']} and password #{value['password']}")
             next unless framework.db.active
 
             cred = credential_data.dup
@@ -270,7 +271,7 @@ module Msf
             next unless value.starts_with?('add ')
 
             value = values_to_hash(value)
-            print_good("#{thost}:#{tport} #{value['disabled'] ? '' : 'disabled'} L2TP Client to #{value['connect-to']} named #{value['name']} with username #{value['user']} and password #{value['password']}")
+            print_good("#{thost}:#{tport} #{value['disabled'] == 'no' ? '' : 'disabled'} L2TP Client to #{value['connect-to']} named #{value['name']} with username #{value['user']} and password #{value['password']}")
             next unless framework.db.active
 
             cred = credential_data.dup
@@ -290,7 +291,7 @@ module Msf
             next unless value.starts_with?('add ')
 
             value = values_to_hash(value)
-            print_good("#{thost}:#{tport} #{value['disabled'] ? '' : 'disabled'} PPTP Client to #{value['connect-to']} named #{value['name']} with username #{value['user']} and password #{value['password']}")
+            print_good("#{thost}:#{tport} #{value['disabled'] == 'no' ? '' : 'disabled'} PPTP Client to #{value['connect-to']} named #{value['name']} with username #{value['user']} and password #{value['password']}")
             next unless framework.db.active
 
             cred = credential_data.dup
