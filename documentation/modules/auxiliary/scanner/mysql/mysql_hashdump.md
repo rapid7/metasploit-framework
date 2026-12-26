@@ -1,8 +1,8 @@
 ## Vulnerable Application
 
 This module logs in to a MySQL server, reads the usernames and password hashes from the `mysql.user` table, and stores them as
-credentials for later cracking. It does not exploit a vulnerability: it needs valid credentials for an account with the `SELECT`
-privilege on `mysql.user`, such as `root`, or an existing MySQL session.
+credentials for later cracking. It does not exploit a vulnerability: it needs either valid credentials or an existing MySQL session.
+In both cases, the account needs the `SELECT` privilege on `mysql.user`, which `root` has by default.
 
 The hashes are read from the `authentication_string` column on versions later than 5.6, and from the `password` column on older versions.
 
@@ -42,13 +42,7 @@ Use the `mysql:8.4` image to test with a newer version.
 
 ## Options
 
-### USERNAME
-
-The username to log in with. The account needs to be able to read the `mysql.user` table.
-
-### PASSWORD
-
-The password for the specified username.
+No specific options
 
 ## Scenarios
 
