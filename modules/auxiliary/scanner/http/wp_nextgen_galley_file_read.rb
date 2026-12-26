@@ -58,7 +58,7 @@ class MetasploitModule < Msf::Auxiliary
     datastore['WP_PASS']
   end
 
-  def check
+  def check_host(_ip)
     check_plugin_version_from_readme('nextgen-gallery', '2.1.9')
   end
 

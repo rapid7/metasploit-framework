@@ -67,7 +67,7 @@ class MetasploitModule < Msf::Auxiliary
     probe
   end
 
-  def check
+  def check_host(_ip)
     connect_udp
 
     # pick a random 64-bit timestamp
