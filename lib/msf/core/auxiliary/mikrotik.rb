@@ -224,12 +224,12 @@ module Msf
           # https://wiki.mikrotik.com/wiki/Manual:Interface/OVPN#Client_Config
           # add connect-to=10.99.99.98 mac-address=FE:45:B0:31:4A:34 name=ovpn-out1 password=password user=user
           # add connect-to=10.99.99.98 disabled=yes mac-address=FE:45:B0:31:4A:34 name=ovpn-out3 password=password user=user
-          # no such thing as disabled=no, the value is just not there
+          # compact exports omit disabled=no; verbose exports include disabled=no
           values.each do |value|
             next unless value.starts_with?('add ')
 
             value = values_to_hash(value)
-            print_good("#{thost}:#{tport} #{value['disabled'] ? 'disabled' : ''} Open VPN Client to #{value['connect-to']} on mac #{value['mac-address']} named #{value['name']} with username #{value['user']} and password #{value['password']}")
+            print_good("#{thost}:#{tport} #{value['disabled'] == 'yes' ? 'disabled' : ''} Open VPN Client to #{value['connect-to']} on mac #{value['mac-address']} named #{value['name']} with username #{value['user']} and password #{value['password']}")
             next unless framework.db.active
 
             cred = credential_data.dup
@@ -340,7 +340,7 @@ module Msf
             next unless value.starts_with?('add ')
 
             value = values_to_hash(value)
-            print_good("#{thost}:#{tport} #{value['disabled'] ? 'disabled' : ''} PPP tunnel bridging named #{value['name']} with profile name #{value['profile']} and password #{value['password']}")
+            print_good("#{thost}:#{tport} #{value['disabled'] == 'yes' ? 'disabled' : ''} PPP tunnel bridging named #{value['name']} with profile name #{value['profile']} and password #{value['password']}")
             next unless framework.db.active
 
             cred = credential_data.dup
