@@ -429,20 +429,20 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   # Returns Kerberos salt for the current connection if we have the correct information
-  def get_machine_kerberos_salt
-    host = simple.client.default_name
-    return ''.b if host.nil? || host.empty?
+  def get_machine_kerberos_salt(host: simple.client&.default_name, domain: simple.client&.dns_domain_name)
+    host = host.to_s.strip
+    domain = domain.to_s.strip.sub(/\.+\z/, '')
+    return ''.b if host.empty? || domain.empty? || domain.start_with?('.')
 
-    domain = simple.client.dns_domain_name
     "#{domain.upcase}host#{host.downcase}.#{domain.downcase}".b
   end
 
   # @return [Array[Hash{String => String}]]
-  def get_machine_kerberos_keys(raw_secret, _machine_name)
+  def get_machine_kerberos_keys(raw_secret, _machine_name, host: simple.client&.default_name, domain: simple.client&.dns_domain_name)
     vprint_status('Calculating machine account Kerberos keys')
     # Attempt to create Kerberos keys from machine account (if possible)
     secret = []
-    salt = get_machine_kerberos_salt
+    salt = get_machine_kerberos_salt(host: host, domain: domain)
     if salt.empty?
       vprint_error('Unable to get the salt')
       return []
@@ -526,10 +526,11 @@ class MetasploitModule < Msf::Auxiliary
       print_name = "#{domain}\\#{machine}$"
       ntlm_hash = "#{Net::NTLM.lm_hash('').unpack('H*')[0]}:#{md4.unpack('H*')[0]}"
       secret_ary = ["#{print_name}:#{ntlm_hash}:::"]
-      credential_opts = {
-        realm_key: Metasploit::Model::Realm::Key::ACTIVE_DIRECTORY_DOMAIN,
-        realm_value: dns_domain_name
-      }
+      credential_opts = {}
+      if machine.present? && dns_domain_name.present?
+        credential_opts[:realm_key] = Metasploit::Model::Realm::Key::ACTIVE_DIRECTORY_DOMAIN
+        credential_opts[:realm_value] = dns_domain_name
+      end
       unless report_creds(print_name, ntlm_hash, **credential_opts)
         vprint_bad("Error when reporting #{print_name} NTLM hash")
       end
@@ -541,7 +542,12 @@ class MetasploitModule < Msf::Auxiliary
       end
       secret = "#{print_name}:plain_password_hex:#{raw_passwd}\n"
 
-      machine_kerberos_keys = get_machine_kerberos_keys(secret_item, print_name)
+      machine_kerberos_keys = get_machine_kerberos_keys(
+        secret_item,
+        print_name,
+        host: machine,
+        domain: dns_domain_name
+      )
       if machine_kerberos_keys.empty?
         vprint_status('Could not calculate machine account Kerberos keys')
       else
@@ -581,8 +587,101 @@ class MetasploitModule < Msf::Auxiliary
     end
   end
 
+  def decode_ndr_string(value)
+    return nil if value.nil?
+    return nil if value.respond_to?(:is_null_ptr?) && value.is_null_ptr?
+
+    str = value.to_s.encode(::Encoding::UTF_8).strip
+    str.empty? ? nil : str
+  end
+
+  def match_lsa_dns_domain(info, expected_domain)
+    dns_domain = info[:dns_domain_name]
+    return nil if dns_domain.blank?
+
+    lsa_domain = info[:name]
+    if expected_domain.present? && lsa_domain.present? && !lsa_domain.casecmp?(expected_domain.strip)
+      vprint_warning(
+        "LSARPC DNS domain '#{dns_domain}' belongs to NetBIOS domain '#{lsa_domain}', " \
+        "expected '#{expected_domain.strip}'; ignoring mismatched DNS domain"
+      )
+      return nil
+    end
+
+    dns_domain
+  end
+
+  def get_machine_dns_domain_name(expected_domain: nil)
+    client_dns_domain = simple.client&.dns_domain_name
+    return client_dns_domain unless client_dns_domain.blank?
+    return match_lsa_dns_domain(@machine_dns_domain_info, expected_domain) if defined?(@machine_dns_domain_info)
+
+    dns_info_hash = { name: nil, dns_domain_name: nil }
+    rpc_failed = false
+    lsarpc = nil
+    policy_handle = nil
+    begin
+      vprint_status('Getting DNS Domain Info')
+      endpoint = RubySMB::Dcerpc::Lsarpc
+      lsarpc = @tree.open_file(filename: 'lsarpc', write: true, read: true)
+      lsarpc.bind(endpoint: endpoint)
+      policy_handle = lsarpc.lsar_open_policy2(
+        system_name: simple.peerhost,
+        object_attributes: {
+          security_quality_of_service: {
+            impersonation_level: endpoint::SECURITY_IMPERSONATION,
+            security_context_tracking_mode: endpoint::SECURITY_CONTEXT_CONTINUOUS_UPDATES
+          }
+        },
+        access_mask: endpoint::MAXIMUM_ALLOWED
+      )
+      policy_info = lsarpc.lsar_query_information_policy(
+        policy_handle: policy_handle,
+        information_class: endpoint::POLICY_DNS_DOMAIN_INFORMATION
+      )
+      is_dns_info_class = policy_info &&
+                          !(policy_info.respond_to?(:is_null_ptr?) && policy_info.is_null_ptr?) &&
+                          policy_info[:policy_information_class] == endpoint::POLICY_DNS_DOMAIN_INFORMATION
+      dns_info = is_dns_info_class ? policy_info[:policy_information] : nil
+      if dns_info && !(dns_info.respond_to?(:is_null_ptr?) && dns_info.is_null_ptr?)
+        dns_info_hash[:name] = decode_ndr_string(dns_info[:name])
+        dns_info_hash[:dns_domain_name] = decode_ndr_string(dns_info[:dns_domain_name])
+      end
+    rescue RubySMB::Error::RubySMBError => e
+      rpc_failed = true
+      print_warning("Error when connecting to 'lsarpc' interface ([#{e.class}] #{e}).")
+    ensure
+      begin
+        lsarpc.lsar_close_handle(policy_handle: policy_handle) if lsarpc && policy_handle
+      rescue RubySMB::Error::RubySMBError => e
+        vprint_warning("Error closing 'lsarpc' policy handle ([#{e.class}] #{e}).")
+      end
+      close_pipe(lsarpc, 'lsarpc')
+    end
+
+    @machine_dns_domain_info = dns_info_hash unless rpc_failed
+    match_lsa_dns_domain(dns_info_hash, expected_domain)
+  end
+
+  def close_pipe(pipe, name)
+    return unless pipe
+
+    connected = begin
+      pipe.is_connected?
+    rescue RubySMB::Error::RubySMBError => e
+      vprint_warning("Error checking '#{name}' pipe state ([#{e.class}] #{e}).")
+      true
+    end
+    pipe.close if connected
+  rescue RubySMB::Error::RubySMBError => e
+    vprint_warning("Error closing '#{name}' pipe ([#{e.class}] #{e}).")
+  end
+
   def get_machine_name_and_domain_info
-    if simple.client&.default_name.blank?
+    if simple.client&.default_name.blank? || simple.client&.default_domain.blank?
+      wkssvc = nil
+      computer_name = nil
+      domain_name = nil
       begin
         vprint_status('Getting Server Info')
         wkssvc = @tree.open_file(filename: 'wkssvc', write: true, read: true)
@@ -592,13 +691,26 @@ class MetasploitModule < Msf::Auxiliary
         vprint_status('Bound to \\wkssvc')
 
         info = wkssvc.netr_wksta_get_info
+        if info && !(info.respond_to?(:is_null_ptr?) && info.is_null_ptr?)
+          computer_name = decode_ndr_string(info[:wki100_computername])
+          domain_name = decode_ndr_string(info[:wki100_langroup])
+        end
       rescue RubySMB::Error::RubySMBError => e
         print_error("Error when connecting to 'wkssvc' interface ([#{e.class}] #{e}).")
-        return
+        fallback_domain = simple.client&.default_domain
+        return [simple.client&.default_name, fallback_domain, get_machine_dns_domain_name(expected_domain: fallback_domain)]
+      ensure
+        close_pipe(wkssvc, 'wkssvc')
       end
-      return [info[:wki100_computername].encode('utf-8'), info[:wki100_langroup].encode('utf-8'), datastore['SMBDomain']]
+      machine = computer_name || simple.client&.default_name
+      domain = domain_name || simple.client&.default_domain
+      return [machine, domain, get_machine_dns_domain_name(expected_domain: domain)]
     end
-    [simple.client.default_name, simple.client.default_domain, simple.client.dns_domain_name]
+    [
+      simple.client.default_name,
+      simple.client.default_domain,
+      simple.client.dns_domain_name.presence || get_machine_dns_domain_name(expected_domain: simple.client.default_domain)
+    ]
   end
 
   def connect_samr(domain_name)
@@ -947,10 +1059,11 @@ class MetasploitModule < Msf::Auxiliary
       end
     end
 
-    credential_opts = {
-      realm_key: Metasploit::Model::Realm::Key::ACTIVE_DIRECTORY_DOMAIN,
-      realm_value: dns_domain_name
-    }
+    credential_opts = {}
+    if dns_domain_name.present?
+      credential_opts[:realm_key] = Metasploit::Model::Realm::Key::ACTIVE_DIRECTORY_DOMAIN
+      credential_opts[:realm_value] = dns_domain_name
+    end
 
     print_line('# SID\'s:')
     user_info.each do |sid, info|
@@ -1285,6 +1398,7 @@ class MetasploitModule < Msf::Auxiliary
     do_cleanup
     raise e
   ensure
+    remove_instance_variable(:@machine_dns_domain_info) if defined?(@machine_dns_domain_info)
     if @svcctl
       @svcctl.close_service_handle(@scm_handle) if @scm_handle
       @svcctl.close
