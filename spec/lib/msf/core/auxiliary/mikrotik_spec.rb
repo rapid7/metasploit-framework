@@ -552,8 +552,8 @@ RSpec.describe Msf::Auxiliary::Mikrotik do
     { 'pppoe' => 'PPPoE', 'l2tp' => 'L2TP', 'pptp' => 'PPTP' }.each do |type, label|
       it "prints #{label} clients as disabled" do
         expect(aux_mikrotik).to receive(:print_good).with(/ disabled #{label} Client /)
-        aux_mikrotik.mikrotik_routeros_config_eater('127.0.0.1', 161,
-                                                    "/interface #{type}-client\nadd connect-to=10.99.99.99 disabled=yes name=client password=123 user=user")
+        aux_mikrotik.mikrotik_routeros_config_eater('192.0.2.1', 161,
+                                                    "/interface #{type}-client\nadd connect-to=192.0.2.2 disabled=yes name=client password=123 user=user")
       end
     end
   end
