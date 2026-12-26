@@ -64,6 +64,8 @@ jobs:
           bundler-cache: true
 
       - name: Run msftidy
+        env:
+          MSFTIDY_TARGET: modules
         run: |
           ln -sf ../../tools/dev/pre-commit-hook.rb ./.git/hooks/post-merge
           ls -la ./.git/hooks
@@ -72,3 +74,60 @@ jobs:
       - name: Verify encoding
         run: |
           bundle exec ruby tools/dev/verify_encoding.rb
+
+  msftidy_docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      BUNDLE_WITHOUT: "coverage development pcap"
+
+    strategy:
+      fail-fast: true
+      matrix:
+        ruby:
+          - '3.2'
+
+    name: Lint msftidy_docs
+    steps:
+      # Refresh the package index first, a stale runner image index can point
+      # at package versions the mirror no longer serves (404)
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpcap-dev graphviz
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+        # Required to checkout HEAD^ for the diff of newly added docs
+        # https://github.com/actions/checkout/tree/5a4ac9002d0be2fb38bd78e4b4dbde5606d7042f#checkout-head
+        with:
+          fetch-depth: 0
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '${{ matrix.ruby }}'
+          bundler-cache: true
+
+      # msftidy_docs resolves payload docs through db/modules_metadata_base.json,
+      # which does not list payloads added or changed in this PR until the
+      # automated cache update after merge. Rebuild it the same way as
+      # tools/automation/cache/build_new_cache.sh, only when payloads change.
+      - name: Rebuild module metadata for payload changes
+        run: |
+          if git diff --quiet HEAD^ HEAD -- modules/payloads/; then
+            echo "No payload changes; using the checked-in module metadata."
+            exit 0
+          fi
+          rm -f db/modules_metadata_base.json
+          ./msfconsole --no-defer-module-loads -qr tools/automation/cache/wait_for_cache.rc
+          cp ~/.msf4/store/modules_metadata.json db/modules_metadata_base.json
+
+      # Only checks documentation files newly added in this PR, not the
+      # whole documentation/ tree (see #21872)
+      - name: Run msftidy_docs
+        env:
+          MSFTIDY_TARGET: docs
+        run: |
+          ln -sf ../../tools/dev/pre-commit-hook.rb ./.git/hooks/post-merge
+          ./.git/hooks/post-merge
