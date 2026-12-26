@@ -12,6 +12,8 @@ module Msf
   class Plugin::MCP < Msf::Plugin
     include Msf::Exploit::Retry
 
+  STARTUP_PROBE_TIMEOUT = 1
+
     #
     # Console command dispatcher for the `mcp` command and its subcommands.
     #
@@ -26,6 +28,7 @@ module Msf
         VALID_OPTIONS = %w[
           AuthToken
           ServerHost ServerPort DangerousActions
+          SSL SSLCert SSLKey
           RpcHost RpcPort RpcUser RpcPass RpcSSL
           RateLimit
         ].freeze
@@ -73,6 +76,9 @@ module Msf
         print_line('  ServerHost=<host>           MCP server bind address (default: localhost)')
         print_line('  ServerPort=<port>           MCP server port (default: 3000)')
         print_line('  DangerousActions=<true|false> Enable destructive tools like module execution and session control (default: false)')
+        print_line('  SSL=<true|false>            Serve the MCP server over HTTPS (default: false; requires SSLCert and SSLKey)')
+        print_line('  SSLCert=<path>              PEM certificate file (required when SSL=true)')
+        print_line('  SSLKey=<path>               PEM private key file (required when SSL=true)')
         print_line('  RpcHost=<host>              RPC server host (default: 127.0.0.1)')
         print_line('  RpcPort=<port>              RPC server port (default: 55552)')
         print_line('  RpcUser=<user>              RPC username (default: msf)')
@@ -205,7 +211,8 @@ module Msf
 
       if @mcp_server
         print_status('MCP server status: running')
-        print_status("  Listening: http://#{Rex::Socket.to_authority(mcp_config[:host], mcp_config[:port])}")
+        scheme = mcp_config[:ssl] ? 'https' : 'http'
+        print_status("  Listening: #{scheme}://#{Rex::Socket.to_authority(mcp_config[:host], mcp_config[:port])}")
         print_status("  Uptime:    #{format_uptime}")
       else
         print_status('MCP server status: stopped')
@@ -220,6 +227,7 @@ module Msf
 
       validate_options!(opts)
       @server_config = resolve_config(opts)
+      validate_ssl_config!(@server_config[:mcp])
       @server_config[:rpc] = resolve_rpc_config(opts)
 
       rpc = @server_config[:rpc]
@@ -249,6 +257,7 @@ module Msf
 
       validate_options!(opts)
       @server_config = resolve_config(opts)
+      validate_ssl_config!(@server_config[:mcp])
       @server_config[:rpc] = resolve_rpc_config(opts)
 
       rpc = @server_config[:rpc]
@@ -296,6 +305,7 @@ module Msf
 
       host = mcp_config[:host]
       port = mcp_config[:port]
+      ssl = mcp_config[:ssl] == true
       if mcp_config.key?(:auth_token)
         auth_token = mcp_config[:auth_token]
         auth_token_generated = false
@@ -304,21 +314,30 @@ module Msf
         auth_token_generated = true
       end
 
-      print_status('Starting MCP server on HTTP transport...')
+      ssl_cert = ssl ? mcp_config[:ssl_cert] : nil
+      ssl_key = ssl ? mcp_config[:ssl_key] : nil
+
+      print_status("Starting MCP server on HTTP#{ssl ? 'S' : ''} transport...")
       # Catch port conflicts synchronously before spawning async thread
       verify_port_available!(host, port)
 
       # Capture reference so the thread isn't affected if shutdown nils @mcp_server
       mcp_server = @mcp_server
       @server_thread = framework.threads.spawn('MCPServer', false) do
-        mcp_server.start(transport: :http, host: host, port: port, auth_token: auth_token)
+        mcp_server.start(
+          transport: :http, host: host, port: port, auth_token: auth_token,
+          ssl_cert: ssl_cert,
+          ssl_key: ssl_key
+        )
       end
 
       # Catches TOCTOU races where port freed between pre-flight and spawn
-      verify_mcp_server_started!(host, port)
+      verify_mcp_server_started!(host, port, ssl: ssl)
 
       @started_at = Time.now
-      print_status("MCP server listening on http://#{Rex::Socket.to_authority(mcp_config[:host], mcp_config[:port])}/")
+      scheme = ssl ? 'https' : 'http'
+      print_status("MCP server listening on #{scheme}://#{Rex::Socket.to_authority(mcp_config[:host], mcp_config[:port])}/")
+      print_status("TLS: enabled (certificate: #{ssl_cert})") if ssl
       if auth_token_generated
         print_status("Authentication: Bearer token (auto-generated)")
         print_status("  Configure your MCP client with: Authorization: Bearer #{auth_token}")
@@ -417,6 +436,7 @@ module Msf
       validate_port_option!(opts, 'ServerPort')
       validate_port_option!(opts, 'RpcPort')
       validate_boolean_option!(opts, 'RpcSSL')
+      validate_boolean_option!(opts, 'SSL')
       validate_boolean_option!(opts, 'DangerousActions')
       validate_rate_limit_option!(opts)
       validate_rpc_credentials!(opts)
@@ -463,6 +483,33 @@ module Msf
     end
 
     #
+    # Validates the TLS certificate options on the resolved config. Nothing is
+    # checked unless TLS is actually enabled, so cert paths can stay configured
+    # while SSL is false.
+    #
+    def validate_ssl_config!(mcp_config)
+      unless mcp_config[:ssl] == true
+        if !mcp_config[:ssl_cert].to_s.empty? || !mcp_config[:ssl_key].to_s.empty?
+          print_warning('SSLCert/SSLKey are set but SSL is not true; serving plain HTTP and ignoring the certificate.')
+        end
+        return
+      end
+
+      cert = mcp_config[:ssl_cert].to_s
+      key = mcp_config[:ssl_key].to_s
+
+      option_error('SSLCert', 'a value (both SSLCert and SSLKey are required when SSL is true)') if cert.empty?
+      option_error('SSLKey', 'a value (both SSLCert and SSLKey are required when SSL is true)') if key.empty?
+      option_error('SSLCert', 'a readable file path') unless File.file?(cert) && File.readable?(cert)
+      option_error('SSLKey', 'a readable file path') unless File.file?(key) && File.readable?(key)
+
+      field, message = Msf::MCP::Config::Validator.ssl_key_pair_error(cert, key)
+      return unless field
+
+      raise Msf::MCP::Error, "#{field == :'mcp.ssl_cert' ? 'SSLCert' : 'SSLKey'} #{message}"
+    end
+
+    #
     # Translates validated plugin options into the internal configuration hash
     # used by the MCP server components.
     #
@@ -477,6 +524,16 @@ module Msf
 
       if opts.key?('AuthToken')
         mcp_config[:auth_token] = opts['AuthToken'].blank? ? nil : opts['AuthToken']
+      end
+
+      mcp_config[:ssl] = parse_bool(opts['SSL'], default: false)
+
+      if opts.key?('SSLCert')
+        mcp_config[:ssl_cert] = opts['SSLCert'].to_s.empty? ? opts['SSLCert'] : File.expand_path(opts['SSLCert'])
+      end
+
+      if opts.key?('SSLKey')
+        mcp_config[:ssl_key] = opts['SSLKey'].to_s.empty? ? opts['SSLKey'] : File.expand_path(opts['SSLKey'])
       end
 
       rate_limit_value = Integer(opts['RateLimit'] || Msf::MCP::Config::Defaults::RATE_LIMIT_REQUESTS_PER_MINUTE)
@@ -636,8 +693,55 @@ module Msf
     end
 
     # Confirms MCP server is listening after thread spawn
-    def verify_mcp_server_started!(host, port, timeout: 5)
+    def verify_mcp_server_started!(host, port, ssl: false, timeout: 5)
       wait_for_port!(host, port, 'MCP server', timeout: timeout)
+      if @server_thread && !@server_thread.alive?
+        raise Msf::MCP::Error, 'MCP server thread exited during startup; check the log for details'
+      end
+
+      verify_tls_handshake!(host, port, timeout: timeout) if ssl
+    end
+
+    #
+    # A listening port does not prove TLS works: a bad certificate setup can
+    # fail inside the server thread after the TCP check has passed. Complete a
+    # real TLS handshake (certificate verification is off since self-signed
+    # certificates are expected) so startup fails instead of reporting HTTPS
+    # as running.
+    #
+    def verify_tls_handshake!(host, port, timeout: 5)
+      connect_host = case host.to_s
+                     when '0.0.0.0' then '127.0.0.1'
+                     when '::', '[::]' then '::1'
+                     else host.to_s
+                     end
+
+      result = poll_until_truthy(timeout: timeout, interval: 0.25) do
+        tcp = nil
+        begin
+          tcp = ::Rex::Socket::Tcp.create(
+            'PeerHost' => connect_host,
+            'PeerPort' => port.to_i,
+            'Timeout' => STARTUP_PROBE_TIMEOUT
+          )
+          tcp.starttls(
+            'PeerHost' => connect_host,
+            'PeerPort' => port.to_i,
+            'Timeout' => STARTUP_PROBE_TIMEOUT,
+            'SSLVerifyMode' => 'NONE'
+          )
+          true
+        rescue ::Rex::ConnectionError, ::OpenSSL::SSL::SSLError, ::SystemCallError, ::IOError
+          nil
+        ensure
+          tcp&.close
+        end
+      end
+
+      return if result
+
+      raise Msf::MCP::Error,
+            "MCP server is listening on #{Rex::Socket.to_authority(host, port.to_s)} but the TLS handshake failed; check SSLCert and SSLKey"
     end
 
     def option_error(option_name, expected_format)

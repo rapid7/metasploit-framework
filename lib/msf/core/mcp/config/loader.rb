@@ -5,12 +5,17 @@ require 'yaml'
 module Msf::MCP
   module Config
     class Loader
-      # Load configuration from YAML file with environment variable overrides
+      # Load configuration from YAML file with environment variable overrides.
+      #
+      # Order: file -> environment variables -> defaults. Callers that apply
+      # further overrides (e.g. CLI options) before defaults pass defaults: false
+      # and call apply_defaults themselves afterwards.
       #
       # @param file_path [String] Path to YAML configuration file
+      # @param defaults [Boolean] Whether to apply defaults at the end
       # @return [Hash] Configuration hash with symbolized keys
       # @raise [ConfigurationError] If file not found or invalid YAML
-      def self.load(file_path)
+      def self.load(file_path, defaults: true)
         unless File.exist?(file_path)
           raise ConfigurationError, "Configuration file not found: #{file_path}"
         end
@@ -22,11 +27,11 @@ module Msf::MCP
         end
 
         unless config.is_a?(Hash)
-          raise ConfigurationError, "Configuration file must contain a YAML hash/dictionary"
+          raise ConfigurationError, 'Configuration file must contain a YAML hash/dictionary'
         end
 
-        apply_defaults(config)
         apply_env_overrides(config)
+        apply_defaults(config) if defaults
         config
       end
 
@@ -36,13 +41,10 @@ module Msf::MCP
       # @return [Hash] Configuration hash with defaults and env overrides
       def self.load_from_hash(config_hash)
         config = config_hash.dup
-        apply_defaults(config)
         apply_env_overrides(config)
+        apply_defaults(config)
         config
       end
-
-
-      private
 
       # Apply default values to configuration
       #
@@ -76,6 +78,7 @@ module Msf::MCP
           config[:mcp][:min_threads] ||= Msf::MCP::Server::PUMA_MIN_THREADS
           config[:mcp][:max_threads] ||= Msf::MCP::Server::PUMA_MAX_THREADS
           config[:mcp][:workers] ||= Msf::MCP::Server::PUMA_WORKERS
+          config[:mcp][:ssl] = config[:mcp].fetch(:ssl, false)
         end
 
         # auth_token: only normalize if the key was explicitly provided.
@@ -123,8 +126,13 @@ module Msf::MCP
         config[:mcp][:host] = ENV['MSF_MCP_HOST'] if ENV['MSF_MCP_HOST']
         config[:mcp][:port] = ENV['MSF_MCP_PORT'].to_i if ENV['MSF_MCP_PORT']
 
+        # MCP TLS overrides (HTTP transport only)
+        config[:mcp][:ssl] = parse_boolean(ENV['MSF_MCP_SSL']) if ENV['MSF_MCP_SSL'] && !ENV['MSF_MCP_SSL'].empty?
+        config[:mcp][:ssl_cert] = ENV['MSF_MCP_SSL_CERT'] if ENV['MSF_MCP_SSL_CERT']
+        config[:mcp][:ssl_key] = ENV['MSF_MCP_SSL_KEY'] if ENV['MSF_MCP_SSL_KEY']
+
         # MCP authentication -- env var overrides config/default
-        #   unset            -- leave whatever apply_defaults established
+        #   unset            -- leave the config as is (defaults are applied afterwards)
         #   set to ""        -- nil (disable authentication)
         #   set to non-empty -- use as the bearer token
         if ENV.key?('MSF_MCP_AUTH_TOKEN')

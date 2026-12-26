@@ -253,6 +253,65 @@ RSpec.describe Msf::MCP::Application do
       config_file.unlink
     end
 
+    context 'with configuration precedence' do
+      around do |example|
+        saved = ENV.to_h.slice('MSF_MCP_TRANSPORT', 'MSF_MCP_HOST', 'MSF_MCP_SSL')
+        %w[MSF_MCP_TRANSPORT MSF_MCP_HOST MSF_MCP_SSL].each { |k| ENV.delete(k) }
+        example.run
+      ensure
+        %w[MSF_MCP_TRANSPORT MSF_MCP_HOST MSF_MCP_SSL].each { |k| ENV.delete(k) }
+        saved.each { |k, v| ENV[k] = v }
+      end
+
+      def load_with(args)
+        app = described_class.new(args, output: output)
+        app.send(:parse_arguments)
+        app.send(:load_configuration)
+        app.config
+      end
+
+      it 'applies HTTP defaults when the transport comes from the CLI' do
+        config = load_with(['--mcp-transport', 'http'])
+        expect(config[:mcp][:transport]).to eq('http')
+        expect(config[:mcp][:port]).to eq(Msf::MCP::Config::Defaults::MCP_PORT)
+        expect(config[:mcp][:ssl]).to be false
+      end
+
+      it 'applies HTTP defaults when the transport comes from the environment' do
+        ENV['MSF_MCP_TRANSPORT'] = 'http'
+        config = load_with([])
+        expect(config[:mcp][:host]).to eq(Msf::MCP::Config::Defaults::MCP_HOST)
+        expect(config[:mcp][:ssl]).to be false
+      end
+
+      it 'keeps ssl false for a non-local host' do
+        ENV['MSF_MCP_TRANSPORT'] = 'http'
+        ENV['MSF_MCP_HOST'] = '0.0.0.0'
+        expect(load_with([])[:mcp][:ssl]).to be false
+      end
+
+      it 'lets an environment value override the config file, with defaults filling the rest' do
+        config_file = Tempfile.new(['config', '.yml'])
+        config_file.write(YAML.dump('mcp' => { 'transport' => 'http', 'host' => '10.0.0.1' }))
+        config_file.flush
+        ENV['MSF_MCP_HOST'] = '10.0.0.2'
+        config = load_with(['--config', config_file.path])
+        expect(config[:mcp][:host]).to eq('10.0.0.2')
+        expect(config[:mcp][:port]).to eq(Msf::MCP::Config::Defaults::MCP_PORT)
+        config_file.close!
+      end
+
+      it 'fails validation when MSF_MCP_SSL is true without a certificate and key' do
+        ENV['MSF_MCP_TRANSPORT'] = 'http'
+        ENV['MSF_MCP_SSL'] = 'true'
+        config = load_with([])
+        config[:msf_api][:user] = 'msf'
+        config[:msf_api][:password] = 'pass'
+        expect { Msf::MCP::Config::Validator.validate!(config) }
+          .to raise_error(Msf::MCP::Config::ValidationError, /mcp\.ssl_cert is required/)
+      end
+    end
+
     it 'raises error for missing file' do
       app = described_class.new(['--config', '/nonexistent/config.yml'], output: output)
       app.send(:parse_arguments)
@@ -468,7 +527,8 @@ RSpec.describe Msf::MCP::Application do
       expect(mock_mcp_server).to receive(:start).with(
         transport: :http, host: '0.0.0.0', port: 3000,
         auth_token: a_string_matching(/\A[0-9a-f]{64}\z/),
-        min_threads: 0, max_threads: 5, workers: 0
+        min_threads: 0, max_threads: 5, workers: 0,
+        ssl_cert: nil, ssl_key: nil
       )
 
       app.send(:start_mcp_server)
@@ -490,10 +550,78 @@ RSpec.describe Msf::MCP::Application do
         auth_token: a_string_matching(/\A[0-9a-f]{64}\z/),
         min_threads: Msf::MCP::Server::PUMA_MIN_THREADS,
         max_threads: Msf::MCP::Server::PUMA_MAX_THREADS,
-        workers: Msf::MCP::Server::PUMA_WORKERS
+        workers: Msf::MCP::Server::PUMA_WORKERS,
+        ssl_cert: nil, ssl_key: nil
       )
 
       app.send(:start_mcp_server)
+    end
+
+    context 'with TLS configured explicitly' do
+      it 'passes the configured cert/key through' do
+        http_config = valid_config.dup
+        http_config[:mcp] = { transport: 'http', host: '0.0.0.0', port: 3000, ssl: true, ssl_cert: '/tmp/server.crt', ssl_key: '/tmp/server.key' }
+
+        app = described_class.new([], output: output)
+        app.instance_variable_set(:@config, http_config)
+        app.instance_variable_set(:@mcp_server, mock_mcp_server)
+
+        expect(mock_mcp_server).to receive(:start).with(
+          hash_including(transport: :http, ssl_cert: '/tmp/server.crt', ssl_key: '/tmp/server.key')
+        )
+
+        app.send(:start_mcp_server)
+
+        expect(output.string).to include('MCP server listening on https://0.0.0.0:3000')
+        expect(output.string).to include('TLS: enabled (certificate: /tmp/server.crt)')
+      end
+    end
+
+    context 'with TLS enabled and no cert/key configured' do
+      it 'raises a descriptive error instead of generating a certificate' do
+        http_config = valid_config.dup
+        http_config[:mcp] = { transport: 'http', host: '0.0.0.0', port: 3000, ssl: true }
+
+        app = described_class.new([], output: output)
+        app.instance_variable_set(:@config, http_config)
+        app.instance_variable_set(:@mcp_server, mock_mcp_server)
+
+        expect(mock_mcp_server).not_to receive(:start)
+
+        expect { app.send(:start_mcp_server) }.to raise_error(
+          Msf::MCP::Error, %r{mcp\.ssl is true but mcp\.ssl_cert/mcp\.ssl_key are not both set}
+        )
+      end
+    end
+
+    it 'does not generate a certificate when ssl is disabled' do
+      http_config = valid_config.dup
+      http_config[:mcp] = { transport: 'http', host: '0.0.0.0', port: 3000 }
+
+      app = described_class.new([], output: output)
+      app.instance_variable_set(:@config, http_config)
+      app.instance_variable_set(:@mcp_server, mock_mcp_server)
+
+      expect(mock_mcp_server).to receive(:start).with(hash_including(ssl_cert: nil, ssl_key: nil))
+
+      app.send(:start_mcp_server)
+    end
+
+    it 'warns when ssl_cert/ssl_key are configured but ssl is not true' do
+      http_config = valid_config.dup
+      http_config[:mcp] = {
+        transport: 'http', host: '0.0.0.0', port: 3000, ssl: false,
+        ssl_cert: '/tmp/server.crt', ssl_key: '/tmp/server.key'
+      }
+
+      app = described_class.new([], output: output)
+      app.instance_variable_set(:@config, http_config)
+      app.instance_variable_set(:@mcp_server, mock_mcp_server)
+
+      expect(mock_mcp_server).to receive(:start).with(hash_including(ssl_cert: nil, ssl_key: nil))
+
+      app.send(:start_mcp_server)
+      expect(output.string).to include('mcp.ssl_cert/mcp.ssl_key are configured but mcp.ssl is not true')
     end
   end
 
@@ -586,7 +714,11 @@ RSpec.describe Msf::MCP::Application do
         app.instance_variable_set(:@config, valid_config.dup)
 
         # Simulate load_configuration CLI override
-        app.send(:load_configuration) rescue nil
+        begin
+          app.send(:load_configuration)
+        rescue StandardError
+          nil
+        end
         # Directly verify the config was updated by setting it up properly
         app = described_class.new(['--no-auto-start-rpc'], output: output)
         app.send(:parse_arguments)
@@ -935,11 +1067,14 @@ RSpec.describe Msf::MCP::Application do
       # Track the order of operations
       order = []
       allow(mock_rpc_manager).to receive(:ensure_rpc_available) { order << :ensure_rpc }
-      allow(Msf::MCP::Metasploit::Client).to receive(:new) { order << :init_client; mock_client }
+      allow(Msf::MCP::Metasploit::Client).to receive(:new) {
+        order << :init_client
+        mock_client
+      }
 
       app.run
 
-      expect(order).to eq([:ensure_rpc, :init_client])
+      expect(order).to eq(%i[ensure_rpc init_client])
     end
   end
 end
