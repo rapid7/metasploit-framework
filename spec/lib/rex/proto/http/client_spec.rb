@@ -34,6 +34,24 @@ RSpec.describe Rex::Proto::Http::Client do
     Rex::Proto::Http::Client.new(ip)
   end
 
+  describe '#connect' do
+    let(:conn) { double('conn') }
+
+    before(:each) do
+      allow(Rex::Socket::Tcp).to receive(:create).and_return(conn)
+    end
+
+    it 'passes the SSL cipher to the socket' do
+      described_class.new(ip, 443, {}, true, nil, nil, '', '', ssl_cipher: 'AES128-SHA').connect
+      expect(Rex::Socket::Tcp).to have_received(:create).with(hash_including('SSL' => true, 'SSLCipher' => 'AES128-SHA'))
+    end
+
+    it 'leaves the SSL cipher unset by default' do
+      cli.connect
+      expect(Rex::Socket::Tcp).to have_received(:create).with(hash_including('SSLCipher' => nil))
+    end
+  end
+
   describe "#set_config" do
 
     it "should respond to #set_config" do
