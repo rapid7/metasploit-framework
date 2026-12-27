@@ -189,10 +189,13 @@ class Connection
       arch = ARCH_MIPS
     elsif compile_arch.include?('ppc')
       arch = ARCH_PPC
-    elsif compile_arch.match?('arm')
-      if compile_arch.match?('64')
+    elsif compile_arch.include?('arm') || compile_arch.include?('aarch')
+      # "aarch64" (the usual Linux/ARM64 value, e.g. aarch64-unknown-linux-gnu)
+      # has no "arm" substring, so match "aarch" too; otherwise it falls through
+      # to the 64-bit branch below and is misreported as ARCH_X86_64.
+      if compile_arch.include?('64')
         arch = ARCH_AARCH64
-      elsif compile_arch.match?('arm')
+      else
         arch = ARCH_ARMLE
       end
     elsif compile_arch.match?('64')
