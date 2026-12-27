@@ -86,6 +86,18 @@ RSpec.describe Msf::EncodedPayload do
 
   end
 
+  describe '#generate when the raw payload exceeds the requested space' do
+    let(:reqs) { { 'Space' => 1 } }
+
+    it 'raises Msf::PayloadSpaceViolation' do
+      # Match on the class name so this example does not depend on the spec
+      # itself having loaded the constant.
+      expect { encoded_payload.generate('AAAA') }.to raise_error(StandardError) do |error|
+        expect(error.class.name).to eq('Msf::PayloadSpaceViolation')
+      end
+    end
+  end
+
   describe '#arch' do
     context 'when payload is linux/x86 reverse tcp' do
       let(:ancestor_reference_names) {
