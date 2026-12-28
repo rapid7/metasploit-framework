@@ -690,7 +690,7 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Db do
       it "re-registers live sessions from other deleted workspaces" do
         db.cmd_workspace("-a", "foo")
         workspace = framework.db.find_workspace("foo")
-        db_record = instance_double(Mdm::Session, host: instance_double(Mdm::Host, workspace_id: workspace.id))
+        db_record = instance_double(Mdm::Session, host: instance_double(Mdm::Host, workspace_id: workspace.id), closed_at: nil, close_reason: nil)
         session = instance_double(Msf::Session, sid: 2, db_record: db_record, alive?: true)
         expect(session).to receive(:db_record=).with(nil)
         expect(session).to receive(:workspace=).with("default")

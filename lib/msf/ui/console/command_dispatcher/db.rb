@@ -330,8 +330,9 @@ class Db
   end
 
   # Re-register live sessions whose database record was removed with a deleted workspace, or
-  # that had no database record at all. Sessions in surviving or unresolved workspaces are left
-  # unchanged so they keep their existing workspace association.
+  # that had no database record at all. Sessions in surviving workspaces are left unchanged so
+  # they keep their existing workspace association. When a fresh lookup cannot resolve a host,
+  # the session workspace name is used to detect records left by a deleted workspace.
   #
   # @param deleted_workspaces [Array<Mdm::Workspace>]
   # @param session_workspaces [Hash{Msf::Session => Integer, nil, Object}] workspace snapshot from #live_session_workspaces
@@ -346,9 +347,22 @@ class Db
       next unless session.alive?
 
       with_session_db_lock do
-        workspace_id = session_workspaces.fetch(session) { session_workspace_id(session) }
-        workspace_id = session_workspace_id(session) if workspace_id.nil? || workspace_id == WORKSPACE_LOOKUP_FAILED
-        next unless workspace_id.nil? || deleted_workspace_ids.include?(workspace_id)
+        fresh_lookup = false
+        workspace_id = session_workspaces.fetch(session) do
+          fresh_lookup = true
+          session_workspace_id(session)
+        end
+        if workspace_id.nil? || workspace_id == WORKSPACE_LOOKUP_FAILED
+          workspace_id = session_workspace_id(session)
+          fresh_lookup = true
+        end
+        if fresh_lookup && workspace_id == WORKSPACE_UNKNOWN
+          # A session registered after the snapshot can resolve to an unknown host;
+          # fall back to its workspace name to detect records removed with a deleted workspace.
+          next unless deleted_workspaces.any? { |ws| ws.name == session.workspace }
+        else
+          next unless workspace_id.nil? || deleted_workspace_ids.include?(workspace_id)
+        end
 
         original_db_record = session.db_record
         closed_at = original_db_record&.closed_at
