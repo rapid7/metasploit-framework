@@ -61,6 +61,7 @@ class MetasploitModule < Msf::Auxiliary
 
       udp_sock = Rex::Socket::Udp.create(
         {
+          'LocalHost' => Rex::Socket.is_ipv6?(ip) ? '::' : '0.0.0.0',
           'Context' => { 'Msf' => framework, 'MsfExploit' => self }
         }
       )
