@@ -589,6 +589,7 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Db do
 
   describe "#cmd_workspace" do
     before(:example) do
+      allow(framework).to receive(:sessions).and_return({})
       db.cmd_workspace "-D"
       @output = []
     end
@@ -715,6 +716,90 @@ RSpec.describe Msf::Ui::Console::CommandDispatcher::Db do
         expect(framework.db).not_to receive(:report_session)
 
         db.cmd_workspace("-D")
+      end
+
+      it "keeps a session record that still exists when a fresh lookup matches a deleted workspace name" do
+        db.cmd_workspace("-a", "foo")
+        db_record = instance_double(Mdm::Session, id: 42, host: nil, destroyed?: false)
+        session = instance_double(Msf::Session, sid: 4, db_record: db_record, alive?: true, workspace: "foo")
+        allow(db).to receive(:live_session_workspaces).and_return({})
+        allow(framework).to receive(:sessions).and_return({ 4 => session })
+        allow(framework.db).to receive(:is_local?).and_return(true)
+        allow(Mdm::Session).to receive(:exists?).with(42).and_return(true)
+        expect(session).not_to receive(:db_record=)
+        expect(framework.db).not_to receive(:report_session)
+
+        db.cmd_workspace("-D")
+      end
+
+      it "keeps a session record when deletion cannot be confirmed" do
+        db.cmd_workspace("-a", "foo")
+        db_record = instance_double(Mdm::Session, id: 43, host: nil, destroyed?: false)
+        session = instance_double(Msf::Session, sid: 5, db_record: db_record, alive?: true, workspace: "foo")
+        allow(db).to receive(:live_session_workspaces).and_return({})
+        allow(framework).to receive(:sessions).and_return({ 5 => session })
+        allow(framework.db).to receive(:is_local?).and_return(true)
+        allow(Mdm::Session).to receive(:exists?).with(43).and_raise(ActiveRecord::StatementInvalid, "database unavailable")
+        expect(session).not_to receive(:db_record=)
+        expect(framework.db).not_to receive(:report_session)
+
+        db.cmd_workspace("-D")
+      end
+
+      it "re-registers a session whose record was removed when a fresh lookup matches a deleted workspace name" do
+        db.cmd_workspace("-a", "foo")
+        db_record = instance_double(Mdm::Session, id: 44, host: nil, destroyed?: false, closed_at: nil, close_reason: nil)
+        session = instance_double(Msf::Session, sid: 6, db_record: db_record, alive?: true, workspace: "foo")
+        allow(db).to receive(:live_session_workspaces).and_return({})
+        allow(framework).to receive(:sessions).and_return({ 6 => session })
+        allow(framework.db).to receive(:is_local?).and_return(true)
+        allow(Mdm::Session).to receive(:exists?).with(44).and_return(false)
+        expect(session).to receive(:db_record=).with(nil)
+        expect(session).to receive(:workspace=).with("default")
+        reported_workspaces = []
+        allow(framework.db).to receive(:report_session) do |opts|
+          reported_workspaces << opts[:workspace]
+        end
+
+        db.cmd_workspace("-D")
+
+        expect(reported_workspaces).to eq([framework.db.workspace])
+      end
+
+      it "copies preserved closure metadata to the replacement session record" do
+        db.cmd_workspace("-a", "foo")
+        workspace = framework.db.find_workspace("foo")
+        closed_at = Time.utc(2026, 1, 2, 3, 4, 5)
+        original_db_record = instance_double(
+          Mdm::Session,
+          host: instance_double(Mdm::Host, workspace_id: workspace.id),
+          closed_at: closed_at,
+          close_reason: "Closed"
+        )
+        replacement_db_record = instance_double(Mdm::Session, id: 99, closed_at: nil, close_reason: nil)
+        current_db_record = original_db_record
+        session = instance_double(Msf::Session, sid: 7)
+        allow(session).to receive(:db_record) { current_db_record }
+        allow(session).to receive(:alive?).and_return(true, false)
+        allow(session).to receive(:workspace=).with("default")
+        allow(framework).to receive(:sessions).and_return({ 7 => session })
+        db_record_assignments = []
+        allow(session).to receive(:db_record=) do |value|
+          db_record_assignments << value
+          current_db_record = value
+        end
+        allow(framework.db).to receive(:report_session) do
+          session.db_record = replacement_db_record
+        end
+        expect(replacement_db_record).to receive(:closed_at=).with(closed_at)
+        expect(replacement_db_record).to receive(:close_reason=).with("Closed")
+        updated_sessions = []
+        allow(framework.db).to receive(:update_session) { |opts| updated_sessions << opts }
+
+        db.cmd_workspace("-D")
+
+        expect(db_record_assignments).to eq([nil, replacement_db_record])
+        expect(updated_sessions).to eq([{ id: 99, closed_at: closed_at, close_reason: "Closed" }])
       end
     end
 

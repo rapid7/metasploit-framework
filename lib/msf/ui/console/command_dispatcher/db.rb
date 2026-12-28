@@ -332,7 +332,7 @@ class Db
   # Re-register live sessions whose database record was removed with a deleted workspace, or
   # that had no database record at all. Sessions in surviving workspaces are left unchanged so
   # they keep their existing workspace association. When a fresh lookup cannot resolve a host,
-  # the session workspace name is used to detect records left by a deleted workspace.
+  # the session workspace name is used only after confirming the record was deleted.
   #
   # @param deleted_workspaces [Array<Mdm::Workspace>]
   # @param session_workspaces [Hash{Msf::Session => Integer, nil, Object}] workspace snapshot from #live_session_workspaces
@@ -358,8 +358,9 @@ class Db
         end
         if fresh_lookup && workspace_id == WORKSPACE_UNKNOWN
           # A session registered after the snapshot can resolve to an unknown host;
-          # fall back to its workspace name to detect records removed with a deleted workspace.
+          # fall back to its workspace name only after confirming the record was deleted.
           next unless deleted_workspaces.any? { |ws| ws.name == session.workspace }
+          next unless session_record_removed?(session.db_record)
         else
           next unless workspace_id.nil? || deleted_workspace_ids.include?(workspace_id)
         end
@@ -372,16 +373,47 @@ class Db
         session.workspace = workspace.name
         framework.db.report_session(session: session, workspace: workspace)
         if !session.alive? && session.db_record
+          closed_at ||= Time.now.utc
+          close_reason ||= session.db_record.close_reason
           framework.db.update_session(
             id: session.db_record.id,
-            closed_at: closed_at || Time.now.utc,
-            close_reason: close_reason || session.db_record.close_reason
+            closed_at: closed_at,
+            close_reason: close_reason
           )
+        end
+        if session.db_record
+          session.db_record.closed_at = closed_at if closed_at
+          session.db_record.close_reason = close_reason if close_reason
         end
       end
     rescue ActiveRecord::RecordInvalid, ActiveRecord::StatementInvalid => e
       elog("Failed to re-register session #{session.sid} after workspace deletion", error: e)
     end
+  end
+
+  # Confirm that a session record was removed before relying on its workspace name.
+  # Returns false when the record still resolves or when confirmation fails.
+  #
+  # @param db_record [Mdm::Session, nil]
+  # @return [Boolean] true when the record was removed, false when it still exists or cannot be confirmed
+  def session_record_removed?(db_record)
+    return false unless db_record
+    return true if db_record.respond_to?(:destroyed?) && db_record.destroyed?
+
+    record_id = db_record.id
+    return false unless record_id
+
+    if framework.db.respond_to?(:is_local?) && framework.db.is_local?
+      !::Mdm::Session.exists?(record_id)
+    else
+      sessions = framework.db.sessions(id: record_id)
+      sessions.respond_to?(:empty?) && sessions.empty?
+    end
+  rescue ActiveRecord::RecordNotFound
+    true
+  rescue StandardError => e
+    elog("Failed to confirm whether session record #{db_record.id} still exists", error: e)
+    false
   end
 
   # Run a block while holding the session database lock.
