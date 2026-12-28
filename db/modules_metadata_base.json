@@ -123474,7 +123474,7 @@
       "URL-https://devel0pment.de/?p=2494"
     ],
     "platform": "PHP",
-    "arch": "",
+    "arch": "php",
     "rport": 80,
     "autofilter_ports": [
       80,
@@ -123494,7 +123494,7 @@
     "targets": [
       "Automatic"
     ],
-    "mod_time": "2026-11-09 16:25:15 +0000",
+    "mod_time": "2026-12-02 22:48:57 +0000",
     "path": "/modules/exploits/multi/http/open_web_analytics_rce.rb",
     "is_install_path": true,
     "ref_name": "multi/http/open_web_analytics_rce",
