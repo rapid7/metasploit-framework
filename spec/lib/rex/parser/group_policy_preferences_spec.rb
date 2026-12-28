@@ -159,4 +159,14 @@ RSpec.describe Rex::Parser::GPP do
       expect(tables).not_to be_empty
     end
   end
+
+  # Regression: create_tables read the datasource from result[:DSN], but parse
+  # stores it under result[:DATASOURCE], so the DATASOURCE row was always
+  # skipped and the parsed dsn never reached the credential table.
+  it 'Create_tables includes the DATASOURCE row for a DataSources xml' do
+    results = GPP.parse(xml_datasrc)
+    table = GPP.create_tables(results, 'test').first
+
+    expect(table.to_s).to include('DATASOURCE')
+  end
 end
