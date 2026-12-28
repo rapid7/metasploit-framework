@@ -214304,7 +214304,7 @@
     "targets": [
       "Automatic"
     ],
-    "mod_time": "2026-09-20 14:34:58 +0000",
+    "mod_time": "2026-12-10 17:36:53 +0000",
     "path": "/modules/exploits/windows/persistence/userinit_mpr_logon_script.rb",
     "is_install_path": true,
     "ref_name": "windows/persistence/userinit_mpr_logon_script",
