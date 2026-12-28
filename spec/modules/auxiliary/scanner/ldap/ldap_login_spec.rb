@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require 'rspec'
 require 'metasploit/framework/login_scanner/ldap'
 
