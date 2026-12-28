@@ -23,7 +23,7 @@ docker run -d --name wpcontest-db --network wpcontest-lab \
   -e MARIADB_USER=wp \
   -e MARIADB_PASSWORD=wppass \
   mariadb:10.11
-docker run -d --name wpcontest-web --network wpcontest-lab -p 8080:80 \
+docker run -d --name wpcontest-web --network wpcontest-lab -p 127.0.0.1:8080:80 \
   -e WORDPRESS_DB_HOST=wpcontest-db:3306 \
   -e WORDPRESS_DB_USER=wp \
   -e WORDPRESS_DB_PASSWORD=wppass \
@@ -43,7 +43,7 @@ docker run --rm --network wpcontest-lab --volumes-from wpcontest-web \
   -e WORDPRESS_DB_NAME=wordpress \
   wordpress:cli core install --url=http://localhost:8080 \
   --title="Contest Gallery Lab" --admin_user=admin \
-  --admin_password=password --admin_email=admin@example.com --skip-email
+  --admin_password="$(openssl rand -hex 12)" --admin_email=admin@example.com --skip-email
 
 docker run --rm --network wpcontest-lab --volumes-from wpcontest-web \
   -e WORDPRESS_DB_HOST=wpcontest-db:3306 \
@@ -92,13 +92,13 @@ and the seeded entry ensures the vulnerable subquery is evaluated.
 
 ### PAGE_ID_MIN
 
-Minimum WordPress page ID to probe for a Contest Gallery nonce when the REST API
-is unavailable. Defaults to `1`.
+Minimum WordPress page ID to probe for a Contest Gallery nonce when REST-based
+page discovery does not find one. Defaults to `1`.
 
 ### PAGE_ID_MAX
 
-Maximum WordPress page ID to probe for a Contest Gallery nonce when the REST API
-is unavailable. Defaults to `50`.
+Maximum WordPress page ID to probe for a Contest Gallery nonce when REST-based
+page discovery does not find one. Defaults to `50`.
 
 ## Scenarios
 
