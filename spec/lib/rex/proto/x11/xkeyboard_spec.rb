@@ -930,18 +930,41 @@ RSpec.describe Rex::Proto::X11::Xkeyboard do
     end
   end
 
-  describe 'KB_KEYS and KB_SHIFT_KEYS' do
-    it 'maps characters, modifiers, and enter to keycodes' do
-      expect(Rex::Proto::X11::Xkeyboard::KB_KEYS['a']).to eq(0x26)
-      expect(Rex::Proto::X11::Xkeyboard::KB_KEYS['lshift']).to eq(0x32)
-      expect(Rex::Proto::X11::Xkeyboard::KB_KEYS['alt']).to eq(0x40)
-      expect(Rex::Proto::X11::Xkeyboard::KB_KEYS['f2']).to eq(0x44)
-      expect(Rex::Proto::X11::Xkeyboard::KB_KEYS['enter']).to eq(0x24)
+  describe 'KEYCODES, SPECIAL_KEYS, and lookup helpers' do
+    it 'maps key names and characters to 8-bit X11 keycodes' do
+      expected = {
+        'a' => 0x26,
+        'A' => 0x26,
+        '5' => 0x0e,
+        '-' => 0x14,
+        '!' => 0x0a,
+        '*' => 0x11,
+        'f2' => 0x44,
+        'F12' => 0x60,
+        'enter' => 0x24,
+        'esc' => 0x09,
+        'lshift' => 0x32,
+        'alt' => 0x40,
+        'KEY_VOLUMEUP' => 0x7b,
+        'up' => 0x6f
+      }
+      expected.each do |input, code|
+        expect(described_class.keycode_for(input)).to eq(code)
+      end
+    end
+
+    it 'returns nil for unknown or nil inputs' do
+      expect(described_class.key_name_for(nil)).to be_nil
+      expect(described_class.keycode_for('nonexistent')).to be_nil
+    end
+
+    it 'keeps all KEYCODES within the 8-bit X11 range' do
+      expect(described_class::KEYCODES.values).to all(be_between(8, 255))
     end
 
     it 'maps all shifted symbols in KB_SHIFT_KEYS to valid keycodes' do
-      Rex::Proto::X11::Xkeyboard::KB_SHIFT_KEYS.each do |ch|
-        expect(Rex::Proto::X11::Xkeyboard::KB_KEYS[ch]).to be_a(Integer)
+      described_class::KB_SHIFT_KEYS.each do |ch|
+        expect(described_class.keycode_for(ch)).to be_a(Integer)
       end
     end
   end
