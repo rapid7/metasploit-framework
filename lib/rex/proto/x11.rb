@@ -10,6 +10,7 @@ module Rex::Proto::X11
   include Rex::Proto::X11::Connect
   include Rex::Proto::X11::Extension
   include Rex::Proto::X11::Xkeyboard
+  include Rex::Proto::X11::Xtest
   include Rex::Proto::X11::Keysymdef
   include Rex::Proto::X11::Window
 

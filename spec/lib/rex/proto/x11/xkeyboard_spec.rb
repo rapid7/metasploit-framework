@@ -905,4 +905,44 @@ RSpec.describe Rex::Proto::X11::Xkeyboard do
       end
     end
   end
+
+  describe 'X11LatchLockStateRequest' do
+    let(:latch_lock_state) do
+      "\x88\x05\x04\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+    end
+
+    context '#read' do
+      it 'reads LatchLockState request fields' do
+        request = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.read(latch_lock_state)
+        expect(request.xkeyboard_id).to eq(136)
+        expect(request.extension_minor).to eq(5)
+        expect(request.request_length).to eq(4)
+        expect(request.device_spec).to eq(256)
+        expect(request.lock_group).to eq(1)
+      end
+    end
+
+    context '#initialize' do
+      it 'serializes to the expected XKEYBOARD LatchLockState packet' do
+        request = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.new(xkeyboard_id: 136)
+        expect(request.to_binary_s).to eq(latch_lock_state)
+      end
+    end
+  end
+
+  describe 'KB_KEYS and KB_SHIFT_KEYS' do
+    it 'maps characters, modifiers, and enter to keycodes' do
+      expect(Rex::Proto::X11::Xkeyboard::KB_KEYS['a']).to eq(0x26)
+      expect(Rex::Proto::X11::Xkeyboard::KB_KEYS['lshift']).to eq(0x32)
+      expect(Rex::Proto::X11::Xkeyboard::KB_KEYS['alt']).to eq(0x40)
+      expect(Rex::Proto::X11::Xkeyboard::KB_KEYS['f2']).to eq(0x44)
+      expect(Rex::Proto::X11::Xkeyboard::KB_KEYS['enter']).to eq(0x24)
+    end
+
+    it 'maps all shifted symbols in KB_SHIFT_KEYS to valid keycodes' do
+      Rex::Proto::X11::Xkeyboard::KB_SHIFT_KEYS.each do |ch|
+        expect(Rex::Proto::X11::Xkeyboard::KB_KEYS[ch]).to be_a(Integer)
+      end
+    end
+  end
 end

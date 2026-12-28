@@ -7,6 +7,103 @@
 #
 
 module Rex::Proto::X11::Xkeyboard
+  KB_KEYS = {
+    '1' => 0x0a,
+    '!' => 0x0a,
+    '2' => 0x0b,
+    '@' => 0x0b,
+    '3' => 0x0c,
+    '#' => 0x0c,
+    '4' => 0x0d,
+    '$' => 0x0d,
+    '5' => 0x0e,
+    '%' => 0x0e,
+    '6' => 0x0f,
+    '^' => 0x0f,
+    '7' => 0x10,
+    '&' => 0x10,
+    '8' => 0x11,
+    '9' => 0x12,
+    '(' => 0x12,
+    '0' => 0x13,
+    ')' => 0x13,
+    '-' => 0x14,
+    '_' => 0x14,
+    '=' => 0x15,
+    '+' => 0x15,
+    'q' => 0x18,
+    'w' => 0x19,
+    'e' => 0x1a,
+    'r' => 0x1b,
+    't' => 0x1c,
+    'y' => 0x1d,
+    'u' => 0x1e,
+    'i' => 0x1f,
+    'o' => 0x20,
+    'p' => 0x21,
+    '[' => 0x22,
+    '{' => 0x22,
+    ']' => 0x23,
+    '}' => 0x23,
+    'enter' => 0x24,
+    "\n" => 0x24,
+    'a' => 0x26,
+    's' => 0x27,
+    'd' => 0x28,
+    'f' => 0x29,
+    'g' => 0x2a,
+    'h' => 0x2b,
+    'j' => 0x2c,
+    'k' => 0x2d,
+    'l' => 0x2e,
+    ';' => 0x2f,
+    ':' => 0x2f,
+    "'" => 0x30,
+    '"' => 0x30,
+    '`' => 0x31,
+    '~' => 0x31,
+    'lshift' => 0x32,
+    '\\' => 0x33,
+    '|' => 0x33,
+    'z' => 0x34,
+    'x' => 0x35,
+    'c' => 0x36,
+    'v' => 0x37,
+    'b' => 0x38,
+    'n' => 0x39,
+    'm' => 0x3a,
+    ',' => 0x3b,
+    '<' => 0x3b,
+    '.' => 0x3c,
+    '>' => 0x3c,
+    '/' => 0x3d,
+    '?' => 0x3d,
+    '*' => 0x3f,
+    'alt' => 0x40,
+    ' ' => 0x41,
+    'f2' => 0x44
+  }.freeze
+
+  KB_SHIFT_KEYS = '!@#$%^&_()+{}|:"<>?~'.chars.freeze
+
+  # https://xcb.freedesktop.org/manual/structxcb__xkb__latch__lock__state__request__t.html
+  class X11LatchLockStateRequest < BinData::Record
+    endian :little
+    uint8 :xkeyboard_id # opcode
+    uint8 :extension_minor, value: 5 # LatchLockState
+    uint16 :request_length, value: -> { num_bytes / 4 }
+    uint16 :device_spec, initial_value: 256
+    uint8 :affect_mod_locks, initial_value: 0
+    uint8 :mod_locks, initial_value: 0
+    uint8 :lock_group, initial_value: 1
+    uint8 :group_lock, initial_value: 0
+    uint8 :affect_mod_latches, initial_value: 0
+    uint8 :pad0, initial_value: 0
+    uint8 :latch_group, initial_value: 0
+    uint16 :group_latch, initial_value: 0
+    uint8 :pad1, initial_value: 0
+  end
+
   # https://xcb.freedesktop.org/manual/structxcb__xkb__key__mod__map__t.html
   class X11KeyModMap < BinData::Record
     endian :little
