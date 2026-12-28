@@ -25,7 +25,8 @@ jobs:
   startup:
     name: ${{ matrix.os }} - ${{ matrix.driver }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    # Intel macOS builds PostgreSQL dependencies from source via Homebrew.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
