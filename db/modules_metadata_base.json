@@ -115690,6 +115690,67 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_multi/http/forgejo_diffpatch_hook_rce": {
+    "name": "Forgejo Diffpatch Git Hook Remote Code Execution",
+    "fullname": "exploit/multi/http/forgejo_diffpatch_hook_rce",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-07-30",
+    "type": "exploit",
+    "author": [
+      "xbow-security",
+      "Julien (jvoisin) Voisin\""
+    ],
+    "description": "Forgejo instances with the diffpatch API route enabled are vulnerable\n          to remote code execution. Submitting the same patch twice to the\n          diffpatch endpoint creates an add/add collision that triggers Git's\n          three-way merge fallback (Git >= 2.32). In a bare clone, this checks\n          out the patched file into $GIT_DIR, so an executable entry named\n          hooks/post-index-change becomes a live Git hook that executes during\n          index writes.\n\n          An attacker with write access to any repository can achieve arbitrary\n          command execution as the service user. With open registration, this is\n          exploitable by an unauthenticated attacker.",
+    "references": [
+      "CVE-2026-60004",
+      "GHSA-rcr6-4jqh-j84m",
+      "URL-https://forgejo.org/2026-07-release-v15-0-6/"
+    ],
+    "platform": "Linux",
+    "arch": "cmd, x64, aarch64",
+    "rport": 3000,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Linux Command",
+      "Linux Dropper"
+    ],
+    "mod_time": "2026-12-17 06:35:16 +0000",
+    "path": "/modules/exploits/multi/http/forgejo_diffpatch_hook_rce.rb",
+    "is_install_path": true,
+    "ref_name": "multi/http/forgejo_diffpatch_hook_rce",
+    "check": true,
+    "post_auth": true,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "artifacts-on-disk",
+        "ioc-in-logs"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_multi/http/fortra_goanywhere_mft_rce_cve_2024_0204": {
     "name": "Fortra GoAnywhere MFT Unauthenticated Remote Code Execution",
     "fullname": "exploit/multi/http/fortra_goanywhere_mft_rce_cve_2024_0204",
