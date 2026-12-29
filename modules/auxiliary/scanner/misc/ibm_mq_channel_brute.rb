@@ -15,7 +15,9 @@ class MetasploitModule < Msf::Auxiliary
         info,
         'Name' => 'IBM WebSphere MQ Channel Name Bruteforce',
         'Description' => 'This module uses a dictionary to bruteforce MQ channel names. For all identified channels it also returns if SSL is used and whether it is a server-connection channel.',
-        'Author' => ['Petros Koutroumpis'],
+        'Author' => [
+          'Petros Koutroumpis' # Original module implementation
+        ],
         'License' => MSF_LICENSE,
         'DefaultOptions' => { 'RPORT' => 1414 },
         'Notes' => {
@@ -92,9 +94,11 @@ class MetasploitModule < Msf::Auxiliary
       channel_list
     rescue ::Msf::Auxiliary::Failed, ::Msf::Auxiliary::Scanner::AttemptFailed
       raise
-    rescue ::Rex::ConnectionRefused
+    rescue ::Rex::ConnectionRefused => e
+      print_error("Connection failed (#{e.message}): TCP port #{rport} is closed or not listening.")
       fail_with(Failure::Unreachable, 'TCP Port closed.')
-    rescue ::Rex::ConnectionError, ::IOError, ::Timeout::Error, Errno::ECONNRESET
+    rescue ::Rex::ConnectionError, ::IOError, ::Timeout::Error, Errno::ECONNRESET => e
+      print_error("Connection failed (#{e.message}): Check target reachability and TIMEOUT (#{datastore['TIMEOUT']}s).")
       fail_with(Failure::Unreachable, 'Connection Failed.')
     rescue StandardError => e
       elog('Error running IBM MQ channel bruteforce', error: e)
@@ -141,12 +145,11 @@ class MetasploitModule < Msf::Auxiliary
             timeout = datastore['TIMEOUT'].to_i
             s = connect(false, { 'RPORT' => rport, 'RHOST' => rhost })
             s.put(create_packet(chan))
-            data = s.get_once(-1, timeout)
-            if data.nil? || data.bytesize < 4
-              vprint_status("No response received for #{channel}. Try increasing timeout.")
+            data = read_tsh_segment(s, timeout)
+            if data.nil?
+              vprint_status("Incomplete or no TSH response received for #{channel}. Try increasing timeout.")
               next
             end
-            next unless data.start_with?('TSH')
 
             status_code = data[-4..]
             next if status_code == "\x01\x00\x00\x00" # NO_CHANNEL code
@@ -169,6 +172,33 @@ class MetasploitModule < Msf::Auxiliary
       end
       join_threads(threads)
     end
+  end
+
+  def read_tsh_segment(sock, timeout)
+    data = sock.get_once(-1, timeout)
+    return nil if data.nil? || data.empty?
+
+    while data.bytesize < 8
+      chunk = sock.get_once(8 - data.bytesize, timeout)
+      break if chunk.nil? || chunk.empty?
+
+      data << chunk
+    end
+    return nil if data.bytesize < 8 || !data.start_with?('TSH')
+
+    # MQ TSH header: 4-byte StructID ('TSH ') + 4-byte big-endian MQSegmLen (>= 28-byte header + 4-byte status/body)
+    segm_len = data[4, 4].unpack1('N')
+    return nil if segm_len < 32 || segm_len > 65_536
+
+    while data.bytesize < segm_len
+      chunk = sock.get_once(segm_len - data.bytesize, timeout)
+      break if chunk.nil? || chunk.empty?
+
+      data << chunk
+    end
+    return nil if data.bytesize < segm_len
+
+    data[0, segm_len]
   end
 
   def join_threads(threads)

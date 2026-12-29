@@ -15,7 +15,9 @@ class MetasploitModule < Msf::Auxiliary
         info,
         'Name' => 'IBM WebSphere MQ Login Check',
         'Description' => 'This module can be used to bruteforce usernames that can be used to connect to a queue manager. The name of a valid server-connection channel without SSL configured is required, as well as a list of usernames to try.',
-        'Author' => ['Petros Koutroumpis'],
+        'Author' => [
+          'Petros Koutroumpis' # Original module implementation
+        ],
         'License' => MSF_LICENSE,
         'DefaultOptions' => { 'RPORT' => 1414 },
         'Notes' => {
@@ -47,9 +49,11 @@ class MetasploitModule < Msf::Auxiliary
       username_list
     rescue ::Msf::Auxiliary::Failed, ::Msf::Auxiliary::Scanner::AttemptFailed
       raise
-    rescue ::Rex::ConnectionRefused
+    rescue ::Rex::ConnectionRefused => e
+      print_error("Connection failed (#{e.message}): TCP port #{rport} is closed or not listening.")
       fail_with(Failure::Unreachable, 'TCP Port closed.')
-    rescue ::Rex::ConnectionError, ::IOError, ::Timeout::Error, Errno::ECONNRESET
+    rescue ::Rex::ConnectionError, ::IOError, ::Timeout::Error, Errno::ECONNRESET => e
+      print_error("Connection failed (#{e.message}): Check target reachability and TIMEOUT (#{datastore['TIMEOUT']}s).")
       fail_with(Failure::Unreachable, 'Connection Failed.')
     rescue StandardError => e
       elog('Error running IBM MQ login scan', error: e)
