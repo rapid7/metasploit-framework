@@ -89,6 +89,10 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def run_host(_ip)
+    if datastore['CONCURRENCY'].to_i < 1
+      fail_with(Failure::BadConfig, 'CONCURRENCY must be at least 1.', abort: true)
+    end
+
     @channels = []
     @unencrypted_mqi_channels = []
     scan_completed = false

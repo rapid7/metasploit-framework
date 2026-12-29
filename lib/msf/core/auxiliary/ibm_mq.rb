@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'openssl'
+require 'timeout'
+
 module Msf
   ###
   #
@@ -21,11 +24,8 @@ module Msf
     def read_tsh_segment(sock, timeout)
       return nil if timeout <= 0
 
-      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
-      remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      return nil if remaining <= 0
-
-      initial = sock.get_once(-1, remaining)
+      deadline = monotonic_now + timeout
+      initial = read_fragment(sock, MAX_TSH_SEGMENT_LENGTH, deadline)
       return nil if initial.nil? || initial.empty?
 
       data = initial.dup.b
@@ -37,23 +37,48 @@ module Msf
       return nil unless read_until_bytes(sock, data, segm_len, deadline)
 
       data[0, segm_len]
-    rescue EOFError
+    rescue EOFError, ::Timeout::Error
       nil
     end
 
     private
 
+    def monotonic_now
+      Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    end
+
     def read_until_bytes(sock, data, target_len, deadline)
       while data.bytesize < target_len
-        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        return false if remaining <= 0
-
-        chunk = sock.get_once(target_len - data.bytesize, remaining)
+        chunk = read_fragment(sock, MAX_TSH_SEGMENT_LENGTH - data.bytesize, deadline)
         return false if chunk.nil? || chunk.empty?
 
         data << chunk.b
       end
       true
+    end
+
+    def read_fragment(sock, max_bytes, deadline)
+      return nil if max_bytes <= 0
+
+      buffered = read_ssl_pending(sock, max_bytes)
+      return buffered if buffered
+
+      remaining = deadline - monotonic_now
+      return nil if remaining <= 0
+
+      ::Timeout.timeout(remaining) { sock.get_once(-1, remaining) }
+    end
+
+    def read_ssl_pending(sock, max_bytes)
+      ssl = sock.respond_to?(:sslsock) ? sock.sslsock : sock
+      return nil unless ssl.respond_to?(:pending)
+
+      pending = ssl.pending
+      return nil unless pending.is_a?(Integer) && pending > 0
+
+      ssl.read_nonblock([pending, max_bytes].min)
+    rescue IO::WaitReadable, OpenSSL::SSL::SSLError
+      nil
     end
   end
 end

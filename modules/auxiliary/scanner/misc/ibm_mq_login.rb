@@ -40,6 +40,9 @@ class MetasploitModule < Msf::Auxiliary
 
   def run_host(_ip)
     @usernames = []
+    if datastore['CONCURRENCY'].to_i < 1
+      fail_with(Failure::BadConfig, 'CONCURRENCY must be at least 1.', abort: true)
+    end
     if datastore['CHANNEL'].length > 20
       fail_with(Failure::BadConfig, 'Channel name cannot be more than 20 characters.', abort: true)
     end
