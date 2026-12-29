@@ -77,47 +77,46 @@ module Msf::Post::Process
   def shell_get_processes
     processes = []
     if session.platform == 'windows'
-      tasklist = cmd_exec('tasklist').split("\n")
-      4.times { tasklist.delete_at(0) }
-      tasklist.each do |p|
-        properties = p.split
-        process = {}
-        process['name'] = properties[0]
-        process['pid'] = properties[1].to_i
-        processes.push(process)
+      tasklist = cmd_exec('tasklist').to_s.split("\n")
+      tasklist.each do |line|
+        next unless line =~ /\A(.+?)\s+(\d+)\s+(?:\S+\s+)?\d+\s+[\d.,]+\s+\S+\s*\z/
+
+        processes.push({ 'name' => Regexp.last_match(1).strip, 'pid' => Regexp.last_match(2).to_i })
       end
       # adding manually because this is common for all windows I think and splitting for this was causing problem for other processes.
       processes.prepend({ 'name' => '[System Process]', 'pid' => 0 })
     else
       if command_exists?('ps')
-        ps_aux = cmd_exec('ps aux').split("\n")
-        ps_aux.delete_at(0)
-        ps_aux.each do |p|
-          properties = p.split
-          process = {}
-          process['name'] = properties[10].gsub(/\[|\]/,"")
-          process['pid'] = properties[1].to_i
-          processes.push(process)
-        end
-      elsif directory?('/proc')
-        directories_proc = dir('/proc/')
-        directories_proc.each do |elem|
-          elem.to_s.gsub(/ *\n+/, '')
-          next unless elem[-1].match? /\d/
+        ps_aux = cmd_exec('ps aux').to_s.split("\n")
+        ps_aux.drop(1).each do |line|
+          properties = line.split
+          next if properties.length < 11 || properties[1] !~ /\A\d+\z/
 
-          process = {}
-          process['pid'] = elem.to_i
-          status = read_file("/proc/#{elem}/status") # will return nil if the process `elem` PID got vanished
+          processes.push({
+            'name' => properties[10].gsub(/\[|\]/, ''),
+            'pid' => properties[1].to_i
+          })
+        end
+      end
+
+      if processes.empty? && directory?('/proc')
+        dir('/proc/').each do |elem|
+          entry = elem.to_s.strip
+          next unless entry.match?(/\A\d+\z/)
+
+          status = read_file("/proc/#{entry}/status") # will return nil if the process `entry` PID vanished
           next unless status
 
-          process['name'] = status.split(/\n|\t/)[1]
-          processes.push(process)
+          name = status[/^Name:\s*(.+)$/i, 1]&.strip || status.split(/\n|\t/)[1]
+          next unless name
+
+          processes.push({ 'pid' => entry.to_i, 'name' => name })
         end
-      else
+      elsif processes.empty? && !command_exists?('ps')
         raise "Can't enumerate processes because `ps' command and `/proc' directory doesn't exist."
       end
     end
-    return processes
+    processes
   end
 
 end
