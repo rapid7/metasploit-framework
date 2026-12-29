@@ -7,6 +7,7 @@ class MetasploitModule < Msf::Auxiliary
 
   include Msf::Exploit::Remote::Tcp
   include Msf::Auxiliary::Scanner
+  include Msf::Auxiliary::IbmMq
   include Msf::Auxiliary::Report
 
   def initialize(info = {})
@@ -45,8 +46,11 @@ class MetasploitModule < Msf::Auxiliary
     if datastore['QUEUE_MANAGER'].length > 48
       fail_with(Failure::BadConfig, 'Queue Manager name cannot be more than 48 characters.', abort: true)
     end
+
+    scan_completed = false
     begin
       username_list
+      scan_completed = true
     rescue ::Msf::Auxiliary::Failed, ::Msf::Auxiliary::Scanner::AttemptFailed
       raise
     rescue ::Rex::ConnectionRefused => e
@@ -58,21 +62,27 @@ class MetasploitModule < Msf::Auxiliary
     rescue StandardError => e
       elog('Error running IBM MQ login scan', error: e)
       fail_with(Failure::Unknown, e.message)
+    ensure
+      report_valid_usernames unless @usernames.empty?
     end
-    print_line
-    if @usernames.empty?
-      print_status('No valid users found.')
-    else
-      print_good("Valid usernames found: #{@usernames}")
-      report_service(host: rhost, port: rport, proto: 'tcp', name: 'ibm-mq')
-      report_note(
-        host: rhost,
-        port: rport,
-        type: 'mq.usernames',
-        data: { usernames: @usernames }
-      )
+
+    if scan_completed && @usernames.empty?
       print_line
+      print_status('No valid users found.')
     end
+  end
+
+  def report_valid_usernames
+    print_line
+    print_good("Valid usernames found: #{@usernames}")
+    report_service(host: rhost, port: rport, proto: 'tcp', name: 'ibm-mq')
+    report_note(
+      host: rhost,
+      port: rport,
+      type: 'mq.usernames',
+      data: { usernames: @usernames }
+    )
+    print_line
   end
 
   def first_packet(channel, qm_name)
@@ -311,43 +321,6 @@ class MetasploitModule < Msf::Auxiliary
       end
       join_threads(threads)
     end
-  end
-
-  def read_tsh_segment(sock, timeout)
-    return nil if timeout <= 0
-
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
-    remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    return nil if remaining <= 0
-
-    initial = sock.get_once(-1, remaining)
-    return nil if initial.nil? || initial.empty?
-
-    data = initial.dup
-    return nil unless read_until_bytes(sock, data, 8, deadline)
-    return nil unless data.start_with?('TSH')
-
-    # MQ TSH header: 4-byte StructID ('TSH ' / 'TSHM') + 4-byte big-endian MQSegmLen (>= 28-byte header + 4-byte status/body)
-    segm_len = data[4, 4].unpack1('N')
-    return nil if segm_len < 32 || segm_len > 65_536
-    return nil unless read_until_bytes(sock, data, segm_len, deadline)
-
-    data[0, segm_len]
-  rescue EOFError
-    nil
-  end
-
-  def read_until_bytes(sock, data, target_len, deadline)
-    while data.bytesize < target_len
-      remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      return false if remaining <= 0
-
-      chunk = sock.get_once(target_len - data.bytesize, remaining)
-      return false if chunk.nil? || chunk.empty?
-
-      data << chunk
-    end
-    true
   end
 
   def join_threads(threads)
