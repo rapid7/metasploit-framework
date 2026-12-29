@@ -268,32 +268,39 @@ class MetasploitModule < Msf::Auxiliary
             userid = username.ljust(12, "\x20") # this doesn't make a difference
             s = connect(false, { 'RPORT' => rport, 'RHOST' => rhost })
             s.put(first_packet(channel, qm_name))
-            first_response = s.get_once(-1, timeout)
-            if first_response.nil? || first_response.bytesize < 4
-              vprint_status("No response received for #{username}. Try increasing timeout.")
+            first_response = read_tsh_segment(s, timeout)
+            if first_response.nil?
+              vprint_status("Incomplete or no TSH response received for #{username}. Try increasing timeout.")
               next
             end
 
             case first_response[-4..]
             when "\x00\x00\x00\x01"
+              print_error("Channel '#{datastore['CHANNEL']}' does not exist; verify the CHANNEL option.")
               fail_with(Failure::NotFound, "Channel '#{datastore['CHANNEL']}' does not exist.")
             when "\x00\x00\x00\x02"
+              print_error("Channel '#{datastore['CHANNEL']}' is not an MQI channel; set CHANNEL to a SVRCONN channel.")
               fail_with(Failure::BadConfig, 'Channel needs to be MQI type!')
             when "\x00\x00\x00\x18"
+              print_error("Channel '#{datastore['CHANNEL']}' requires SSL, which this module does not support.")
               fail_with(Failure::BadConfig, "Channel '#{datastore['CHANNEL']}' requires SSL.")
             end
 
             s.put(second_packet(channel, qm_name))
-            second_response = s.get_once(-1, timeout)
-            if second_response.nil? || second_response.bytesize < 4
-              vprint_status("Connection closed before authentication for #{username}.")
+            second_response = read_tsh_segment(s, timeout)
+            if second_response.nil?
+              vprint_status("Connection closed or incomplete TSH response before authentication for #{username}.")
               next
             end
 
             s.put(send_userid(userid, uname))
             s.put(start_conn(qm_name))
-            data = s.get_once(-1, timeout)
-            if data && data.bytesize >= 45 && data[41..44] == "\x00\x00\x00\x00"
+            data = read_tsh_segment(s, timeout)
+            if data.nil?
+              vprint_status("Incomplete or no authentication response received for #{username}. Try increasing timeout.")
+              next
+            end
+            if data.bytesize >= 45 && data[41..44] == "\x00\x00\x00\x00"
               print_status("Found username: #{username}")
               mutex.synchronize { @usernames << username }
             end
@@ -304,6 +311,43 @@ class MetasploitModule < Msf::Auxiliary
       end
       join_threads(threads)
     end
+  end
+
+  def read_tsh_segment(sock, timeout)
+    return nil if timeout <= 0
+
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    return nil if remaining <= 0
+
+    initial = sock.get_once(-1, remaining)
+    return nil if initial.nil? || initial.empty?
+
+    data = initial.dup
+    return nil unless read_until_bytes(sock, data, 8, deadline)
+    return nil unless data.start_with?('TSH')
+
+    # MQ TSH header: 4-byte StructID ('TSH ' / 'TSHM') + 4-byte big-endian MQSegmLen (>= 28-byte header + 4-byte status/body)
+    segm_len = data[4, 4].unpack1('N')
+    return nil if segm_len < 32 || segm_len > 65_536
+    return nil unless read_until_bytes(sock, data, segm_len, deadline)
+
+    data[0, segm_len]
+  rescue EOFError
+    nil
+  end
+
+  def read_until_bytes(sock, data, target_len, deadline)
+    while data.bytesize < target_len
+      remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      return false if remaining <= 0
+
+      chunk = sock.get_once(target_len - data.bytesize, remaining)
+      return false if chunk.nil? || chunk.empty?
+
+      data << chunk
+    end
+    true
   end
 
   def join_threads(threads)

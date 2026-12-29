@@ -175,30 +175,40 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def read_tsh_segment(sock, timeout)
-    data = sock.get_once(-1, timeout)
-    return nil if data.nil? || data.empty?
+    return nil if timeout <= 0
 
-    while data.bytesize < 8
-      chunk = sock.get_once(8 - data.bytesize, timeout)
-      break if chunk.nil? || chunk.empty?
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    return nil if remaining <= 0
 
-      data << chunk
-    end
-    return nil if data.bytesize < 8 || !data.start_with?('TSH')
+    initial = sock.get_once(-1, remaining)
+    return nil if initial.nil? || initial.empty?
+
+    data = initial.dup
+    return nil unless read_until_bytes(sock, data, 8, deadline)
+    return nil unless data.start_with?('TSH')
 
     # MQ TSH header: 4-byte StructID ('TSH ') + 4-byte big-endian MQSegmLen (>= 28-byte header + 4-byte status/body)
     segm_len = data[4, 4].unpack1('N')
     return nil if segm_len < 32 || segm_len > 65_536
+    return nil unless read_until_bytes(sock, data, segm_len, deadline)
 
-    while data.bytesize < segm_len
-      chunk = sock.get_once(segm_len - data.bytesize, timeout)
-      break if chunk.nil? || chunk.empty?
+    data[0, segm_len]
+  rescue EOFError
+    nil
+  end
+
+  def read_until_bytes(sock, data, target_len, deadline)
+    while data.bytesize < target_len
+      remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      return false if remaining <= 0
+
+      chunk = sock.get_once(target_len - data.bytesize, remaining)
+      return false if chunk.nil? || chunk.empty?
 
       data << chunk
     end
-    return nil if data.bytesize < segm_len
-
-    data[0, segm_len]
+    true
   end
 
   def join_threads(threads)
