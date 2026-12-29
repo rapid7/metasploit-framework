@@ -14,10 +14,17 @@ RSpec.describe Msf::OptInt do
     { :value => "-1",   :normalized => -1 },
   ]
   invalid_values = [
-    { :value => "yer mom", },
-    { :value => "0.1",     },
-    { :value => "0xG",     },
-    { :value => "FF",      },
+    { :value => "yer mom",     },
+    { :value => "0.1",         },
+    { :value => "0xG",         },
+    { :value => "FF",          },
+    { :value => "10\n",        },
+    { :value => "\n10",        },
+    { :value => "10\nbad",     },
+    { :value => "bad\n10",     },
+    { :value => "-1\nbad",     },
+    { :value => "0x10\nbad",   },
+    { :value => "bad\n0x10",   },
   ]
 
   it_behaves_like "an option", valid_values, invalid_values, 'integer'
