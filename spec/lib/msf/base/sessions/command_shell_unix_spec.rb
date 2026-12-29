@@ -29,6 +29,11 @@ RSpec.describe Msf::Sessions::CommandShellUnix do
       expect(described_class.to_cmd(['./test'] + ['<', 'in.txt'])).to eq("./test '<' in.txt")
     end
 
+    it 'should prevent glob expansion' do
+      expect(described_class.to_cmd(['./test'] + ['*'])).to eq("./test '*'")
+      expect(described_class.to_cmd(['./test'] + ['?', '[abc]', 'file?.txt'])).to eq("./test '?' '[abc]' 'file?.txt'")
+    end
+
     it 'should not expand env vars' do
       expect(described_class.to_cmd(['./test'] + ['$PATH'])).to eq("./test '$PATH'")
       expect(described_class.to_cmd(['./test'] + ["it's $PATH"])).to eq("./test it\\''s $PATH'")
