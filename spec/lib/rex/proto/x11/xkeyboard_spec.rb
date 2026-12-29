@@ -927,6 +927,33 @@ RSpec.describe Rex::Proto::X11::Xkeyboard do
         request = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.new(xkeyboard_id: 136)
         expect(request.to_binary_s).to eq(latch_lock_state)
       end
+
+      it 'serializes and parses nonzero latch_group and group_latch at the expected XCB offsets' do
+        expected_bytes = "\x88\x05\x04\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x01\x01\x00".b
+        request = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.new(
+          xkeyboard_id: 136,
+          latch_group: 1,
+          group_latch: 1
+        )
+        expect(request.to_binary_s).to eq(expected_bytes)
+
+        parsed = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.read(expected_bytes)
+        expect(parsed.pad1).to eq(0)
+        expect(parsed.latch_group).to eq(1)
+        expect(parsed.group_latch).to eq(1)
+      end
+
+      it 'serializes and decodes negative group_latch values as signed int16' do
+        expected_bytes = "\x88\x05\x04\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\xff\xff".b
+        request = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.new(
+          xkeyboard_id: 136,
+          group_latch: -1
+        )
+        expect(request.to_binary_s).to eq(expected_bytes)
+
+        parsed = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.read(expected_bytes)
+        expect(parsed.group_latch).to eq(-1)
+      end
     end
   end
 

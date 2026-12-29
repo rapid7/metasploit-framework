@@ -373,9 +373,9 @@ module Rex::Proto::X11::Xkeyboard
     uint8 :group_lock, initial_value: 0
     uint8 :affect_mod_latches, initial_value: 0
     uint8 :pad0, initial_value: 0
-    uint8 :latch_group, initial_value: 0
-    uint16 :group_latch, initial_value: 0
     uint8 :pad1, initial_value: 0
+    uint8 :latch_group, initial_value: 0
+    int16 :group_latch, initial_value: 0
   end
 
   # https://xcb.freedesktop.org/manual/structxcb__xkb__key__mod__map__t.html
