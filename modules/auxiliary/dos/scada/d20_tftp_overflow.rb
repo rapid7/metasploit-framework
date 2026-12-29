@@ -61,10 +61,12 @@ class MetasploitModule < Msf::Auxiliary
       'PeerPort' => rport,
       'Context' => { 'Msf' => framework, 'MsfExploit' => self }
     ) # No need to rescue, it's a UDP faux-socket
-    udp_sock.send(payload, 0, rhost, rport)
+    # Connected socket; passing the peer again raises EISCONN on macOS/BSD.
+    udp_sock.write(payload)
     recv = udp_sock.timed_read(65535, recv_timeout)
     if recv && !recv.empty?
-      udp_sock.send(payload, 0, rhost, rport)
+      # Connected socket; passing the peer again raises EISCONN on macOS/BSD.
+      udp_sock.write(payload)
     else
       print_error "#{Rex::Socket.to_authority(rhost, rport)} - TFTP - No response from the target, aborting."
       return

@@ -165,7 +165,8 @@ class Client
       'LocalPort' => local_port,
       'Context'   => context
     )
-    self.client_sock.send(rrq_packet, 0, peer_host, peer_port)
+    # Connected socket; passing the peer again raises EISCONN on macOS/BSD.
+    self.client_sock.write(rrq_packet)
     self.threads << Rex::ThreadFactory.spawn("TFTPClientMonitor", false) {
       if block_given?
         monitor_client_sock {|msg| yield msg}
@@ -279,7 +280,8 @@ class Client
       'LocalPort' => local_port,
       'Context'   => context
     )
-    self.client_sock.send(wrq_packet, 0, peer_host, peer_port)
+    # Connected socket; passing the peer again raises EISCONN on macOS/BSD.
+    self.client_sock.write(wrq_packet)
     self.threads << Rex::ThreadFactory.spawn("TFTPClientMonitor", false) {
       if block_given?
         monitor_client_sock {|msg| yield msg}
