@@ -62,7 +62,11 @@ class MetasploitModule < Msf::Auxiliary
     )
 
     return Exploit::CheckCode::Unknown('No response from the ASIS login page') unless res
-    return Exploit::CheckCode::Detected('ASIS login page detected') if asis_login_page?(res)
+
+    if asis_login_page?(res)
+      report_service(host: rhost, port: rport, proto: 'tcp', name: ssl ? 'https' : 'http')
+      return Exploit::CheckCode::Detected('ASIS login page detected')
+    end
 
     # Some builds redirect /asispanel to /asispanel/login
     res = send_request_cgi(
@@ -74,7 +78,11 @@ class MetasploitModule < Msf::Auxiliary
     )
 
     return Exploit::CheckCode::Unknown('No response from the ASIS login page') unless res
-    return Exploit::CheckCode::Detected('ASIS login page detected') if asis_login_page?(res)
+
+    if asis_login_page?(res)
+      report_service(host: rhost, port: rport, proto: 'tcp', name: ssl ? 'https' : 'http')
+      return Exploit::CheckCode::Detected('ASIS login page detected')
+    end
 
     Exploit::CheckCode::Safe('The target does not appear to be running ASIS')
   end
