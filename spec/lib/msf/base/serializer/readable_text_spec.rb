@@ -552,4 +552,43 @@ RSpec.describe Msf::Serializer::ReadableText do
       end
     end
   end
+
+  describe '.dump_jobs' do
+    let(:job_container) { Rex::JobContainer.new }
+    let(:mock_framework) { instance_double(Msf::Framework, jobs: job_container) }
+
+    context 'when there are no active jobs' do
+      it 'returns a no active jobs message' do
+        result = described_class.dump_jobs(mock_framework)
+        expect(result).to include('Jobs')
+        expect(result).to include('No active jobs.')
+      end
+    end
+
+    context 'when there are active jobs' do
+      before(:each) do
+        job_container.add_job('alpha', [aux_mod], nil, nil)
+        job_container.add_job('beta', [aux_mod], nil, nil)
+      end
+
+      it 'lists all jobs when search_term is nil' do
+        result = described_class.dump_jobs(mock_framework)
+        expect(result).to include('alpha')
+        expect(result).to include('beta')
+      end
+
+      it 'filters jobs matching search_term' do
+        result = described_class.dump_jobs(mock_framework, false, described_class::DefaultIndent, described_class::DefaultColumnWrap, search_term: 'alpha')
+        expect(result).to include('alpha')
+        expect(result).not_to include('beta')
+      end
+
+      it 'excludes all rows when search_term matches no jobs' do
+        result = described_class.dump_jobs(mock_framework, false, described_class::DefaultIndent, described_class::DefaultColumnWrap, search_term: 'nonexistent')
+        expect(result).to include('Jobs')
+        expect(result).not_to include('alpha')
+        expect(result).not_to include('beta')
+      end
+    end
+  end
 end

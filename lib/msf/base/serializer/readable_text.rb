@@ -1002,8 +1002,9 @@ class ReadableText
   #   and start time, if they exist, for each job.
   # @param indent [Integer] the indentation amount.
   # @param col [Integer] the column wrap width.
+  # @param search_term [String, nil] optional row search filter passed to the table.
   # @return [String] the formatted list of running jobs.
-  def self.dump_jobs(framework, verbose = false, indent = DefaultIndent, col = DefaultColumnWrap)
+  def self.dump_jobs(framework, verbose = false, indent = DefaultIndent, col = DefaultColumnWrap, search_term: nil)
     columns = [ 'Id', 'Name', "Payload", "Payload opts"]
 
     if (verbose)
@@ -1011,9 +1012,10 @@ class ReadableText
     end
 
     tbl = Rex::Text::Table.new(
-      'Indent'  => indent,
-      'Header'  => "Jobs",
-      'Columns' => columns
+      'Indent'     => indent,
+      'Header'     => "Jobs",
+      'Columns'    => columns,
+      'SearchTerm' => search_term
       )
 
     # Get the persistent job info.
