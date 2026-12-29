@@ -53,7 +53,9 @@ class MetasploitModule < Msf::Auxiliary
     vprint_status("Testing without credentials")
     if test_login('', '')
       print_good("Does not require authentication")
+      return true
     end
+    false
   end
 
   def run_host(_ip)
