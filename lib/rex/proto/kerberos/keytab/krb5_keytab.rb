@@ -128,6 +128,30 @@ module Rex::Proto::Kerberos::Keytab
     def principal
       "#{components.to_a.join('/')}@#{realm}"
     end
+
+    # MIT Kerberos leaves removed entries in the file as zero-filled holes with a negative record length,
+    # and can reuse a hole for a smaller entry, which leaves zero padding after the entry. A record length
+    # of 0 marks the end of the file.
+    # @see https://web.mit.edu/kerberos/krb5-devel/doc/formats/keytab_file_format.html
+    def do_read(io)
+      skip_holes(io)
+      start_offset = io.offset
+      super(io)
+      padding = len + LEN_FIELD_BYTE_SIZE - (io.offset - start_offset)
+      io.seekbytes(padding) if padding > 0
+    end
+
+    private
+
+    def skip_holes(io)
+      loop do
+        record_length = io.with_readahead { io.readbytes(LEN_FIELD_BYTE_SIZE).unpack1('l>') }
+        raise EOFError, 'end of keytab entries' if record_length == 0
+        break if record_length > 0
+
+        io.seekbytes(LEN_FIELD_BYTE_SIZE - record_length)
+      end
+    end
   end
 
   # Definition from:
