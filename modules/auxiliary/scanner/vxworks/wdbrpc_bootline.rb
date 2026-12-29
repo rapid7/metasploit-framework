@@ -36,19 +36,24 @@ class MetasploitModule < Msf::Auxiliary
   # Operate on an entire batch of hosts at once
   def run_batch(batch)
     begin
-      udp_sock = nil
+      socks = {}
+      @udp_socks = socks
       idx = 0
 
-      udp_sock = Rex::Socket::Udp.create(
-        {
-          'Context' => { 'Msf' => framework, 'MsfExploit' => self }
-        }
-      )
-      add_socket(udp_sock)
-
-      @udp_sock = udp_sock
-
       batch.each do |ip|
+        family = Rex::Socket.is_ipv6?(ip) ? :ipv6 : :ipv4
+        udp_sock = socks[family]
+        unless udp_sock
+          udp_sock = Rex::Socket::Udp.create(
+            {
+              'LocalHost' => family == :ipv6 ? '::' : '0.0.0.0',
+              'Context' => { 'Msf' => framework, 'MsfExploit' => self }
+            }
+          )
+          add_socket(udp_sock)
+          socks[family] = udp_sock
+        end
+
         begin
           udp_sock.send(create_probe(ip), 0, ip, datastore['RPORT'].to_i)
         rescue ::Interrupt
@@ -58,8 +63,10 @@ class MetasploitModule < Msf::Auxiliary
         end
 
         if (idx % 10 == 0)
-          while (r = udp_sock.timed_recvfrom(65535, 0.01))
-            parse_reply([r[0], r[1][3], r[1][1]])
+          socks.each_value do |sock|
+            while (r = sock.timed_recvfrom(65535, 0.01))
+              parse_reply([r[0], r[1][3], r[1][1]])
+            end
           end
         end
 
@@ -69,24 +76,35 @@ class MetasploitModule < Msf::Auxiliary
       cnt = 0
       del = 10
       sts = Time.now.to_i
-      while (r = udp_sock.timed_recvfrom(65535, del))
-        parse_reply([r[0], r[1][3], r[1][1]])
+      loop do
+        received = false
+        socks.each_value do |sock|
+          while (r = sock.timed_recvfrom(65535, received ? 0.01 : del))
+            received = true
+            parse_reply([r[0], r[1][3], r[1][1]])
 
-        # Prevent an indefinite loop if the targets keep replying
-        cnt += 1
-        break if cnt > run_batch_size
+            # Prevent an indefinite loop if the targets keep replying
+            cnt += 1
+            break if cnt > run_batch_size
 
-        # Escape after 15 seconds regardless of batch size
-        break if ((sts + 15) < Time.now.to_i)
+            # Escape after 15 seconds regardless of batch size
+            break if ((sts + 15) < Time.now.to_i)
 
-        del = 1.0
+            del = 1.0
+          end
+          break if cnt > run_batch_size || ((sts + 15) < Time.now.to_i)
+        end
+
+        break unless received
+        break if cnt > run_batch_size || ((sts + 15) < Time.now.to_i)
       end
     rescue ::Interrupt
       raise $!
     rescue ::Exception => e
       print_status("Unknown error: #{e.class} #{e}")
     ensure
-      udp_sock.close if udp_sock
+      socks&.each_value(&:close)
+      @udp_socks = nil
     end
   end
 
@@ -157,17 +175,20 @@ class MetasploitModule < Msf::Auxiliary
       # location from the cpu type and BSP name, but these are tough to categorize and there
       # is no harm in trying multiple offsets
 
+      udp_sock = @udp_socks && @udp_socks[Rex::Socket.is_ipv6?(pkt[1]) ? :ipv6 : :ipv4]
+      return unless udp_sock
+
       # Most common mapping is 0x700 (M68k, ARM, etc)
-          @udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x700, 512), 0, pkt[1], datastore['RPORT'].to_i)
+      udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x700, 512), 0, pkt[1], datastore['RPORT'].to_i)
 
       # PowerPC uses 0x4200
-          @udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x4200, 512), 0, pkt[1], datastore['RPORT'].to_i)
+      udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x4200, 512), 0, pkt[1], datastore['RPORT'].to_i)
 
       # PC x86 uses 0x1200
-          @udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x1200, 512), 0, pkt[1], datastore['RPORT'].to_i)
+      udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x1200, 512), 0, pkt[1], datastore['RPORT'].to_i)
 
       # SPARC-lite uses 0x600
-      @udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x600, 512), 0, pkt[1], datastore['RPORT'].to_i)
+      udp_sock.send(wdbrpc_request_memread(res[:rt_membase] + 0x600, 512), 0, pkt[1], datastore['RPORT'].to_i)
     end
   end
 
