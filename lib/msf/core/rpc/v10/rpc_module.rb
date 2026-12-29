@@ -644,6 +644,7 @@ class RPC_Module < RPC_Base
   # @option options [String] 'addshellcode' Custom shellcode.
   # @raise [Msf::RPC::Exception] Error could be one of these:
   #                              * 500 Invalid format
+  #                              * 500 Invalid encoder
   #                              * 500 Failure to encode
   # @return The encoded data. It contains the following key:
   #  * 'encoded' [String] The encoded data in the format you specify.
@@ -654,7 +655,10 @@ class RPC_Module < RPC_Base
   #  # "\x01\x31\x57\x15\x03\x57\x15\x83\xc7\x04\xe2\x6b\xf4\xd0\x27";
   #  result = rpc.call('module.encode', 'AAAA', 'x86/shikata_ga_nai', {'format'=>'c'})
   #  puts result['encoded']
-  def rpc_encode(data, encoder, options)
+  def rpc_encode(data, encoder, options = {})
+    options ||= {}
+    error(500, 'Encoding options must be a Hash') unless options.is_a?(Hash)
+
     # Load supported formats
     supported_formats = Msf::Simple::Buffer.transform_formats + Msf::Util::EXE.to_executable_fmt_formats
 
@@ -701,6 +705,7 @@ class RPC_Module < RPC_Base
     end
 
     enc = self.framework.encoders.create(encoder)
+    error(500, "Invalid Encoder: #{encoder}") unless enc
 
     begin
       # Imports options
@@ -726,8 +731,9 @@ class RPC_Module < RPC_Base
       #end
 
       { "encoded" => output.to_s }
-    rescue => e
-      error(500, "#{enc.refname} failed: #{e} #{e.backtrace}")
+    rescue StandardError => e
+      elog("Module encoding failed for #{enc.refname}", error: e)
+      error(500, "#{enc.refname} failed: #{e.message}")
     end
   end
 
