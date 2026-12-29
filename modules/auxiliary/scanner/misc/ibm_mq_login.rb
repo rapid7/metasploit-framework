@@ -20,7 +20,7 @@ class MetasploitModule < Msf::Auxiliary
         'DefaultOptions' => { 'RPORT' => 1414 },
         'Notes' => {
           'Stability' => [CRASH_SAFE],
-          'SideEffects' => [IOC_IN_LOGS],
+          'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],
           'Reliability' => []
         }
       )
