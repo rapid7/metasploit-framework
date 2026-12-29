@@ -28,6 +28,15 @@ RSpec.describe Msf::OptInt do
   ]
 
   it_behaves_like "an option", valid_values, invalid_values, 'integer'
+
+  describe '#normalize' do
+    subject(:opt_int) { described_class.new('TEST') }
+
+    it 'does not parse multiline hex values as hexadecimal' do
+      expect(opt_int.normalize("0x10\nbad")).to eq(0)
+      expect(opt_int.normalize("bad\n0x10")).to eq(0)
+    end
+  end
 end
 
 
