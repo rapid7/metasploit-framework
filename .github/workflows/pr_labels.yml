@@ -1,0 +1,100 @@
+name: Pull request labels
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      # This runs with write access. Never check out or execute PR code.
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const pull = { ...context.repo, pull_number: context.issue.number };
+            const issue = { ...context.repo, issue_number: context.issue.number };
+            const { data: pr } = await github.rest.pulls.get(pull);
+            if (pr.state !== 'open') return;
+
+            const files = await github.paginate(github.rest.pulls.listFiles, { ...pull, per_page: 100 });
+            if (files.length !== pr.changed_files) {
+              throw new Error('Incomplete PR file list. Leaving labels unchanged.');
+            }
+
+            const wanted = new Set();
+            const markdown = path => /\.md$/i.test(path);
+            const documentationOnly = files.length > 0 && files.every(file =>
+              markdown(file.filename) && (!file.previous_filename || markdown(file.previous_filename))
+            );
+            const spec = path => /(^|\/)specs?\//.test(path) || path.endsWith('_spec.rb');
+            const additions = files
+              .filter(file => !spec(file.filename) && !markdown(file.filename))
+              .reduce((sum, file) => sum + file.additions, 0);
+            if (additions < 20) wanted.add('easy');
+            if (files.some(({ filename }) => filename.startsWith('documentation/modules/') && markdown(filename))) {
+              wanted.add('docs');
+            }
+
+            const modules = files.filter(file =>
+              file.status !== 'removed' && /^modules\/.+\.rb$/.test(file.filename)
+            );
+            let documented = false;
+            if (modules.length) {
+              wanted.add('modules');
+              // Include docs already present at the PR head, even if unchanged.
+              const { data } = await github.rest.git.getTree({
+                ...context.repo, tree_sha: pr.head.sha, recursive: '1'
+              });
+              if (data.truncated) throw new Error('Incomplete tree. Leaving labels unchanged.');
+              const docs = new Set(data.tree
+                .filter(entry => entry.type === 'blob' && entry.path.startsWith('documentation/modules/'))
+                .map(entry => entry.path.slice('documentation/modules/'.length)));
+
+              documented = modules.some(file => {
+                const path = file.filename.slice('modules/'.length).replace(/\.rb$/, '.md');
+                const canonical = path.replace(/^(exploit|payload|encoder|nop)s\//, '$1/');
+                const payload = canonical.replace(/^payload\/(singles|stagers|stages|adapters)\//, 'payload/');
+                return [path, canonical, payload].some(candidate => docs.has(candidate));
+              });
+            }
+
+            // Respect maintainers' choices, including labels they explicitly removed.
+            const managed = new Set(['easy', 'docs', 'modules', 'rn-modules', 'rn-documentation', 'rn-fix', 'rn-enhancement']);
+            const current = new Set(pr.labels.map(label => label.name));
+            const manual = new Set(current);
+            const events = await github.paginate(github.rest.issues.listEvents, { ...issue, per_page: 100 });
+            for (const event of events) {
+              if (!['labeled', 'unlabeled'].includes(event.event)) continue;
+              const name = event.label.name;
+              if (event.actor?.login === 'github-actions[bot]' && managed.has(name)) {
+                manual.delete(name);
+              } else {
+                manual.add(name);
+              }
+            }
+
+            // An explicit category takes precedence over file-based categories.
+            const choices = [...(pr.body || '').matchAll(/^Release note:[ \t]*(fix|enhancement)[ \t]*$/gim)];
+            const hasManualCategory = [...current].some(name => name.startsWith('rn-') && manual.has(name));
+            if (!hasManualCategory) {
+              if (choices.length === 1) wanted.add('rn-' + choices[0][1].toLowerCase());
+              else if (!choices.length && documentationOnly) wanted.add('rn-documentation');
+              else if (!choices.length && documented) wanted.add('rn-modules');
+            }
+
+            const add = [...wanted].filter(name => !current.has(name) && !manual.has(name));
+            const remove = [...current].filter(name => managed.has(name) && !manual.has(name) && !wanted.has(name));
+            core.info(JSON.stringify({ additions, add, remove }));
+            for (const name of remove) {
+              await github.rest.issues.removeLabel({ ...issue, name });
+            }
+            if (add.length) await github.rest.issues.addLabels({ ...issue, labels: add });
