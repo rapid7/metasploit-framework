@@ -344,10 +344,18 @@ module Rex::Proto::X11::Xkeyboard
     KEYCODES[name] if name
   end
 
+  # Resolve a key character, alias, or Linux KEY_* name to its canonical key name.
+  #
+  # @param input [String, Symbol, nil] Character, alias, or KEY_* identifier
+  # @return [String, nil] Canonical KEY_* constant name, or nil if unknown
   def key_name_for(input)
     Rex::Proto::X11::Xkeyboard.key_name_for(input)
   end
 
+  # Resolve a key character, alias, or Linux KEY_* name to its X11 keycode.
+  #
+  # @param input [String, Symbol, nil] Character, alias, or KEY_* identifier
+  # @return [Integer, nil] 8-bit X11 keycode, or nil if unknown
   def keycode_for(input)
     Rex::Proto::X11::Xkeyboard.keycode_for(input)
   end

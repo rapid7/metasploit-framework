@@ -38,6 +38,19 @@ RSpec.describe Rex::Proto::X11::Xtest do
         expect(request.request_length).to eq(9)
         expect(request.to_binary_s).to eq(fake_input_press)
       end
+
+      it 'serializes and parses negative root_x and root_y coordinates' do
+        request = Rex::Proto::X11::Xtest::X11FakeInputRequest.new(
+          xtest_id: 132,
+          event_type: Rex::Proto::X11::Xtest::X11FakeInputRequest::KEY_PRESS,
+          detail: 0x0a,
+          root_x: -1,
+          root_y: -320
+        )
+        parsed = Rex::Proto::X11::Xtest::X11FakeInputRequest.read(request.to_binary_s)
+        expect(parsed.root_x).to eq(-1)
+        expect(parsed.root_y).to eq(-320)
+      end
     end
   end
 end

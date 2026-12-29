@@ -1,4 +1,5 @@
 # -*- coding: binary -*-
+# frozen_string_literal: true
 
 #
 # This mixin is a simplistic implementation of X11 XTEST protocol
@@ -22,8 +23,8 @@ module Rex::Proto::X11::Xtest
     uint32 :time_ms, initial_value: 0
     uint32 :root, initial_value: 0
     string :pad1, length: 8
-    uint16 :root_x, initial_value: 0
-    uint16 :root_y, initial_value: 0
+    int16 :root_x, initial_value: 0
+    int16 :root_y, initial_value: 0
     string :pad2, length: 7
     uint8 :device_id, initial_value: 0
   end

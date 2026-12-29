@@ -30,6 +30,11 @@ module Rex::Proto::X11::Extension
     uint16 :pad1, initial_value: 0 # seems to possibly be a counter for how many times this has been called
     string :extension, read_length: :extension_length, trim_padding: true
     string :pad2, length: -> { (4 - (extension.length % 4)) % 4 }
+
+    def do_write(io)
+      self.extension_length = extension.to_s.gsub(/\x00+\z/, '').length
+      super
+    end
   end
 
   # built based on Wireshark processor
