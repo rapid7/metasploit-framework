@@ -82,9 +82,10 @@ BASE = Rex::Proto::NTLM::Base
 
   def self.apply_des(plain, keys)
     raise RuntimeError, "No OpenSSL support" if not @@loaded_openssl
-    dec = OpenSSL::Cipher.new('DES')
+    dec = OpenSSL::Cipher.new('DES-ECB')
     keys.map do |k|
       dec.encrypt
+      dec.padding = 0
       dec.key = k
       dec.update(plain) + dec.final
     end
