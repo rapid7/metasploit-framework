@@ -204,11 +204,11 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def build_specific_credential_collection(void_login:, no_password_login:)
-    if void_login
+    if void_login && datastore['LDAPUsername'].blank?
       Metasploit::Framework::PrivateCredentialCollection.new({
         nil_passwords: true
       })
-    elsif no_password_login
+    elsif void_login || no_password_login
       Metasploit::Framework::CredentialCollection.new({
         username: datastore['LDAPUsername'],
         nil_passwords: true
