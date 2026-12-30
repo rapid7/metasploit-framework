@@ -58,7 +58,7 @@ class NmapXMLStreamParser
   #
   def initialize(&block)
     reset_state
-    on_found_host = block if block
+    self.on_found_host = block if block
   end
 
   def reset_state

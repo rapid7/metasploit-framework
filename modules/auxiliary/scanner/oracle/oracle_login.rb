@@ -70,7 +70,7 @@ class MetasploitModule < Msf::Auxiliary
     print_status "Nmap: Starting Oracle bruteforce with #{cred_count} credentials against SID '#{sid}'..."
     nmap_run
     credfile[0].unlink
-    if Rex::Parser.nokogiri_loaded
+    if Rex::Parser.nokogiri_loaded && framework.db.active
       nmap_hosts { |type, data| process_nokogiri_callback(type, data) }
     else
       nmap_hosts { |host| process_host(host) }

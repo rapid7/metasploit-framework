@@ -47,5 +47,49 @@ RSpec.describe Rex::Parser::NmapXMLStreamParser do
   it "should have found exactly one host" do
     expect(total_hosts).to eq 1
   end
+
+  context 'when parsing XML with a DOCTYPE declaration' do
+    let(:xml_with_doctype) do
+      <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE nmaprun>
+        <nmaprun scanner="nmap" version="7.94">
+          <host>
+            <status state="up" reason="syn-ack"/>
+            <address addr="192.0.2.10" addrtype="ipv4"/>
+            <ports>
+              <port protocol="tcp" portid="1521">
+                <state state="open" reason="syn-ack"/>
+                <service name="oracle"/>
+                <script id="oracle-brute" output="scott:tiger => Login correct"/>
+              </port>
+            </ports>
+          </host>
+        </nmaprun>
+      XML
+    end
+
+    it 'parses hosts without raising NoMethodError on doctype' do
+      hosts = []
+      stream_parser = described_class.new
+      stream_parser.on_found_host = proc { |host| hosts << host }
+
+      expect { REXML::Document.parse_stream(StringIO.new(xml_with_doctype), stream_parser) }.not_to raise_error
+      expect(hosts.size).to eq 1
+      expect(hosts.first['addr']).to eq '192.0.2.10'
+      expect(hosts.first['scripts']['oracle-brute']).to eq 'scott:tiger => Login correct'
+    end
+
+    it 'invokes the block passed to #initialize for each found host' do
+      hosts = []
+      stream_parser = described_class.new { |host| hosts << host }
+
+      REXML::Document.parse_stream(StringIO.new(xml_with_doctype), stream_parser)
+
+      expect(stream_parser.on_found_host).to be_a(Proc)
+      expect(hosts.size).to eq 1
+      expect(hosts.first['addr']).to eq '192.0.2.10'
+    end
+  end
 end
 
