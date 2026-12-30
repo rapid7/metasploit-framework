@@ -13,6 +13,8 @@ RSpec.describe Msf::OptPort do
     { :value => "0.1",     },
     { :value => "-1",      },
     { :value => "65536",   },
+    { :value => "80\nbad", },
+    { :value => "bad\n80", },
   ]
 
   it_behaves_like "an option", valid_values, invalid_values, 'port'
