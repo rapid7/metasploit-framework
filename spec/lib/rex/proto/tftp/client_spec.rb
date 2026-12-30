@@ -27,13 +27,14 @@ RSpec.describe Rex::Proto::TFTP::Client do
     describe '#send_read_request' do
       before { allow(client).to receive(:rrq_packet).and_return('rrq') }
 
-      it 'sends the RRQ with flags 0 to the peer host and port' do
-        expect(sock).to receive(:send).with('rrq', 0, host, 69)
+      it 'writes the RRQ to the connected peer socket' do
+        expect(sock).to receive(:write).with('rrq')
+        expect(sock).not_to receive(:send)
         client.send_read_request
       end
 
       it 'does not use the deprecated sendto' do
-        allow(sock).to receive(:send)
+        allow(sock).to receive(:write)
         expect(sock).not_to receive(:sendto)
         client.send_read_request
       end
@@ -42,13 +43,14 @@ RSpec.describe Rex::Proto::TFTP::Client do
     describe '#send_write_request' do
       before { allow(client).to receive(:wrq_packet).and_return('wrq') }
 
-      it 'sends the WRQ with flags 0 to the peer host and port' do
-        expect(sock).to receive(:send).with('wrq', 0, host, 69)
+      it 'writes the WRQ to the connected peer socket' do
+        expect(sock).to receive(:write).with('wrq')
+        expect(sock).not_to receive(:send)
         client.send_write_request
       end
 
       it 'does not use the deprecated sendto' do
-        allow(sock).to receive(:send)
+        allow(sock).to receive(:write)
         expect(sock).not_to receive(:sendto)
         client.send_write_request
       end

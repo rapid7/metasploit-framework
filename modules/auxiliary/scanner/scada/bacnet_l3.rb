@@ -290,7 +290,8 @@ class MetasploitModule < Msf::Auxiliary
     })
     print_status("Querying device number #{instance_number} in ip #{ip}")
     messages.each do |message|
-      ssocket.send(message, 0, ip, datastore['PORT'])
+      # Connected socket; passing the peer again raises EISCONN on macOS/BSD.
+      ssocket.write(message)
       loop do
         res = ssocket.timed_recvfrom(65535, datastore['TIMEOUT'])
         break if res.nil?

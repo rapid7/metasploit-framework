@@ -118,7 +118,8 @@ class Client
   end
 
   def send_data(call, data, inc_seq = true )
-    r = self.sock.send(data, 0, self.server_host, self.server_port)
+    # Connected socket; passing the peer again raises EISCONN on macOS/BSD.
+    r = self.sock.write(data)
     if inc_seq
       call.oseq = (call.oseq + 1) & 0xff
     end
