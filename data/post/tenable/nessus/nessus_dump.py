@@ -160,112 +160,137 @@ def db_harvest(base):
         # global.db -> real temp file (+ decrypted WAL beside it so sqlite
         # replays the newest rows on open)
         tdir = _tf.mkdtemp()
-        # surfaced so the caller wipes the decrypted artifacts once every
-        # lane that reads them has finished
+        # surfaced so the caller wipes the staging directory once every
+        # lane that reads it has finished, on the DUMP_SCANS=0 and failure
+        # paths included; by the time this function returns the directory
+        # holds only the .nessus XML exports staged for the caller
         res['tmp_dir'] = tdir
-        gpath = None
-        gd = os.path.join(base, 'var/nessus/global.db')
-        if os.path.exists(gd):
-            gpath = os.path.join(tdir, 'global.db')
-            open(gpath, 'wb').write(_decrypt_blocks(k16, open(gd, 'rb').read()))
-        wal = os.path.join(base, 'var/nessus/global.db-wal')
-        if gpath and os.path.exists(wal):
-            w = open(wal, 'rb').read()
-            frames = []
-            off = 32
-            while off + 24 + 1024 <= len(w):
-                pgno = int.from_bytes(w[off:off + 4], 'big')
-                blk = w[off + 24:off + 24 + 1024]
-                tweak = pgno.to_bytes(4, 'little') + blk[1012:1024]
-                frames.append(w[off:off + 24] + _aes128_ofb_xor(k16, tweak, blk[0:1012]) + blk[1012:1024])
-                off += 24 + 1024
-            if frames:
-                open(gpath + '-wal', 'wb').write(w[:32] + b''.join(frames))
+        # every plaintext database copy staged below - the sensitive part
+        # of the directory, dropped in the finally so it never outlives the
+        # harvest even when a step dies mid-way
+        plain = []
+        try:
+            gpath = None
+            gd = os.path.join(base, 'var/nessus/global.db')
+            if os.path.exists(gd):
+                gpath = os.path.join(tdir, 'global.db')
+                plain.append(gpath)
+                open(gpath, 'wb').write(_decrypt_blocks(k16, open(gd, 'rb').read()))
+            wal = os.path.join(base, 'var/nessus/global.db-wal')
+            if gpath and os.path.exists(wal):
+                w = open(wal, 'rb').read()
+                frames = []
+                off = 32
+                while off + 24 + 1024 <= len(w):
+                    pgno = int.from_bytes(w[off:off + 4], 'big')
+                    blk = w[off + 24:off + 24 + 1024]
+                    tweak = pgno.to_bytes(4, 'little') + blk[1012:1024]
+                    frames.append(w[off:off + 24] + _aes128_ofb_xor(k16, tweak, blk[0:1012]) + blk[1012:1024])
+                    off += 24 + 1024
+                if frames:
+                    open(gpath + '-wal', 'wb').write(w[:32] + b''.join(frames))
+                    plain.append(gpath + '-wal')
 
-        # policy credentials: Credentials(type) x CredentialsData(name,value)
-        # x Policies(name) - the passwords every credentialed scan runs with
-        if gpath:
-            try:
-                con = _sq.connect(gpath)
-                rows = con.execute('''
-                    select p.name, c.type,
-                      max(case when cd.name = 'username' then cd.value end),
-                      max(case when cd.name = 'password' then cd.value end),
-                      max(case when cd.name = 'auth_method' then cd.value end),
-                      max(case when cd.name = 'domain' then cd.value end),
-                      max(case when cd.name = 'private_key_contents' then cd.value end),
-                      max(cd.credentials_id)
-                    from CredentialsData cd
-                    join Credentials c on c.object_id = cd.credentials_id
-                    left join PolicyCredentials pc on pc.credentials_id = c.object_id
-                    left join Policies p on p.object_id = pc.policy_id
-                    group by cd.credentials_id''').fetchall()
-                con.close()
-                creds = {}
-                for pol, ctype, user, pw, auth, dom, key, cid in rows:
-                    if not user and not pw and not key:
+            # policy credentials: Credentials(type) x CredentialsData(name,
+            # value) x Policies(name). Every stored field is kept, not just
+            # the classic five - SNMPv3 auth/privacy passwords, SNMP
+            # community strings, escalation/vault passwords and key
+            # passphrases all live in their own named rows (names verified
+            # against the scanner's own credentials.json catalog and a
+            # 10.12 lab database); the caller gets them in row['fields']
+            if gpath:
+                try:
+                    con = _sq.connect(gpath)
+                    rows = con.execute('''
+                        select cd.credentials_id, c.type, cd.name, cd.value
+                        from CredentialsData cd
+                        join Credentials c on c.object_id = cd.credentials_id
+                        order by cd.credentials_id, cd.rowid''').fetchall()
+                    npols = con.execute('''
+                        select count(distinct pc.policy_id)
+                        from PolicyCredentials pc
+                        join CredentialsData cd
+                          on cd.credentials_id = pc.credentials_id''').fetchone()[0]
+                    con.close()
+                    by_id = {}
+                    for cid, ctype, name, value in rows:
+                        entry = by_id.setdefault(cid, {
+                            'service': ctype or 'unknown', 'fields': {}})
+                        entry['fields'][name] = value or ''
+                    creds = []
+                    for cid in sorted(by_id):
+                        f = by_id[cid]['fields']
+                        if not any(f.values()):
+                            continue
+                        key = f.get('private_key_contents', '')
+                        creds.append({
+                            'service': by_id[cid]['service'],
+                            'auth_method': (f.get('auth_method') or 'password')
+                                           if not key else 'key',
+                            'username': f.get('username', ''),
+                            'password': f.get('password', ''),
+                            'domain': f.get('domain', ''),
+                            'ssh_key': key,
+                            'pid': 'db',
+                            'fields': f})
+                    res['creds'] = creds
+                    res['policies_decrypted'] = npols
+                except Exception as e:
+                    res['db_cred_error'] = str(e)
+
+            # on-disk .nessus report files use the same envelope - decrypt
+            # each and merge into the same harvest buckets
+            for rep in _glob.glob(os.path.join(base, 'var/nessus/users/*/reports/*')):
+                if rep.endswith(('.name', '.ts')) or os.path.isdir(rep):
+                    continue
+                try:
+                    raw = open(rep, 'rb').read()
+                    if raw[16:18] != b'\x04\x00':
                         continue
-                    k = '%s|%s|%s' % (ctype or '?', user or '', pw or '')
-                    creds[k] = {
-                        'service': ctype or 'unknown',
-                        'auth_method': (auth or 'password') if not key else 'key',
-                        'username': user or '',
-                        'password': pw or '',
-                        'domain': dom or '',
-                        'ssh_key': key or '',
-                        'pid': 'db'}
-                res['creds'] = list(creds.values())
-                res['policies_decrypted'] = len({r[0] for r in rows if r[0]})
-            except Exception as e:
-                res['db_cred_error'] = str(e)
+                    rblob = _decrypt_blocks(k16, raw)
+                    if rblob[:15] != b'SQLite format 3':
+                        continue
+                    res.setdefault('reports_decrypted', []).append(rep)
+                    # the decrypted report is a transient sqlite (unlinked
+                    # in the finally) that _export_report_xml reads; only
+                    # the .nessus XML export stays staged for the caller
+                    rdb = os.path.join(tdir, os.path.basename(rep) + '.sqlite')
+                    plain.append(rdb)
+                    open(rdb, 'wb').write(rblob)
+                    xml = _export_report_xml(rdb, os.path.basename(rep))
+                    if xml:
+                        res.setdefault('report_xml', []).append(
+                            {'path': xml, 'report': rep})
+                    for m in APIKEY_STORED_RE.finditer(rblob):
+                        acc = m.group('acc').decode()
+                        res.setdefault('api_keys_stored', {})[acc] = {
+                            'access_key': acc,
+                            'hash': m.group('hash').decode(),
+                            'salt': m.group('salt').decode(),
+                            'pid': 'report'}
+                except Exception:
+                    continue
 
-        # on-disk .nessus report files use the same envelope - decrypt
-        # each and merge into the same harvest buckets
-        for rep in _glob.glob(os.path.join(base, 'var/nessus/users/*/reports/*')):
-            if rep.endswith(('.name', '.ts')) or os.path.isdir(rep):
-                continue
-            try:
-                raw = open(rep, 'rb').read()
-                if raw[16:18] != b'\x04\x00':
-                    continue
-                rblob = _decrypt_blocks(k16, raw)
-                if rblob[:15] != b'SQLite format 3':
-                    continue
-                res.setdefault('reports_decrypted', []).append(rep)
-                # keep the decrypted report as a browsable sqlite and emit
-                # the .nessus XML export beside it (outdir/ in the report)
-                rdb = os.path.join(tdir, os.path.basename(rep) + '.sqlite')
-                open(rdb, 'wb').write(rblob)
-                xml = _export_report_xml(rdb, os.path.basename(rep))
-                if xml:
-                    res.setdefault('report_xml', []).append(
-                        {'path': xml, 'report': rep})
-                for m in APIKEY_STORED_RE.finditer(rblob):
+            blob = b''
+            if gpath and os.path.exists(gpath):
+                blob += open(gpath, 'rb').read()
+            if gpath and os.path.exists(gpath + '-wal'):
+                blob += open(gpath + '-wal', 'rb').read()[32:]
+            if blob:
+                stored = res.setdefault('api_keys_stored', {})
+                for m in APIKEY_STORED_RE.finditer(blob):
                     acc = m.group('acc').decode()
-                    res['api_keys_stored'].setdefault(acc, {
+                    stored[acc] = {
                         'access_key': acc,
                         'hash': m.group('hash').decode(),
                         'salt': m.group('salt').decode(),
-                        'pid': 'report'})
-            except Exception:
-                continue
-
-        blob = b''
-        if gpath and os.path.exists(gpath):
-            blob += open(gpath, 'rb').read()
-        if gpath and os.path.exists(gpath + '-wal'):
-            blob += open(gpath + '-wal', 'rb').read()[32:]
-        if not blob:
-            return res
-
-        res['api_keys_stored'] = {}
-        for m in APIKEY_STORED_RE.finditer(blob):
-            acc = m.group('acc').decode()
-            res['api_keys_stored'][acc] = {
-                'access_key': acc,
-                'hash': m.group('hash').decode(),
-                'salt': m.group('salt').decode(),
-                'pid': 'db'}
+                        'pid': 'db'}
+        finally:
+            for p in plain:
+                try:
+                    os.unlink(p)
+                except OSError:
+                    pass
     except Exception as e:
         res['db_decrypt_error'] = str(e)
     return res
