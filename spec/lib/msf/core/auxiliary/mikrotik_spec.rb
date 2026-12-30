@@ -362,6 +362,33 @@ RSpec.describe Msf::Auxiliary::Mikrotik do
       aux_mikrotik.mikrotik_routeros_config_eater('127.0.0.1', 161,
                                                   "/interface ovpn-client\nadd connect-to=10.99.99.98 disabled=yes mac-address=FE:45:B0:31:4A:34 name=ovpn-out3 password=password user=user")
     end
+
+    it 'prints clients with disabled=no as enabled' do
+      expect(aux_mikrotik).to receive(:print_good).with('127.0.0.1:161  Open VPN Client to 10.99.99.98 on mac FE:45:B0:31:4A:34 named ovpn-out1 with username user and password password')
+      expect(aux_mikrotik).to receive(:report_host).with({ host: '127.0.0.1', os_name: 'Mikrotik' })
+      expect(aux_mikrotik).to receive(:store_loot).with(
+        'mikrotik.config', 'text/plain', '127.0.0.1',
+        "/interface ovpn-client\nadd connect-to=10.99.99.98 disabled=no mac-address=FE:45:B0:31:4A:34 name=ovpn-out1 password=password user=user",
+        'config.txt', 'MikroTik Configuration'
+      )
+      expect(aux_mikrotik).to receive(:create_credential_and_login).with(
+        {
+          address: '127.0.0.1',
+          port: 1194,
+          protocol: 'udp',
+          workspace_id: workspace.id,
+          origin_type: :service,
+          service_name: 'openvpn',
+          module_fullname: 'auxiliary/scanner/snmp/mikrotik_dummy',
+          username: 'user',
+          private_data: 'password',
+          private_type: :password,
+          status: Metasploit::Model::Login::Status::UNTRIED
+        }
+      )
+      aux_mikrotik.mikrotik_routeros_config_eater('127.0.0.1', 161,
+                                                  "/interface ovpn-client\nadd connect-to=10.99.99.98 disabled=no mac-address=FE:45:B0:31:4A:34 name=ovpn-out1 password=password user=user")
+    end
   end
 
   context 'RouterOS deals with PPPoE Client details' do
@@ -748,6 +775,60 @@ RSpec.describe Msf::Auxiliary::Mikrotik do
       )
       aux_mikrotik.mikrotik_routeros_config_eater('127.0.0.1', 161,
                                                   "/ppp secret\nadd name=ppp1 password=password profile=ppp_bridge")
+    end
+
+    it 'prints secrets with disabled=no as enabled' do
+      expect(aux_mikrotik).to receive(:print_good).with('127.0.0.1:161  PPP tunnel bridging named ppp1 with profile name ppp_bridge and password password')
+      expect(aux_mikrotik).to receive(:report_host).with({ host: '127.0.0.1', os_name: 'Mikrotik' })
+      expect(aux_mikrotik).to receive(:store_loot).with(
+        'mikrotik.config', 'text/plain', '127.0.0.1',
+        "/ppp secret\nadd disabled=no name=ppp1 password=password profile=ppp_bridge",
+        'config.txt', 'MikroTik Configuration'
+      )
+      expect(aux_mikrotik).to receive(:create_credential_and_login).with(
+        {
+          address: '127.0.0.1',
+          port: 161,
+          protocol: 'udp',
+          workspace_id: workspace.id,
+          origin_type: :service,
+          service_name: '',
+          module_fullname: 'auxiliary/scanner/snmp/mikrotik_dummy',
+          username: '',
+          private_data: 'password',
+          private_type: :password,
+          status: Metasploit::Model::Login::Status::UNTRIED
+        }
+      )
+      aux_mikrotik.mikrotik_routeros_config_eater('127.0.0.1', 161,
+                                                  "/ppp secret\nadd disabled=no name=ppp1 password=password profile=ppp_bridge")
+    end
+
+    it 'saves disabled correct' do
+      expect(aux_mikrotik).to receive(:print_good).with('127.0.0.1:161 disabled PPP tunnel bridging named ppp1 with profile name ppp_bridge and password password')
+      expect(aux_mikrotik).to receive(:report_host).with({ host: '127.0.0.1', os_name: 'Mikrotik' })
+      expect(aux_mikrotik).to receive(:store_loot).with(
+        'mikrotik.config', 'text/plain', '127.0.0.1',
+        "/ppp secret\nadd disabled=yes name=ppp1 password=password profile=ppp_bridge",
+        'config.txt', 'MikroTik Configuration'
+      )
+      expect(aux_mikrotik).to receive(:create_credential_and_login).with(
+        {
+          address: '127.0.0.1',
+          port: 161,
+          protocol: 'udp',
+          workspace_id: workspace.id,
+          origin_type: :service,
+          service_name: '',
+          module_fullname: 'auxiliary/scanner/snmp/mikrotik_dummy',
+          username: '',
+          private_data: 'password',
+          private_type: :password,
+          status: Metasploit::Model::Login::Status::UNTRIED
+        }
+      )
+      aux_mikrotik.mikrotik_routeros_config_eater('127.0.0.1', 161,
+                                                  "/ppp secret\nadd disabled=yes name=ppp1 password=password profile=ppp_bridge")
     end
   end
 
