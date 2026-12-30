@@ -278,10 +278,11 @@ class ClientRequest
     if (opts['uri_full_url'])
       url = opts['ssl'] ? "https://" : "http://"
       url << opts['vhost']
-      # Omit the standard port so the absolute request URI agrees with the Host
-      # header (see #set_host_header), which also treats both 80 and 443 as
-      # default and leaves them off.
-      url << ([80, 443].include?(opts['port']) ? "" : ":#{opts['port']}")
+      # Only omit the port when it is the default for the scheme, otherwise the
+      # absolute request URI would point at the wrong port: e.g. plain HTTP on
+      # port 443 must stay "http://host:443/", since "http://host/" means 80.
+      default_port = opts['ssl'] ? 443 : 80
+      url << ((opts['port'] == default_port) ? "" : ":#{opts['port']}")
       url << uri_str
       url
     else

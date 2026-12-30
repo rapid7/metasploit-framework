@@ -298,24 +298,38 @@ RSpec.describe Rex::Proto::Http::ClientRequest do
     it_behaves_like "with no evasions"
   end
 
-  # Regression: the uri_full_url absolute URI only omitted port 80, so an HTTPS
-  # request to the default port 443 produced "https://host:443/", disagreeing
-  # with the Host header (set_host_header treats both 80 and 443 as default).
-  describe "#set_uri with uri_full_url over HTTPS" do
+  # Regression: the uri_full_url absolute URI omitted the port whenever it was
+  # 80 or 443, ignoring the scheme. The port must be dropped only when it is the
+  # default for the scheme (80 for http, 443 for https), otherwise the absolute
+  # URI points at the wrong port (e.g. "http://host/" for a request to port 443
+  # would mean port 80).
+  describe "#set_uri with uri_full_url" do
     let(:host) { 'www.example.com' }
 
-    it "omits the default HTTPS port, matching the Host header" do
-      req = Rex::Proto::Http::ClientRequest.new(
-        default_options.merge('uri_full_url' => true, 'ssl' => true, 'vhost' => host, 'port' => 443)
-      )
-      expect(req.send(:set_uri)).to eq("https://#{host}/")
+    def uri_for(ssl:, port:)
+      Rex::Proto::Http::ClientRequest.new(
+        default_options.merge('uri_full_url' => true, 'ssl' => ssl, 'vhost' => host, 'port' => port)
+      ).send(:set_uri)
+    end
+
+    it "omits the default HTTP port (80)" do
+      expect(uri_for(ssl: false, port: 80)).to eq("http://#{host}/")
+    end
+
+    it "keeps port 443 when the scheme is plain HTTP" do
+      expect(uri_for(ssl: false, port: 443)).to eq("http://#{host}:443/")
+    end
+
+    it "omits the default HTTPS port (443)" do
+      expect(uri_for(ssl: true, port: 443)).to eq("https://#{host}/")
+    end
+
+    it "keeps port 80 when the scheme is HTTPS" do
+      expect(uri_for(ssl: true, port: 80)).to eq("https://#{host}:80/")
     end
 
     it "keeps a non-default HTTPS port" do
-      req = Rex::Proto::Http::ClientRequest.new(
-        default_options.merge('uri_full_url' => true, 'ssl' => true, 'vhost' => host, 'port' => 8443)
-      )
-      expect(req.send(:set_uri)).to eq("https://#{host}:8443/")
+      expect(uri_for(ssl: true, port: 8443)).to eq("https://#{host}:8443/")
     end
   end
 
