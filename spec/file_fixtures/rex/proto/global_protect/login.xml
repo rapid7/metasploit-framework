@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<jnlp>
+<application-desc>
+<argument />
+<argument>0123456789abcdef0123456789abcdef</argument>
+<argument>0123456789abcdef0123456789abcdef01234567</argument>
+<argument>gp-tunnel</argument>
+<argument>labuser</argument>
+<argument>gp-local</argument>
+<argument>vsys1</argument>
+<argument>(empty_domain)</argument>
+<argument />
+<argument />
+<argument />
+<argument />
+<argument>tunnel</argument>
+<argument>0</argument>
+<argument>4100</argument>
+<argument />
+<argument>REDACTED-AUTH-OVERRIDE-COOKIE</argument>
+<argument>empty</argument>
+<argument />
+<argument>4</argument>
+<argument />
+<argument />
+</application-desc>
+</jnlp>
