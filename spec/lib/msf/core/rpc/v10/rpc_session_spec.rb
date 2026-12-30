@@ -159,13 +159,30 @@ RSpec.describe Msf::RPC::RPC_Session do
     end
 
     context 'when the input buffer was closed by a previous interaction' do
-      # Regression: after a channel interact ends, user_input.fd is nil. The UI
-      # must be re-initialized, or the next channel's interact_stream selects on a
-      # nil fd and raises `undefined method 'closed?' for nil`.
+      # Regression: after a channel interact ends, user_input.fd is nil while the
+      # output buffer is still valid and may hold output the client has not read
+      # yet. The UI must be re-initialized, or the next channel's interact_stream
+      # selects on a nil fd and raises `undefined method 'closed?' for nil`.
       let(:closed_input) do
         buffer = instance_double(Rex::Ui::Text::Input::Buffer)
         allow(buffer).to receive(:fd).and_return(nil)
         buffer
+      end
+
+      # Bind the buffers init_ui is actually called with, so a later read observes
+      # whichever output buffer the repair decided to keep.
+      let(:init_ui_handler) do
+        proc do |input, output|
+          allow(session).to receive(:user_input).and_return(input)
+          allow(session).to receive(:user_output).and_return(output)
+        end
+      end
+
+      # Output left undrained when the next write arrives.
+      let(:user_output) do
+        out = Rex::Ui::Text::Output::Buffer.new
+        out.print('UNREAD_OUTPUT')
+        out
       end
 
       before do
@@ -177,12 +194,15 @@ RSpec.describe Msf::RPC::RPC_Session do
         allow(session).to receive(:interacting).and_return(true)
       end
 
-      it 're-initializes the UI, preserving the existing output buffer, and returns success' do
+      it 're-initializes only the dead input and returns success' do
         expect(response).to eq({ 'result' => 'success' })
-        # Only the dead input is replaced; the existing output buffer is reused so
-        # output the client has not read yet is not discarded.
         expect(session).to have_received(:init_ui)
           .with(an_instance_of(Rex::Ui::Text::Input::Buffer), user_output)
+      end
+
+      it 'preserves unread output so a later read still returns it' do
+        response
+        expect(rpc.rpc_interactive_read(target_sid)).to eq({ 'data' => 'UNREAD_OUTPUT' })
       end
     end
   end
