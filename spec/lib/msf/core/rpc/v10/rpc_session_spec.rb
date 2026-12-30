@@ -172,12 +172,17 @@ RSpec.describe Msf::RPC::RPC_Session do
         allow(session).to receive(:user_output).and_return(user_output)
         allow(session).to receive(:user_input).and_return(closed_input)
         allow(session).to receive(:init_ui).and_invoke(init_ui_handler)
-        allow(session).to receive(:interacting).and_return(false)
+        # Interacting path avoids the background run_single spawn; the UI guard we
+        # are exercising runs before the interacting check in either case.
+        allow(session).to receive(:interacting).and_return(true)
       end
 
-      it 're-initializes the UI and returns result: success' do
+      it 're-initializes the UI, preserving the existing output buffer, and returns success' do
         expect(response).to eq({ 'result' => 'success' })
+        # Only the dead input is replaced; the existing output buffer is reused so
+        # output the client has not read yet is not discarded.
         expect(session).to have_received(:init_ui)
+          .with(an_instance_of(Rex::Ui::Text::Input::Buffer), user_output)
       end
     end
   end
