@@ -45,13 +45,16 @@ RSpec.describe 'SSH Login Check Scanner' do
       )
     end
     let(:session_manager) do
-      instance_double(Msf::SessionManager, register: nil)
+      instance_double(Msf::SessionManager, register: nil).tap do |manager|
+        allow(manager).to receive(:synchronize_db_records) { |&block| block.call }
+      end
     end
     let(:ssh_command_shell_bind) do
       instance_double(
         Msf::Sessions::SshCommandShellBind,
         alive: true,
         arch: nil,
+        db_record: nil,
         exploit_datastore: datastore,
         exploit_task: nil,
         exploit_uuid: nil,
