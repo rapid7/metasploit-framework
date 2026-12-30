@@ -60,6 +60,7 @@ class MetasploitModule < Msf::Auxiliary
     else
       stuff = {}
     end
+    return unless stuff
 
     if datastore['VERBOSE']
       # get everything
@@ -71,7 +72,12 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def scanner_process(response, src_host, src_port)
-    stuff = decode_stuff(response)
+    begin
+      stuff = decode_stuff(response)
+    rescue ::ArgumentError => e
+      vprint_error("#{src_host}:#{src_port} #{e.message.dump}")
+      return
+    end
     return unless stuff
 
     @results[src_host] ||= {}
