@@ -654,8 +654,9 @@ RSpec.describe Msf::RPC::RPC_Module, 'compatibility, options, formats, and encod
       expect(result).to eq('encoded' => "\x7fELF")
     end
 
-    it 'raises Msf::RPC::Exception (500) and logs the exception when encoder execution fails' do
+    it 'raises Msf::RPC::Exception (500) without backtrace and logs the exception with backtrace when encoder execution fails' do
       failure = RuntimeError.new('encoding failed')
+      failure.set_backtrace(['encoder.rb:42:in `encode\'', 'rpc_module.rb:718:in `rpc_encode\''])
       allow(encoder).to receive(:encode).and_raise(failure)
       allow(rpc).to receive(:elog)
 
@@ -663,8 +664,12 @@ RSpec.describe Msf::RPC::RPC_Module, 'compatibility, options, formats, and encod
         .to raise_error(Msf::RPC::Exception) do |error|
           expect(error.code).to eq(500)
           expect(error.message).to eq('x86/shikata_ga_nai failed: encoding failed')
+          expect(error.message).not_to include('encoder.rb:42')
         end
-      expect(rpc).to have_received(:elog).with('Module encoding failed for x86/shikata_ga_nai', error: failure)
+      expect(rpc).to have_received(:elog).with(
+        "Module encoding failed for x86/shikata_ga_nai\nencoder.rb:42:in `encode'\nrpc_module.rb:718:in `rpc_encode'",
+        error: failure
+      )
     end
   end
 end

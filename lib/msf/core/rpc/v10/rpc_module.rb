@@ -732,7 +732,9 @@ class RPC_Module < RPC_Base
 
       { "encoded" => output.to_s }
     rescue StandardError => e
-      elog("Module encoding failed for #{enc.refname}", error: e)
+      log_msg = "Module encoding failed for #{enc.refname}"
+      log_msg = "#{log_msg}\n#{e.backtrace.join("\n")}" if e.backtrace && !e.backtrace.empty?
+      elog(log_msg, error: e)
       error(500, "#{enc.refname} failed: #{e.message}")
     end
   end
