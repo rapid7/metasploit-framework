@@ -319,6 +319,10 @@ NAVIGATION_CONFIG = [
           {
             path: 'How-To-Use-Plugins.md',
             title: 'Metasploit Plugins',
+          },
+          {
+            path: 'How-to-use-resource-scripts.md',
+            title: 'Resource Scripts'
           }
         ]
       },
