@@ -116,7 +116,7 @@ module Msf::Payload::Adapter::Fetch
   # @raise [Rex::BindFailed] When binding to the address or port fails.
   def with_fetch_bind_error_handling(bind_host, bind_port)
     yield
-  rescue ::Rex::BindFailed, ::Errno::EACCES => e
+  rescue ::Rex::BindFailed, ::Rex::AddressInUse, ::Errno::EACCES => e
     cleanup_handler if respond_to?(:cleanup_handler)
     raise_fetch_bind_error(e, bind_host, bind_port)
   end
