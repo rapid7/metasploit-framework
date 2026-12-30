@@ -229,6 +229,22 @@ RSpec.describe Msf::Payload::Adapter::Fetch::Server::HTTP do
         .to raise_error(Rex::BindFailed, /FETCH_SRVPORT \(currently 8080, or FetchListenerBindPort\).*FETCH_SRVHOST \(currently 127\.0\.0\.1, or FetchListenerBindAddress\)/)
     end
 
+    it 'raises an option-aware Rex::BindFailed on Rex::AddressInUse' do
+      allow(Rex::ServiceManager).to receive(:start).and_raise(Rex::AddressInUse.new('127.0.0.1', 8080))
+      expect(server_harness).to receive(:cleanup_handler)
+
+      expect { server_harness.start_http_server }
+        .to raise_error(Rex::BindFailed, /FETCH_SRVPORT \(currently 8080, or FetchListenerBindPort\).*FETCH_SRVHOST \(currently 127\.0\.0\.1, or FetchListenerBindAddress\)/)
+    end
+
+    it 'still fails with BadConfig on Rex::TimeoutError' do
+      allow(Rex::ServiceManager).to receive(:start).and_raise(Rex::TimeoutError, 'request timed out')
+      expect(server_harness).to receive(:cleanup_handler)
+
+      expect { server_harness.start_http_server }
+        .to raise_error(RuntimeError, /#{Msf::Exploit::Failure::BadConfig}: Fetch handler failed to start on 127\.0\.0\.1:8080/)
+    end
+
     it 'still fails with BadConfig on other StandardError failures' do
       allow(Rex::ServiceManager).to receive(:start).and_raise(RuntimeError, 'invalid ssl configuration')
       expect(server_harness).to receive(:cleanup_handler)
