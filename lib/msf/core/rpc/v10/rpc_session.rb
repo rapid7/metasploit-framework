@@ -342,8 +342,10 @@ class RPC_Session < RPC_Base
       end
     end
 
-    unless session.user_output.respond_to? :dump_buffer
+    if !session.user_output.respond_to?(:dump_buffer)
       session.init_ui(Rex::Ui::Text::Input::Buffer.new, Rex::Ui::Text::Output::Buffer.new)
+    elsif session.user_input.nil? || (session.user_input.is_a?(Rex::Ui::Text::Input::Buffer) && session.user_input.fd.nil?)
+      session.init_ui(Rex::Ui::Text::Input::Buffer.new, session.user_output)
     end
 
     interacting = false

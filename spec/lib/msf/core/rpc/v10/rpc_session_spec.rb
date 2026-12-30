@@ -156,6 +156,63 @@ RSpec.describe Msf::RPC::RPC_Session do
         end
       end
     end
+
+    context 'when user_output is buffered but user_input is nil' do
+      let(:console) { instance_double(Rex::Ui::Text::DispatcherShell, run_single: nil) }
+      let(:restored_inputs) { [] }
+
+      before do
+        allow(session).to receive(:user_output).and_return(user_output)
+        allow(session).to receive(:user_input).and_return(nil)
+        allow(session).to receive(:init_ui) do |new_input, new_output|
+          restored_inputs << new_input
+          allow(session).to receive(:user_output).and_return(new_output)
+          allow(session).to receive(:user_input).and_return(new_input)
+        end
+        allow(session).to receive(:interacting).and_return(false)
+        allow(session).to receive(:console).and_return(console)
+      end
+
+      after do
+        restored_inputs.each { |input| input.close if input.respond_to?(:close) }
+      end
+
+      it 're-initializes user_input while keeping the existing user_output buffer' do
+        expect(response).to eq({ 'result' => 'success' })
+        expect(session).to have_received(:init_ui).with(instance_of(Rex::Ui::Text::Input::Buffer), user_output)
+      end
+    end
+
+    context 'when user_output is buffered but user_input is a closed Input::Buffer' do
+      let(:closed_input) do
+        buf = Rex::Ui::Text::Input::Buffer.new
+        buf.close
+        buf
+      end
+      let(:console) { instance_double(Rex::Ui::Text::DispatcherShell, run_single: nil) }
+      let(:restored_inputs) { [] }
+
+      before do
+        allow(session).to receive(:user_output).and_return(user_output)
+        allow(session).to receive(:user_input).and_return(closed_input)
+        allow(session).to receive(:init_ui) do |new_input, new_output|
+          restored_inputs << new_input
+          allow(session).to receive(:user_output).and_return(new_output)
+          allow(session).to receive(:user_input).and_return(new_input)
+        end
+        allow(session).to receive(:interacting).and_return(false)
+        allow(session).to receive(:console).and_return(console)
+      end
+
+      after do
+        restored_inputs.each { |input| input.close if input.respond_to?(:close) }
+      end
+
+      it 're-initializes user_input with an open Input::Buffer while preserving user_output' do
+        expect(response).to eq({ 'result' => 'success' })
+        expect(session).to have_received(:init_ui).with(instance_of(Rex::Ui::Text::Input::Buffer), user_output)
+      end
+    end
   end
 
   shared_examples 'interactive shell read' do

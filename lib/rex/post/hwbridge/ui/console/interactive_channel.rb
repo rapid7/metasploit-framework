@@ -1,4 +1,6 @@
 # -*- coding: binary -*-
+require 'rex/ui/borrowed_subscriber'
+
 module Rex
 module Post
 module HWBridge
@@ -13,6 +15,7 @@ module Ui
 module Console::InteractiveChannel
 
   include Rex::Ui::Interactive
+  include Rex::Ui::BorrowedSubscriber
 
   #
   # Interacts with self.
