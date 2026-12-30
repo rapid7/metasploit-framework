@@ -31,7 +31,7 @@ class MetasploitModule < Msf::Auxiliary
     (ver, op, result, epoch, external_address) = parse_external_address_response(data)
 
     peer = "#{shost}:#{sport}"
-    if (ver == 0 && op == 128 && result == 0)
+    if (ver == 0 && op == 128 && result == 0 && external_address)
       print_good("#{peer} -- external address #{external_address}")
       # report its external address as alive
       if inside_workspace_boundary?(external_address)
@@ -42,6 +42,8 @@ class MetasploitModule < Msf::Auxiliary
       end
     else
       print_error("#{peer} -- unexpected version/opcode/result/address: #{ver}/#{op}/#{result}/#{external_address}")
+      # only NAT-PMP replies (errors included, RFC 6886 3.5) mean the service is there
+      return unless data.length >= 8 && ver == 0 && op == 128
     end
 
     # report the host we scanned as alive
