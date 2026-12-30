@@ -88,28 +88,33 @@ class MetasploitModule < Msf::Auxiliary
   FILE_ATTRIBUTE_DIRECTORY = 0x10
   # SMB_INFO_STANDARD names are sent in the server's OEM code page. IBM437 maps every byte, so the
   # original bytes are kept for protocol paths while still converting to UTF-8 for display.
-  LEGACY_CODEPAGE = Encoding::IBM437
+  LEGACY_CODEPAGE = ::Encoding::IBM437
 
   def rport
     @rport || datastore['RPORT']
   end
 
   # SMB1 DOS errors returned by legacy servers (e.g. Windows 9x/ME) in the Status field, which
-  # WindowsError::NTStatus does not know. The value is ErrorClass | (ErrorCode << 16).
-  # See [MS-CIFS] 2.2.2.4 SMB Error Classes and Codes.
+  # WindowsError::NTStatus does not know or misnames (0x00010002 is DBG_CONTINUE as an NTSTATUS).
+  # The value is ErrorClass | (ErrorCode << 16). See [MS-CIFS] 2.2.2.4 SMB Error Classes and Codes.
+  SMB_DOS_ERRERROR = 0x00010002
   SMB_DOS_ERRBADPW = 0x00020002
   SMB_DOS_ERRACCESS = 0x00040002
   SMB_DOS_ERRORS = {
+    SMB_DOS_ERRERROR => 'ERRSRV/ERRerror (unspecified server error)',
     SMB_DOS_ERRBADPW => 'ERRSRV/ERRbadpw (share password required or invalid)',
     SMB_DOS_ERRACCESS => 'ERRSRV/ERRaccess (access denied)'
   }.freeze
 
-  # Builds a printable reason from a RubySMB error, which may not carry a status code.
+  # Builds a printable reason from a RubySMB error, which may not carry a status code. SMB errors carry a
+  # WindowsError::ErrorCode, while DCE/RPC faults (Dcerpc::Error::FaultError) carry a plain Integer.
   def smb_error_reason(error)
     status_code = error.respond_to?(:status_code) ? error.status_code : nil
     return error.message unless status_code
+    return SMB_DOS_ERRORS.fetch(status_code.value, status_code.name) if status_code.respond_to?(:value)
+    return error.message unless error.respond_to?(:status_name)
 
-    SMB_DOS_ERRORS.fetch(status_code.value, status_code.name)
+    "#{error.message}: #{error.status_name}"
   end
 
   # Connects to a share. Servers using share-level security (Windows 9x/ME) check the share password at
