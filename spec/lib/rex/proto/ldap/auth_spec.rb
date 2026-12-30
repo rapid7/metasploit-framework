@@ -177,6 +177,62 @@ RSpec.describe Rex::Proto::LDAP::Auth do
           expect(result[:result_code]).to eq(Net::LDAP::ResultCodeAuthMethodNotSupported)
           expect(result[:auth_type]).to eq('SASL')
         end
+
+        context 'when the NTLM Type3 response is not captured' do
+          let(:challenge) { ['1122334455667788'].pack('H*') }
+
+          def ntlm_type3_bind(type3)
+            sasl = ['GSS-SPNEGO'.to_ber, type3.serialize.to_ber].to_ber_contextspecific(3)
+            br = [
+              Net::LDAP::Connection::LdapVersion.to_ber, ''.to_ber, sasl
+            ].to_ber_appsequence(Net::LDAP::PDU::BindRequest)
+
+            pdu = Net::LDAP::PDU.new([1.to_ber, br].to_ber_sequence.read_ber(Net::LDAP::AsnSyntax))
+            pdu.bind_parameters
+          end
+
+          it 'handles anonymous NTLM Type3 requests' do
+            # MS-NLMP 3.3.1/3.3.2: anonymous sets an empty NtChallengeResponse and LmChallengeResponse to Z(1)
+            type3 = Net::NTLM::Message::Type3.create(
+              lm_response: "\x00",
+              ntlm_response: '',
+              domain: '',
+              user: '',
+              workstation: 'WORKSTATION'.encode('UTF-16LE').b,
+              session_key: ''
+            )
+
+            result = parameter_auth.handle_sasl_request(ntlm_type3_bind(type3))
+
+            expect(result[:error_msg]).not_to be_nil
+            expect(result[:private]).to be_nil
+            expect(result[:result_code]).to eq(Net::LDAP::ResultCodeAuthMethodNotSupported)
+            expect(result[:auth_type]).to eq('SASL')
+          end
+
+          it 'handles NTLMv2 Type3 requests for an empty password' do
+            ntlmv2_hash = Net::NTLM.ntlmv2_hash('User', '', 'DOMAIN')
+            client_challenge = ['0102030405060708'].pack('H*')
+            type3 = Net::NTLM::Message::Type3.create(
+              lm_response: Net::NTLM.lmv2_response({ ntlmv2_hash: ntlmv2_hash, challenge: challenge }, { client_challenge: client_challenge }),
+              ntlm_response: Net::NTLM.ntlmv2_response(
+                { ntlmv2_hash: ntlmv2_hash, challenge: challenge, target_info: '' },
+                { client_challenge: client_challenge, timestamp: 0 }
+              ),
+              domain: 'DOMAIN'.encode('UTF-16LE').b,
+              user: 'User'.encode('UTF-16LE').b,
+              workstation: 'WORKSTATION'.encode('UTF-16LE').b,
+              session_key: ''
+            )
+
+            result = parameter_auth.handle_sasl_request(ntlm_type3_bind(type3))
+
+            expect(result[:error_msg]).to eq('NTLMv2 Hash correspond to an empty password, ignoring ... ')
+            expect(result[:private]).to be_nil
+            expect(result[:result_code]).to eq(Net::LDAP::ResultCodeAuthMethodNotSupported)
+            expect(result[:auth_type]).to eq('SASL')
+          end
+        end
       end
 
       context 'unsupprted SASL value' do
