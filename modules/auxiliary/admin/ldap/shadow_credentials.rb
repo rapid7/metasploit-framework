@@ -200,7 +200,7 @@ class MetasploitModule < Msf::Auxiliary
 
     print_status('Existing credentials:')
     credential_entries.each do |credential|
-      print_status("DeviceID: #{credential.device_id} - Created #{credential.key_creation_time}")
+      print_status("DeviceID: #{credential.device_id || '(none)'} - Created #{credential.key_creation_time || '(unknown)'}")
     end
   end
 
