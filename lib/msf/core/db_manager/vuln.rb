@@ -44,9 +44,10 @@ module Msf::DBManager::Vuln
     other_vulns.empty? ? nil : other_vulns.first
   end
 
-  def find_vuln_by_refs(refs, host, service = nil, cve_only = true, resource = nil)
+  def find_vuln_by_refs(refs, host, service = nil, cve_only = true, resource = nil, host_only: false)
     ref_ids = cve_only ? refs.find_all { |ref| ref.name.starts_with? 'CVE-'} : refs
     relation = host.vulns.joins(:refs)
+    relation = relation.where(service_id: nil) if host_only
     if !service.try(:id).nil?
       if resource
         return relation.where(service_id: service.try(:id), refs: { id: ref_ids}, resource: resource).first
@@ -98,6 +99,7 @@ module Msf::DBManager::Vuln
   # +:proto+:: the transport layer protocol of the service this vulnerability relates to, if applicable
   # +:details_match+:: a Mdm:VulnDetail with details related to this vulnerability
   # +:resource+:: a resource hash to associate with this vulnerability, such as a URI or pipe name
+  # +:host_only+:: when no service is given, only match an existing vulnerability that has no service either
   #
   def report_vuln(opts)
     return if not active
@@ -213,7 +215,7 @@ module Msf::DBManager::Vuln
       # Try to find an existing vulnerability with the same host & references
       # If there are multiple matches, choose the one with the most matches
       if rids and rids.length > 0
-        vuln = find_vuln_by_refs(rids, host)
+        vuln = find_vuln_by_refs(rids, host, host_only: opts[:host_only])
       end
     end
 
@@ -234,10 +236,11 @@ module Msf::DBManager::Vuln
           vuln = service.vulns.find_by_name(name)
         end
       else
+        host_vulns = opts[:host_only] ? host.vulns.where(service_id: nil) : host.vulns
         if opts[:resource]
-          vuln = host.vulns.find_by(name: name, resource: opts[:resource])
+          vuln = host_vulns.find_by(name: name, resource: opts[:resource])
         else
-          vuln = host.vulns.find_by_name(name)
+          vuln = host_vulns.find_by_name(name)
         end
       end
 

@@ -71,6 +71,8 @@ module Msf::DBManager::Import::MetasploitFramework::XML
   # @param note_data [Hash] hash containing note attributes to be passed along
   # @return [void]
   def import_msf_note_element(note, allow_yaml, note_data={})
+    # A host, service or vuln can have several notes of the same type
+    note_data[:update] ||= :unique_data
     note_data[:type] = nils_for_nulls(note.at("ntype").text.to_s.strip)
     note_data[:data] = nils_for_nulls(unserialize_object(note.at("data"), allow_yaml))
 
@@ -355,6 +357,9 @@ module Msf::DBManager::Import::MetasploitFramework::XML
       report_exploit_attempt(hobj, hdet_data)
     end
 
+    # Services by the id they had when exported, to link notes and vulns back to them
+    imported_services = {}
+
     host.xpath('services/service').each do |service|
       service_data = {}
       service_data[:task] = args[:task]
@@ -371,13 +376,17 @@ module Msf::DBManager::Import::MetasploitFramework::XML
           end
         end
       }
-      msf_import_service(service_data)
+      service_id = service.at_xpath('./id')&.text.presence
+      service_record = msf_import_service(service_data)
+      imported_services[service_id] = service_record if service_id
     end
 
     host.xpath('notes/note').each do |note|
       note_data = {}
       note_data[:workspace] = wspace
       note_data[:host] = hobj
+      note_data[:service] = imported_services[note.at_xpath('./service-id')&.text.presence]
+      note_data[:host_only] = note_data[:service].nil?
       import_msf_note_element(note,allow_yaml,note_data)
     end
 
@@ -403,6 +412,8 @@ module Msf::DBManager::Import::MetasploitFramework::XML
       vuln_data = {}
       vuln_data[:workspace] = wspace
       vuln_data[:host] = hobj
+      vuln_data[:service] = imported_services[vuln.at_xpath('./service-id')&.text.presence]
+      vuln_data[:host_only] = vuln_data[:service].nil?
       vuln_data[:info] = nils_for_nulls(unserialize_object(vuln.at("info"), allow_yaml))
       vuln_data[:name] = nils_for_nulls(vuln.at("name").text.to_s.strip)
       %W{created-at updated-at exploited-at}.each { |datum|
