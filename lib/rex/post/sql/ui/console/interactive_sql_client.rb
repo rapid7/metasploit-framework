@@ -1,4 +1,6 @@
 # -*- coding: binary -*-
+require 'rex/ui/borrowed_subscriber'
+
 module Rex
 module Post
 module Sql
@@ -14,6 +16,7 @@ module Console
 module InteractiveSqlClient
 
   include Rex::Ui::Interactive
+  include Rex::Ui::BorrowedSubscriber
 
   #
   # Interacts with self.
