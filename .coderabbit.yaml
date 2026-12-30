@@ -8,7 +8,7 @@ knowledge_base:
         applyTo: "**/*"
 
 reviews:
-  profile: chill
+  profile: assertive
   request_changes_workflow: false
   # Keep generated prose in the bot's comment so the contributor's description stays clear.
   high_level_summary_in_walkthrough: true
@@ -19,6 +19,7 @@ reviews:
     enabled: true
     auto_incremental_review: true
     drafts: false
+    auto_pause_after_reviewed_commits: 2
   # This affects the security architecture risk rating, not individual finding severity.
   security_risk_instructions: >-
     Metasploit is an offensive-security framework. Exploit and payload modules intentionally

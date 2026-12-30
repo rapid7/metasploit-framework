@@ -119,6 +119,59 @@ RSpec.describe Rex::Proto::Http::Packet do
 
   end
 
+  describe 'bodyless status codes' do
+    def parse_response(raw)
+      response = Rex::Proto::Http::Response.new
+      [response.parse(raw), response]
+    end
+
+    it 'completes a 204 response without waiting for a body' do
+      result, response = parse_response("HTTP/1.1 204 No Content\r\n\r\n")
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Completed)
+      expect(response.body).to eq('')
+      expect(response.completed?).to be(true)
+    end
+
+    it 'completes a 304 response without waiting for a body' do
+      result, response = parse_response("HTTP/1.1 304 Not Modified\r\n\r\n")
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Completed)
+      expect(response.body).to eq('')
+      expect(response.completed?).to be(true)
+    end
+
+    it 'ignores a Content-Length header on a 204 response' do
+      result, response = parse_response("HTTP/1.1 204 No Content\r\nContent-Length: 5\r\n\r\n")
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Completed)
+      expect(response.body).to eq('')
+      expect(response.bufq).to eq('')
+    end
+
+    it 'ignores a Transfer-Encoding header on a 304 response' do
+      result, response = parse_response("HTTP/1.1 304 Not Modified\r\nTransfer-Encoding: chunked\r\n\r\n")
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Completed)
+      expect(response.body).to eq('')
+    end
+
+    it 'leaves the next pipelined response in the buffer' do
+      following_response = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi"
+      result, response = parse_response("HTTP/1.1 204 No Content\r\n\r\n#{following_response}")
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Completed)
+      expect(response.body).to eq('')
+      expect(response.bufq).to eq(following_response)
+    end
+
+    it 'still reads a 200 response without a Content-Length header until EOF' do
+      result, = parse_response("HTTP/1.1 200 OK\r\n\r\n")
+
+      expect(result).to eq(Rex::Proto::Http::Packet::ParseCode::Partial)
+    end
+  end
+
   context 'body byte length' do
     let(:body) { '雪😀' }
     let(:response) do

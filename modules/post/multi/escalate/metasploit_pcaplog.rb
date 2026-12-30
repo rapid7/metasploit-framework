@@ -96,7 +96,7 @@ class MetasploitModule < Msf::Post
           'Context' => { 'Msf' => framework, 'MsfExploit' => self }
         }
       )
-      udpsock.sendto(pkt, session.session_host, datastore['RPORT'])
+      udpsock.send(pkt, 0, session.session_host, datastore['RPORT'])
       sleep(1) # wait a second
       i = (i + 1) % 60 # increment second counter
     end

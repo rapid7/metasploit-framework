@@ -183,10 +183,10 @@ RSpec.describe Msf::Sessions::Modem do
       chan.close
     end
 
-    it 'forwards lsock sendto to conn.send' do
+    it 'forwards lsock send to conn.send' do
       chan = described_class.new(session, 3, conn, params)
       expect(conn).to receive(:send).with('query')
-      chan.lsock.sendto('query', '8.8.8.8', 53)
+      chan.lsock.send('query', 0, '8.8.8.8', 53)
       chan.close
     end
 

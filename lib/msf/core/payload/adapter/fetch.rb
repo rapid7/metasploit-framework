@@ -462,7 +462,11 @@ module Msf::Payload::Adapter::Fetch
     when 'HTTP'
       get_file_cmd = "ftp -Vo #{_remote_destination_nix} http://#{download_uri(uri)}"
     when 'HTTPS'
-      get_file_cmd = "ftp -Vo #{_remote_destination_nix} https://#{download_uri(uri)}"
+      # Like tnftp, the BSD-derived ftp client verifies HTTPS certificates
+      # unless FTPSSLNOVERIFY is set, so honor FETCH_CHECK_CERT here as the
+      # TNFTP, curl, wget and GET commands already do.
+      ftp_env = datastore['FETCH_CHECK_CERT'] ? '' : 'FTPSSLNOVERIFY=1 '
+      get_file_cmd = "#{ftp_env}ftp -Vo #{_remote_destination_nix} https://#{download_uri(uri)}"
     else
       fail_with(Msf::Module::Failure::BadConfig, 'Unsupported Binary Selected')
     end

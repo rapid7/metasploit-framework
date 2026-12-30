@@ -2544,18 +2544,23 @@
     "type": "auxiliary",
     "author": [
       "Defused",
-      "sfewer-r7"
+      "sfewer-r7",
+      "Gwendal Guegniaud",
+      "Pouya Darabi"
     ],
-    "description": "This auxiliary module exploits an authentication bypass via path traversal vulnerability in the Fortinet\n          FortiWeb management interface to create a new local administrator user account. This vulnerability affects the\n          following versions:\n\n          * FortiWeb 8.0.0 through 8.0.1 (Patched in 8.0.2 and above)\n          * FortiWeb 7.6.0 through 7.6.4 (Patched in 7.6.5 and above)\n          * FortiWeb 7.4.0 through 7.4.9 (Patched in 7.4.10 and above)\n          * FortiWeb 7.2.0 through 7.2.11 (Patched in 7.2.12 and above)\n          * FortiWeb 7.0.0 through 7.0.11 (Patched in 7.0.12 and above)",
+    "description": "This module exploits path confusion in the Fortinet FortiWeb management interface\n          to create a local administrator. CVE-2025-64446 affects 8.0.0-8.0.1,\n          7.6.0-7.6.4, 7.4.0-7.4.9, 7.2.0-7.2.11, and 7.0.0-7.0.11.\n          CVE-2026-142383 bypasses the original fix and affects 8.0.2-8.0.5,\n          7.6.5-7.6.9, 7.4.10-7.4.13, and 7.2.12. The latter vulnerability is\n          fixed in 8.0.6, 7.6.10, 7.4.14, and 7.2.13. Unsupported 6.x firmware\n          can also expose the original bypass. The check reads protected system\n          information without creating an account.",
     "references": [
       "CVE-2025-64446",
+      "CVE-2026-142383",
       "EDB-52495",
       "EDB-52502",
       "URL-https://x.com/defusedcyber/status/1975242250373517373",
       "URL-https://github.com/watchtowrlabs/watchTowr-vs-Fortiweb-AuthBypass",
       "URL-https://www.pwndefend.com/2025/11/13/suspected-fortinet-zero-day-exploited-in-the-wild/",
       "URL-https://www.rapid7.com/blog/post/etr-critical-vulnerability-in-fortinet-fortiweb-exploited-in-the-wild/",
-      "URL-https://www.fortiguard.com/psirt/FG-IR-25-910"
+      "URL-https://www.fortiguard.com/psirt/FG-IR-25-910",
+      "URL-https://fortiguard.fortinet.com/psirt/FG-IR-26-280",
+      "URL-https://github.com/pouyadarabi/CVE-2026-142383"
     ],
     "platform": "",
     "arch": "",
@@ -2576,7 +2581,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-06-02 10:32:30 +0000",
+    "mod_time": "2026-12-16 17:42:56 +0000",
     "path": "/modules/auxiliary/admin/http/fortinet_fortiweb_create_admin.rb",
     "is_install_path": true,
     "ref_name": "admin/http/fortinet_fortiweb_create_admin",
@@ -2589,10 +2594,12 @@
       ],
       "Reliability": [],
       "SideEffects": [
-        "ioc-in-logs"
+        "ioc-in-logs",
+        "config-changes"
       ],
       "RelatedModules": [
-        "exploit/linux/http/fortinet_fortiweb_rce"
+        "exploit/linux/http/fortinet_fortiweb_rce",
+        "exploit/linux/http/fortinet_fortiweb_wvs_rce"
       ]
     },
     "session_types": false,
@@ -3645,6 +3652,62 @@
         "config-changes"
       ],
       "Reliability": []
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
+  "auxiliary_admin/http/keycloak_reset_credentials_ato": {
+    "name": "Keycloak Reset Credentials Flow Account Takeover",
+    "fullname": "auxiliary/admin/http/keycloak_reset_credentials_ato",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-08-25",
+    "type": "auxiliary",
+    "author": [
+      "venexy <predator0x300@gmail.com>"
+    ],
+    "description": "Keycloak 26.7.0 and 26.7.1 ship a broken \"try another way\" credential selector\n          in the reset-credentials (Forgot Password) flow (CVE-2026-18963). When the\n          selector screen is shown it records a sticky note that is not scoped to the\n          current authenticator execution, so an attacker can drive the email reset\n          authenticator to success without ever presenting the token that Keycloak mailed\n          to the account owner. The flow then advances straight to the update-password\n          screen, which lets an unauthenticated attacker set a new password for any\n          account in a realm that has Forgot Password enabled. The issue is fixed in\n          26.7.2.\n\n          This module walks the reset-credentials flow for a chosen victim, reaches the\n          update-password screen without the emailed token, sets an attacker controlled\n          password, and then logs in with it to confirm the takeover.",
+    "references": [
+      "CVE-2026-18963",
+      "URL-https://www.keycloak.org/security"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 8080,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-12-22 16:26:20 +0000",
+    "path": "/modules/auxiliary/admin/http/keycloak_reset_credentials_ato.rb",
+    "is_install_path": true,
+    "ref_name": "admin/http/keycloak_reset_credentials_ato",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [],
+      "SideEffects": [
+        "ioc-in-logs",
+        "account-lockouts",
+        "config-changes"
+      ]
     },
     "session_types": false,
     "needs_cleanup": false,
@@ -6084,7 +6147,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-08 00:54:15 +0000",
     "path": "/modules/auxiliary/admin/http/typo3_winstaller_default_enc_keys.rb",
     "is_install_path": true,
     "ref_name": "admin/http/typo3_winstaller_default_enc_keys",
@@ -7824,7 +7887,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-05-28 09:23:36 +0000",
+    "mod_time": "2026-12-22 22:49:45 +0000",
     "path": "/modules/auxiliary/admin/ldap/vmware_vcenter_vmdir_auth_bypass.rb",
     "is_install_path": true,
     "ref_name": "admin/ldap/vmware_vcenter_vmdir_auth_bypass",
@@ -12218,6 +12281,90 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_admin/smtp/zimbra_ical_calendar_forgery": {
+    "name": "Zimbra iCalendar Sender Authorization Failures",
+    "fullname": "auxiliary/admin/smtp/zimbra_ical_calendar_forgery",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "Crypto-Cat"
+    ],
+    "description": "Zimbra processes iCalendar MIME parts while delivering email. Three\n          affected paths fail to bind the message sender to the organizer or\n          attendee named inside the component.\n\n          PHANTOM_INJECT sends a fresh REQUEST under an attacker-selected organizer.\n          With automatic invitation insertion enabled, this creates a Calendar item\n          and optional reminder in the target mailbox. RSVP_FORGE sends a REPLY that\n          changes another attendee's participation status in the organizer's event.\n          CANCEL_MODIFY sends a current or newer CANCEL to move an attendee's event\n          to Trash, or a REQUEST to replace its meeting details.\n\n          All actions use the distinct MAILFROM value as both the RFC sender and SMTP\n          envelope sender. Optional owner-authorized SOAP checks inspect the resulting\n          Calendar state. Cancellation and RSVP changes are reported as observations\n          because they cannot be attributed to the submitted message from state alone.\n          The module was tested on\n          Zimbra 10.1.16, 10.1.21, 10.1.22, and 10.1.23. The introduced and fixed releases\n          are unknown.",
+    "references": [
+      "CVE-2026-93627",
+      "CVE-2026-93628",
+      "CVE-2026-93629",
+      "URL-https://www.rapid7.com/blog/post/ve-calendar-forgery-and-stored-xss-in-zimbra-part-2/",
+      "URL-https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93627.md",
+      "URL-https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93628.md",
+      "URL-https://github.com/jburgess-r7/zimbra-vulnerability-tracker/blob/main/vulnerabilities/CVE-2026-93629.md"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 25,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443,
+      25,
+      465,
+      587,
+      2525,
+      25025,
+      25000
+    ],
+    "autofilter_services": [
+      "http",
+      "https",
+      "smtp",
+      "smtps"
+    ],
+    "targets": null,
+    "mod_time": "2026-12-23 11:11:37 +0000",
+    "path": "/modules/auxiliary/admin/smtp/zimbra_ical_calendar_forgery.rb",
+    "is_install_path": true,
+    "ref_name": "admin/smtp/zimbra_ical_calendar_forgery",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [
+        "event-dependent"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk",
+        "screen-effects"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": [
+      {
+        "name": "CANCEL_MODIFY",
+        "description": "Cancel or replace an existing attendee event"
+      },
+      {
+        "name": "PHANTOM_INJECT",
+        "description": "Create a meeting under an attacker-selected organizer"
+      },
+      {
+        "name": "RSVP_FORGE",
+        "description": "Forge an attendee response in an existing organizer event"
+      }
+    ]
+  },
   "auxiliary_admin/sunrpc/solaris_kcms_readfile": {
     "name": "Solaris KCMS + TTDB Arbitrary File Read",
     "fullname": "auxiliary/admin/sunrpc/solaris_kcms_readfile",
@@ -12685,6 +12832,66 @@
       {
         "name": "Run",
         "description": "Generate vSphere session cookie"
+      }
+    ]
+  },
+  "auxiliary_admin/vmware/vcenter_ldap_sasl_auth_bypass": {
+    "name": "VMware vCenter Server LDAP SASL Authentication Bypass (CVE-2026-123903)",
+    "fullname": "auxiliary/admin/vmware/vcenter_ldap_sasl_auth_bypass",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-11-24",
+    "type": "auxiliary",
+    "author": [
+      "mochazz",
+      "Qi Qin",
+      "VulTeam",
+      "XGTP",
+      "dinosn",
+      "bwatters-r7"
+    ],
+    "description": "This module exploits a failed LDAP SASL SRP bind that leaves the claimed\n          identity's access information on a vmdir connection. A read-only proof\n          compares protected directory reads before and after an invalid SRP proof.\n          The ADD_ADMIN action creates an SSO account and adds it to Administrators.\n          DELETE_CREDS removes that account after verification and skips credential\n          database storage. ADD_ADMIN sends the new password during account creation\n          and verification. Use SSL true and RPORT 636 for LDAPS; the current LDAP\n          client encrypts the connection without verifying the server certificate.\n          VMware fixes the affected vCenter branches in 8.0 U3m, 9.0.2.0300, and 9.1.2.",
+    "references": [
+      "CVE-2026-123903",
+      "URL-https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626",
+      "URL-https://github.com/dinosn/CVE-2026-123903/tree/05b907aea84ea7179dbda772a009e255bbc11a43"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 389,
+    "autofilter_ports": [],
+    "autofilter_services": [],
+    "targets": null,
+    "mod_time": "2026-12-23 08:38:09 +0000",
+    "path": "/modules/auxiliary/admin/vmware/vcenter_ldap_sasl_auth_bypass.rb",
+    "is_install_path": true,
+    "ref_name": "admin/vmware/vcenter_ldap_sasl_auth_bypass",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "config-changes",
+        "account-lockouts"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": [
+      {
+        "name": "ADD_ADMIN",
+        "description": "Create and verify an SSO administrator account"
+      },
+      {
+        "name": "PROVE",
+        "description": "Verify elevated directory access after a rejected SASL bind"
       }
     ]
   },
@@ -15302,7 +15509,7 @@
       "https"
     ],
     "targets": null,
-    "mod_time": "2025-05-09 00:08:33 +0000",
+    "mod_time": "2026-12-23 20:55:08 +0000",
     "path": "/modules/auxiliary/dos/http/f5_bigip_apm_max_sessions.rb",
     "is_install_path": true,
     "ref_name": "dos/http/f5_bigip_apm_max_sessions",
@@ -20133,7 +20340,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/auxiliary/fuzzers/ntp/ntp_protocol_fuzzer.rb",
     "is_install_path": true,
     "ref_name": "fuzzers/ntp/ntp_protocol_fuzzer",
@@ -20463,7 +20670,7 @@
       "smtps"
     ],
     "targets": null,
-    "mod_time": "2025-05-10 14:09:40 +0000",
+    "mod_time": "2026-12-05 14:48:28 +0000",
     "path": "/modules/auxiliary/fuzzers/smtp/smtp_fuzzer.rb",
     "is_install_path": true,
     "ref_name": "fuzzers/smtp/smtp_fuzzer",
@@ -21459,7 +21666,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-03-11 21:31:08 +0000",
+    "mod_time": "2026-12-08 15:54:59 +0000",
     "path": "/modules/auxiliary/gather/apple_safari_ftp_url_cookie_theft.rb",
     "is_install_path": true,
     "ref_name": "gather/apple_safari_ftp_url_cookie_theft",
@@ -29799,6 +30006,60 @@
     "needs_cleanup": false,
     "actions": []
   },
+  "auxiliary_gather/vault_approle_metadata_slash_injection": {
+    "name": "HashiCorp Vault AppRole Templated Policy Metadata Slash Injection",
+    "fullname": "auxiliary/gather/vault_approle_metadata_slash_injection",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": "2026-08-24",
+    "type": "auxiliary",
+    "author": [
+      "venexy <predator0x300@gmail.com>"
+    ],
+    "description": "HashiCorp Vault and Vault Enterprise up to and including 2.0.3 fail to\n          sanitize path separators in identity metadata that is interpolated into\n          templated ACL policy paths (CVE-2026-5006, HCSEC-2026-32). When an AppRole\n          is granted a templated read policy such as\n          secret/data/{{identity.entity.aliases.<accessor>.metadata.scope}}/* together\n          with the common self-service capability to create/update its own secret-id,\n          a holder of a low privileged role_id and secret_id can mint a new secret-id\n          whose metadata.scope contains slashes. Logging in with that secret-id expands\n          the templated path across segment boundaries, granting read access to secrets\n          outside the intended scope without ever holding a root or admin token.\n\n          This module authenticates with a supplied (leaked) AppRole credential, mints a\n          secret-id carrying an attacker chosen scope, re-authenticates, and reads a\n          target KV v2 secret that the original credential could not reach.",
+    "references": [
+      "CVE-2026-5006",
+      "URL-https://discuss.hashicorp.com/t/hcsec-2026-32-vault-vulnerable-to-privilege-escalation-via-slash-injection-in-templated-policy-paths"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 8200,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-12-22 11:36:57 +0000",
+    "path": "/modules/auxiliary/gather/vault_approle_metadata_slash_injection.rb",
+    "is_install_path": true,
+    "ref_name": "gather/vault_approle_metadata_slash_injection",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "Reliability": [],
+      "SideEffects": [
+        "ioc-in-logs"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
   "auxiliary_gather/vbulletin_getindexablecontent_sqli": {
     "name": "vBulletin /ajax/api/content_infraction/getIndexableContent nodeid Parameter SQL Injection",
     "fullname": "auxiliary/gather/vbulletin_getindexablecontent_sqli",
@@ -31511,7 +31772,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-20 17:31:32 +0000",
     "path": "/modules/auxiliary/scanner/db2/db2_version.rb",
     "is_install_path": true,
     "ref_name": "scanner/db2/db2_version",
@@ -32899,6 +33160,61 @@
     "post_auth": false,
     "default_credential": false,
     "notes": {},
+    "session_types": false,
+    "needs_cleanup": false,
+    "actions": []
+  },
+  "auxiliary_scanner/garak/garak_flowise": {
+    "name": "Garak Flowise Target Discovery",
+    "fullname": "auxiliary/scanner/garak/garak_flowise",
+    "aliases": [],
+    "rank": 300,
+    "disclosure_date": null,
+    "type": "auxiliary",
+    "author": [
+      "Vyankatesh Rohokale"
+    ],
+    "description": "Identifies Flowise using its unauthenticated ping and version\n          endpoints, then lists the saved flows through its API. Reports flow\n          IDs, names, types and prediction endpoints for use with the garak\n          integration module, and saves credential-free garak REST generator\n          configurations. Listing flows requires an API key with permission to\n          view flows; a flow that is protected by its own API key also needs\n          that key when garak runs it. This scanner does not run flows, submit\n          prompts, or verify generation behavior or vulnerabilities.",
+    "references": [
+      "URL-https://docs.flowiseai.com/api-reference/chatflows",
+      "URL-https://docs.flowiseai.com/api-reference/prediction",
+      "URL-https://github.com/NVIDIA/garak/blob/main/garak/generators/rest.py"
+    ],
+    "platform": "",
+    "arch": "",
+    "rport": 3000,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": null,
+    "mod_time": "2026-12-19 06:23:32 +0000",
+    "path": "/modules/auxiliary/scanner/garak/garak_flowise.rb",
+    "is_install_path": true,
+    "ref_name": "scanner/garak/garak_flowise",
+    "check": false,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs"
+      ],
+      "Reliability": []
+    },
     "session_types": false,
     "needs_cleanup": false,
     "actions": []
@@ -51084,7 +51400,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-25 09:25:53 +0000",
+    "mod_time": "2026-12-28 12:43:37 +0000",
     "path": "/modules/auxiliary/scanner/ike/cisco_ike_benigncertain.rb",
     "is_install_path": true,
     "ref_name": "scanner/ike/cisco_ike_benigncertain",
@@ -51231,7 +51547,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/auxiliary/scanner/ipmi/ipmi_dumphashes.rb",
     "is_install_path": true,
     "ref_name": "scanner/ipmi/ipmi_dumphashes",
@@ -51351,7 +51667,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/auxiliary/scanner/jenkins/jenkins_udp_broadcast_enum.rb",
     "is_install_path": true,
     "ref_name": "scanner/jenkins/jenkins_udp_broadcast_enum",
@@ -51981,7 +52297,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-12-17 17:22:42 +0000",
+    "mod_time": "2026-12-23 07:51:13 +0000",
     "path": "/modules/auxiliary/scanner/misc/dahua_dvr_auth_bypass.rb",
     "is_install_path": true,
     "ref_name": "scanner/misc/dahua_dvr_auth_bypass",
@@ -53707,7 +54023,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/auxiliary/scanner/natpmp/natpmp_portscan.rb",
     "is_install_path": true,
     "ref_name": "scanner/natpmp/natpmp_portscan",
@@ -55653,7 +55969,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-15 13:10:44 +0000",
     "path": "/modules/auxiliary/scanner/printer/printer_delete_file.rb",
     "is_install_path": true,
     "ref_name": "scanner/printer/printer_delete_file",
@@ -55699,7 +56015,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-15 13:10:44 +0000",
     "path": "/modules/auxiliary/scanner/printer/printer_download_file.rb",
     "is_install_path": true,
     "ref_name": "scanner/printer/printer_download_file",
@@ -55745,7 +56061,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-15 13:10:44 +0000",
     "path": "/modules/auxiliary/scanner/printer/printer_env_vars.rb",
     "is_install_path": true,
     "ref_name": "scanner/printer/printer_env_vars",
@@ -55791,7 +56107,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-15 13:10:44 +0000",
     "path": "/modules/auxiliary/scanner/printer/printer_list_dir.rb",
     "is_install_path": true,
     "ref_name": "scanner/printer/printer_list_dir",
@@ -55837,7 +56153,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-15 13:10:44 +0000",
     "path": "/modules/auxiliary/scanner/printer/printer_list_volumes.rb",
     "is_install_path": true,
     "ref_name": "scanner/printer/printer_list_volumes",
@@ -55883,7 +56199,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-15 13:10:44 +0000",
     "path": "/modules/auxiliary/scanner/printer/printer_ready_message.rb",
     "is_install_path": true,
     "ref_name": "scanner/printer/printer_ready_message",
@@ -55942,7 +56258,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-02 17:30:43 +0000",
+    "mod_time": "2026-12-15 13:10:44 +0000",
     "path": "/modules/auxiliary/scanner/printer/printer_upload_file.rb",
     "is_install_path": true,
     "ref_name": "scanner/printer/printer_upload_file",
@@ -55988,7 +56304,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2025-06-23 12:43:46 +0000",
+    "mod_time": "2026-12-15 13:10:44 +0000",
     "path": "/modules/auxiliary/scanner/printer/printer_version_info.rb",
     "is_install_path": true,
     "ref_name": "scanner/printer/printer_version_info",
@@ -58473,7 +58789,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/auxiliary/scanner/scada/bacnet_l3.rb",
     "is_install_path": true,
     "ref_name": "scanner/scada/bacnet_l3",
@@ -58758,7 +59074,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/auxiliary/scanner/scada/koyo_login.rb",
     "is_install_path": true,
     "ref_name": "scanner/scada/koyo_login",
@@ -59198,7 +59514,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/auxiliary/scanner/sip/enumerator.rb",
     "is_install_path": true,
     "ref_name": "scanner/sip/enumerator",
@@ -62326,7 +62642,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-10-17 08:43:12 +0000",
+    "mod_time": "2026-12-15 10:23:58 +0000",
     "path": "/modules/auxiliary/scanner/tftp/ipswitch_whatsupgold_tftp.rb",
     "is_install_path": true,
     "ref_name": "scanner/tftp/ipswitch_whatsupgold_tftp",
@@ -62371,7 +62687,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-10-17 08:43:12 +0000",
+    "mod_time": "2026-12-15 10:23:58 +0000",
     "path": "/modules/auxiliary/scanner/tftp/netdecision_tftp.rb",
     "is_install_path": true,
     "ref_name": "scanner/tftp/netdecision_tftp",
@@ -63505,7 +63821,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/auxiliary/scanner/vxworks/wdbrpc_bootline.rb",
     "is_install_path": true,
     "ref_name": "scanner/vxworks/wdbrpc_bootline",
@@ -63538,7 +63854,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/auxiliary/scanner/vxworks/wdbrpc_version.rb",
     "is_install_path": true,
     "ref_name": "scanner/vxworks/wdbrpc_version",
@@ -64604,7 +64920,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/auxiliary/server/capture/sip.rb",
     "is_install_path": true,
     "ref_name": "server/capture/sip",
@@ -65679,7 +65995,7 @@
     "author": [
       "jheysel-r7"
     ],
-    "description": "This module supports running an HTTP server which validates credentials, and\n          then attempts to execute a relay attack against an LDAP server on the\n          configured RHOSTS hosts.\n\n          It is not possible to relay NTLMv2 to LDAP due to the Message Integrity Check\n          (MIC). As a result, this will only work with NTLMv1. The module takes care of\n          removing the relevant flags to bypass signing.\n\n          If the relay succeeds, an LDAP session to the target will be created. This can\n          be used by any modules that support LDAP sessions, like `admin/ldap/rbcd` or\n          `auxiliary/gather/ldap_query`.\n\n          Supports LDAP and captures NTLMv1 as well as NTLMv2 hashes.",
+    "description": "This module supports running an HTTP server which validates credentials, and\n          then attempts to execute a relay attack against an LDAP server on the\n          configured RHOSTS hosts.\n\n          Supports relaying NTLMv1 and NTLMv2. NTLMv2 clients must not request NTLM\n          signing or sealing, since removing those flags invalidates the Message\n          Integrity Check (MIC). NTLMv1 signing flags are removed automatically.\n          Targets must not require LDAP signing.\n\n          If the relay succeeds, an LDAP session to the target will be created. This can\n          be used by any modules that support LDAP sessions, like `admin/ldap/rbcd` or\n          `auxiliary/gather/ldap_query`.\n\n          Supports LDAP and captures NTLMv1 as well as NTLMv2 hashes.",
     "references": [],
     "platform": "",
     "arch": "",
@@ -65687,7 +66003,7 @@
     "autofilter_ports": [],
     "autofilter_services": [],
     "targets": null,
-    "mod_time": "2026-04-02 13:39:02 +0000",
+    "mod_time": "2026-09-30 14:06:46 +0000",
     "path": "/modules/auxiliary/server/relay/http_to_ldap.rb",
     "is_install_path": true,
     "ref_name": "server/relay/http_to_ldap",
@@ -79980,7 +80296,7 @@
       "FortiWeb 8.x",
       "FortiWeb 7.x and 6.x"
     ],
-    "mod_time": "2026-06-02 10:32:30 +0000",
+    "mod_time": "2026-12-16 17:42:56 +0000",
     "path": "/modules/exploits/linux/http/fortinet_fortiweb_rce.rb",
     "is_install_path": true,
     "ref_name": "linux/http/fortinet_fortiweb_rce",
@@ -79998,11 +80314,83 @@
         "ioc-in-logs"
       ],
       "RelatedModules": [
-        "auxiliary/admin/http/fortinet_fortiweb_create_admin"
+        "auxiliary/admin/http/fortinet_fortiweb_create_admin",
+        "exploit/linux/http/fortinet_fortiweb_wvs_rce"
       ]
     },
     "session_types": false,
     "needs_cleanup": null
+  },
+  "exploit_linux/http/fortinet_fortiweb_wvs_rce": {
+    "name": "Fortinet FortiWeb WVS History Command Injection",
+    "fullname": "exploit/linux/http/fortinet_fortiweb_wvs_rce",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-03-10",
+    "type": "exploit",
+    "author": [
+      "Loic Pantano",
+      "Gwendal Guegniaud",
+      "Pouya Darabi",
+      "bwatters-r7"
+    ],
+    "description": "This module chains the FortiWeb management API authentication bypass\n          CVE-2026-142383 (or CVE-2025-64446 on older releases) with an OS command\n          injection in the web vulnerability scanner's history-delete endpoint.\n          It creates a temporary administrator, logs in, and executes a Unix\n          command payload as root. Cleanup removes the temporary account and\n          Python bootstrap. The appliance must provide curl and a Python 3\n          interpreter named python. No existing scan history is required.\n\n          The observed WVS command injection and fixed-release behavior strongly\n          support attribution to CVE-2025-66178. The advisory lists 8.0.0-8.0.2,\n          7.6.0-7.6.6, 7.4.0-7.4.11, 7.2.0-7.2.12, and 7.0.0-7.0.12 as\n          affected. The complete chain has been tested on the unmodified 7.6.5\n          build1080 and 8.0.1 build0047 Hyper-V appliances. The history command\n          injection was verified fixed on 8.0.3 build0086; a static comparison\n          of that build's CGI has not been obtained.",
+    "references": [
+      "CVE-2025-66178",
+      "CVE-2026-142383",
+      "CVE-2025-64446",
+      "URL-https://fortiguard.fortinet.com/psirt/FG-IR-26-088",
+      "URL-https://fortiguard.fortinet.com/psirt/FG-IR-26-280",
+      "URL-https://www.fortiguard.com/psirt/FG-IR-25-910",
+      "URL-https://github.com/pouyadarabi/CVE-2026-142383"
+    ],
+    "platform": "Unix",
+    "arch": "cmd",
+    "rport": 443,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "FortiWeb 7.x and 8.x Unix Command"
+    ],
+    "mod_time": "2026-12-21 17:45:28 +0000",
+    "path": "/modules/exploits/linux/http/fortinet_fortiweb_wvs_rce.rb",
+    "is_install_path": true,
+    "ref_name": "linux/http/fortinet_fortiweb_wvs_rce",
+    "check": true,
+    "post_auth": false,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "ioc-in-logs",
+        "artifacts-on-disk",
+        "config-changes"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ],
+      "RelatedModules": [
+        "auxiliary/admin/http/fortinet_fortiweb_create_admin",
+        "exploit/linux/http/fortinet_fortiweb_rce"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": true
   },
   "exploit_linux/http/fritzbox_echo_exec": {
     "name": "Fritz!Box Webcm Unauthenticated Command Injection",
@@ -81830,7 +82218,7 @@
       "PHP",
       "Unix/Linux Command"
     ],
-    "mod_time": "2025-12-17 16:12:31 +0000",
+    "mod_time": "2026-12-05 15:15:47 +0000",
     "path": "/modules/exploits/linux/http/invoiceninja_unauth_rce_cve_2024_55555.rb",
     "is_install_path": true,
     "ref_name": "linux/http/invoiceninja_unauth_rce_cve_2024_55555",
@@ -97293,7 +97681,7 @@
       "Or Peles",
       "msutovsky-r7"
     ],
-    "description": "This module exploits CVE-2026-43503 (DirtyClone), a Linux kernel\n          local privilege escalation vulnerability. Refer to the module's\n          references for vulnerability details and affected configurations.",
+    "description": "This module exploits CVE-2026-43503 (DirtyClone), a Linux kernel\n          local privilege escalation vulnerability in the DirtyFrag family of\n          page-cache corruption bugs. When the xt_TEE netfilter target clones\n          an ESP-in-UDP packet, __pskb_copy_fclone() strips the\n          SKBFL_SHARED_FRAG flag from the cloned sk_buff, causing esp_input()\n          to decrypt the payload in-place directly over spliced page-cache\n          pages. A local unprivileged user can overwrite a read-only setuid\n          binary in memory (default: /usr/bin/su) to execute commands as root\n          without modifying the file on disk.\n\n          Linux kernels up to 7.1-rc4 are affected (fixed in 7.1-rc5).\n          Exploitation requires the xt_TEE and esp4 or esp6 kernel modules,\n          unprivileged user namespaces, and currently targets x64 systems.",
     "references": [
       "URL-https://research.jfrog.com/post/dissecting-and-exploiting-linux-lpe-variant-dirtyclone-cve-2026-43503/",
       "CVE-2026-43503"
@@ -97306,7 +97694,7 @@
     "targets": [
       "Auto"
     ],
-    "mod_time": "2026-10-09 06:46:35 +0000",
+    "mod_time": "2026-12-24 03:19:25 +0000",
     "path": "/modules/exploits/linux/local/dirtyclone_cve_2026_43503.rb",
     "is_install_path": true,
     "ref_name": "linux/local/dirtyclone_cve_2026_43503",
@@ -97619,7 +98007,7 @@
     "targets": [
       "Exim 4.87 - 4.91"
     ],
-    "mod_time": "2026-04-22 11:57:34 +0000",
+    "mod_time": "2026-12-20 13:57:53 +0000",
     "path": "/modules/exploits/linux/local/exim4_deliver_message_priv_esc.rb",
     "is_install_path": true,
     "ref_name": "linux/local/exim4_deliver_message_priv_esc",
@@ -104682,7 +105070,7 @@
       "Linux SPARC64",
       "Linux s390x"
     ],
-    "mod_time": "2026-05-14 11:43:36 +0000",
+    "mod_time": "2026-12-24 06:08:43 +0000",
     "path": "/modules/exploits/linux/samba/is_known_pipename.rb",
     "is_install_path": true,
     "ref_name": "linux/samba/is_known_pipename",
@@ -104742,7 +105130,7 @@
       "Linux Heap Brute Force (OpenWRT MIPS)",
       "DEBUG"
     ],
-    "mod_time": "2026-05-14 11:43:36 +0000",
+    "mod_time": "2026-12-24 06:08:43 +0000",
     "path": "/modules/exploits/linux/samba/lsa_transnames_heap.rb",
     "is_install_path": true,
     "ref_name": "linux/samba/lsa_transnames_heap",
@@ -104803,7 +105191,7 @@
       "2:3.5.6~dfsg-3squeeze6 on Debian Squeeze",
       "3.5.10-0.107.el5 on CentOS 5"
     ],
-    "mod_time": "2026-05-14 11:43:36 +0000",
+    "mod_time": "2026-12-24 06:08:43 +0000",
     "path": "/modules/exploits/linux/samba/setinfopolicy_heap.rb",
     "is_install_path": true,
     "ref_name": "linux/samba/setinfopolicy_heap",
@@ -105224,7 +105612,7 @@
       "Unix In-Memory",
       "Linux Dropper"
     ],
-    "mod_time": "2026-05-14 11:43:36 +0000",
+    "mod_time": "2026-12-23 15:23:12 +0000",
     "path": "/modules/exploits/linux/snmp/awind_snmp_exec.rb",
     "is_install_path": true,
     "ref_name": "linux/snmp/awind_snmp_exec",
@@ -115302,6 +115690,67 @@
     "session_types": false,
     "needs_cleanup": null
   },
+  "exploit_multi/http/forgejo_diffpatch_hook_rce": {
+    "name": "Forgejo Diffpatch Git Hook Remote Code Execution",
+    "fullname": "exploit/multi/http/forgejo_diffpatch_hook_rce",
+    "aliases": [],
+    "rank": 600,
+    "disclosure_date": "2026-07-30",
+    "type": "exploit",
+    "author": [
+      "xbow-security",
+      "Julien (jvoisin) Voisin\""
+    ],
+    "description": "Forgejo instances with the diffpatch API route enabled are vulnerable\n          to remote code execution. Submitting the same patch twice to the\n          diffpatch endpoint creates an add/add collision that triggers Git's\n          three-way merge fallback (Git >= 2.32). In a bare clone, this checks\n          out the patched file into $GIT_DIR, so an executable entry named\n          hooks/post-index-change becomes a live Git hook that executes during\n          index writes.\n\n          An attacker with write access to any repository can achieve arbitrary\n          command execution as the service user. With open registration, this is\n          exploitable by an unauthenticated attacker.",
+    "references": [
+      "CVE-2026-60004",
+      "GHSA-rcr6-4jqh-j84m",
+      "URL-https://forgejo.org/2026-07-release-v15-0-6/"
+    ],
+    "platform": "Linux",
+    "arch": "cmd, x64, aarch64",
+    "rport": 3000,
+    "autofilter_ports": [
+      80,
+      8080,
+      443,
+      8000,
+      8888,
+      8880,
+      8008,
+      3000,
+      8443
+    ],
+    "autofilter_services": [
+      "http",
+      "https"
+    ],
+    "targets": [
+      "Linux Command",
+      "Linux Dropper"
+    ],
+    "mod_time": "2026-12-17 06:35:16 +0000",
+    "path": "/modules/exploits/multi/http/forgejo_diffpatch_hook_rce.rb",
+    "is_install_path": true,
+    "ref_name": "multi/http/forgejo_diffpatch_hook_rce",
+    "check": true,
+    "post_auth": true,
+    "default_credential": false,
+    "notes": {
+      "Stability": [
+        "crash-safe"
+      ],
+      "SideEffects": [
+        "artifacts-on-disk",
+        "ioc-in-logs"
+      ],
+      "Reliability": [
+        "repeatable-session"
+      ]
+    },
+    "session_types": false,
+    "needs_cleanup": null
+  },
   "exploit_multi/http/fortra_goanywhere_mft_rce_cve_2024_0204": {
     "name": "Fortra GoAnywhere MFT Unauthenticated Remote Code Execution",
     "fullname": "exploit/multi/http/fortra_goanywhere_mft_rce_cve_2024_0204",
@@ -123086,7 +123535,7 @@
       "URL-https://devel0pment.de/?p=2494"
     ],
     "platform": "PHP",
-    "arch": "",
+    "arch": "php",
     "rport": 80,
     "autofilter_ports": [
       80,
@@ -123106,7 +123555,7 @@
     "targets": [
       "Automatic"
     ],
-    "mod_time": "2026-11-09 16:25:15 +0000",
+    "mod_time": "2026-12-02 22:48:57 +0000",
     "path": "/modules/exploits/multi/http/open_web_analytics_rce.rb",
     "is_install_path": true,
     "ref_name": "multi/http/open_web_analytics_rce",
@@ -140096,7 +140545,7 @@
       "Axis Camera M1011 5.20.1 UPnP/1.4.1",
       "Debug Target"
     ],
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/exploits/multi/upnp/libupnp_ssdp_overflow.rb",
     "is_install_path": true,
     "ref_name": "multi/upnp/libupnp_ssdp_overflow",
@@ -142304,7 +142753,7 @@
       "10.4.8 x86",
       "10.4.0 PPC"
     ],
-    "mod_time": "2026-04-22 11:59:31 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/exploits/osx/mdns/upnp_location.rb",
     "is_install_path": true,
     "ref_name": "osx/mdns/upnp_location",
@@ -206657,7 +207106,7 @@
     "targets": [
       "Crosschex Standard x86 <= V4.3.12"
     ],
-    "mod_time": "2026-06-11 10:10:30 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/exploits/windows/misc/crosschex_device_bof.rb",
     "is_install_path": true,
     "ref_name": "windows/misc/crosschex_device_bof",
@@ -213916,7 +214365,7 @@
     "targets": [
       "Automatic"
     ],
-    "mod_time": "2026-09-20 14:34:58 +0000",
+    "mod_time": "2026-12-10 17:36:53 +0000",
     "path": "/modules/exploits/windows/persistence/userinit_mpr_logon_script.rb",
     "is_install_path": true,
     "ref_name": "windows/persistence/userinit_mpr_logon_script",
@@ -323474,7 +323923,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2025-05-01 02:32:23 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/post/multi/escalate/metasploit_pcaplog.rb",
     "is_install_path": true,
     "ref_name": "multi/escalate/metasploit_pcaplog",
@@ -325120,7 +325569,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2025-05-21 10:45:08 +0000",
+    "mod_time": "2026-12-05 14:17:39 +0000",
     "path": "/modules/post/multi/gather/saltstack_salt.rb",
     "is_install_path": true,
     "ref_name": "multi/gather/saltstack_salt",
@@ -326199,7 +326648,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2025-05-21 10:45:08 +0000",
+    "mod_time": "2026-10-31 23:06:47 +0000",
     "path": "/modules/post/multi/manage/sudo.rb",
     "is_install_path": true,
     "ref_name": "multi/manage/sudo",
@@ -326406,7 +326855,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2025-05-01 02:32:23 +0000",
+    "mod_time": "2026-12-05 13:59:01 +0000",
     "path": "/modules/post/multi/recon/multiport_egress_traffic.rb",
     "is_install_path": true,
     "ref_name": "multi/recon/multiport_egress_traffic",
@@ -334707,7 +335156,7 @@
     "autofilter_ports": null,
     "autofilter_services": null,
     "targets": null,
-    "mod_time": "2025-04-30 11:23:07 +0000",
+    "mod_time": "2026-11-27 22:03:04 +0000",
     "path": "/modules/post/windows/gather/forensics/enum_drives.rb",
     "is_install_path": true,
     "ref_name": "windows/gather/forensics/enum_drives",

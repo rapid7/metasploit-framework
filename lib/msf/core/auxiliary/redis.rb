@@ -172,7 +172,7 @@ module Msf
 
         result = nil
         if str_len != -1
-          result = data_at_counter[0..str_len - 1]
+          result = data_at_counter[0, str_len]
           @counter += str_len
           @counter += 2 # Skip over next CLRF
         end
