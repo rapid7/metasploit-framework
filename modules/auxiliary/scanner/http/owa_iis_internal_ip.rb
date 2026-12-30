@@ -77,26 +77,20 @@ class MetasploitModule < Msf::Auxiliary
         next
       end
 
-      if res and res.code == 401 and (match = res['WWW-Authenticate'].match(/Basic realm=\"(192\.168\.[0-9]{1,3}\.[0-9]{1,3}|10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|172\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})\"/i))
+      if res and res.code == 401 and (match = res['WWW-Authenticate']&.match(/Basic realm=\"(192\.168\.[0-9]{1,3}\.[0-9]{1,3}|10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|172\.(?:1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3})\"/i))
         result = match.captures[0]
         print_status("#{msg} Status Code: 401 response")
         print_status("#{msg} Found Path: " + url)
         print_good("#{msg} Found target internal IP address: " + result)
         return result
-        elseif
-        print_warning("#{msg} No internal address found")
-        next
       end
 
-      if res and (res.code > 300 and res.code < 310) and (match = res['Location'].match(/^https?:\/\/(192\.168\.[0-9]{1,3}\.[0-9]{1,3}|10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|172\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})\//i))
+      if res and (res.code > 300 and res.code < 310) and (match = res['Location']&.match(/^https?:\/\/(192\.168\.[0-9]{1,3}\.[0-9]{1,3}|10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|172\.(?:1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3})\//i))
         result = match.captures[0]
         print_status("#{msg} Status Code: #{res.code} response")
         print_status("#{msg} Found Path: " + url)
         print_good("#{msg} Found target internal IP address: " + result)
         return result
-        elseif
-        print_warning("#{msg} No internal address found")
-        next
       end
     end
 
