@@ -3,8 +3,8 @@
 module Msf
   # Boolean option type
   class OptBool < OptBase
-    TRUE_REGEX = /^(y|yes|t|1|true)$/i
-    ANY_REGEX = /^(y|yes|n|no|t|f|0|1|true|false)$/i
+    TRUE_REGEX = /\A(?:y|yes|t|1|true)\z/i
+    ANY_REGEX = /\A(?:y|yes|n|no|t|f|0|1|true|false)\z/i
 
     # This overrides default from 'nil' to 'false'
     def initialize(in_name, attrs = [],
