@@ -219,7 +219,7 @@ class MetasploitModule < Msf::Auxiliary
       sid_entry = get_object_by_sid(sid)
       if sid_entry.nil?
         print_warning("Could not find any details on the LDAP server for SID #{sid}!")
-        mapped << SID.new(sid, name)
+        mapped << SID.new(sid, nil)
       elsif sid_entry[:samaccountname].present?
         mapped << SID.new(sid, sid_entry[:samaccountname].first.to_s)
       elsif sid_entry[:name].present?
@@ -975,7 +975,7 @@ class MetasploitModule < Msf::Auxiliary
       color = '%grn' if sid.rid == WellKnownSids::DOMAIN_GROUP_RID_GUESTS
       color = '%grn' if sid.rid == WellKnownSids::DOMAIN_GROUP_RID_COMPUTERS
     end
-    "#{color}#{sid.value} (#{sid.name})%clr"
+    "#{color}#{sid}%clr"
   end
 
   def get_pki_object_by_oid(oid)
