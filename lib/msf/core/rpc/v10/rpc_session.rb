@@ -342,8 +342,18 @@ class RPC_Session < RPC_Base
       end
     end
 
-    unless session.user_output.respond_to? :dump_buffer
-      session.init_ui(Rex::Ui::Text::Input::Buffer.new, Rex::Ui::Text::Output::Buffer.new)
+    # A previous channel interaction can leave the session's input buffer closed
+    # (user_input.fd == nil) even though its output buffer is still valid and may
+    # hold output the client has not read yet. Re-initialize the UI in that case
+    # too, otherwise the next channel's interact_stream selects on a nil fd and the
+    # interact thread dies with `undefined method 'closed?' for nil`, wedging the
+    # session over RPC. Reuse the existing output buffer when it is still dumpable
+    # so unread output survives the input repair.
+    output = session.user_output
+    unless output.respond_to?(:dump_buffer) &&
+           session.user_input.respond_to?(:fd) && session.user_input.fd
+      output = Rex::Ui::Text::Output::Buffer.new unless output.respond_to?(:dump_buffer)
+      session.init_ui(Rex::Ui::Text::Input::Buffer.new, output)
     end
 
     interacting = false
