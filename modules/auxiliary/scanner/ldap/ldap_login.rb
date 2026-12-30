@@ -156,10 +156,17 @@ class MetasploitModule < Msf::Auxiliary
         if opts[:ldap_auth] == Msf::Exploit::Remote::AuthOption::SCHANNEL
           # Schannel auth has no meaningful credential information to store in the DB
           msg = opts[:ldap_pkcs12].nil? ? 'Using stored certificate' : "Cert File #{opts[:ldap_pkcs12][:path]} (#{opts[:ldap_pkcs12][:value].certificate.subject})"
-          report_successful_login(
-            public: opts[:ldap_pkcs12][:value].certificate.subject.to_s,
-            private: opts[:ldap_pkcs12][:path]
-          )
+          if opts[:ldap_pkcs12].nil?
+            report_successful_login(
+              public: 'Unknown',
+              private: 'Stored Certificate'
+            )
+          else
+            report_successful_login(
+              public: opts[:ldap_pkcs12][:value].certificate.subject.to_s,
+              private: opts[:ldap_pkcs12][:path]
+            )
+          end
           print_brute level: :good, ip: ip, msg: "Success: '#{msg}'"
         else
           create_credential_and_login(credential_data) if result.credential.private
