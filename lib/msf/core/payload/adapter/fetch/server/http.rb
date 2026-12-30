@@ -165,7 +165,7 @@ module Msf
         end
       rescue ::Rex::BindFailed
         raise
-      rescue ::StandardError => e
+      rescue ::StandardError, ::Rex::TimeoutError => e
         cleanup_handler
         fail_with(Msf::Exploit::Failure::BadConfig, "Fetch handler failed to start on #{fetch_bindnetloc}\n#{e}")
       end
