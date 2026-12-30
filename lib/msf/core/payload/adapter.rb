@@ -1,12 +1,13 @@
+# Composes a payload with a compatible delivery adapter.
 module Msf::Payload::Adapter
   # since an adapter wraps a single or stager payload, the cached size would be different for each, this means the cached
   # size can't be a single value and must be set to dynamic
   CachedSize = :dynamic
 
-  def initialize(info={})
+  def initialize(info = {})
     super
 
-    if self.is_a?(Msf::Payload::Stager)
+    if is_a?(Msf::Payload::Stager)
       self.stage_arch = Rex::Transformer.transform(module_info['AdaptedArch'], Array, [ String ], 'AdaptedArch')
       self.stage_platform = Msf::Module::PlatformList.transform(module_info['AdaptedPlatform'])
     end
@@ -14,13 +15,22 @@ module Msf::Payload::Adapter
 
   def compatible?(mod)
     if mod.type == Msf::MODULE_PAYLOAD
-      return false if Set.new([module_info['AdaptedArch']]) != mod.arch.to_set
+      return false unless compatible_payload_arch?(mod)
 
       return false if (Msf::Module::PlatformList.new(module_info['AdaptedPlatform']) & mod.platform).empty?
     end
 
     super
   end
+
+  # Checks whether a payload's architecture matches this adapter.
+  #
+  # @param mod [Msf::Payload] The payload being considered.
+  # @return [Boolean] Whether the payload architecture is compatible.
+  def compatible_payload_arch?(mod)
+    Set.new([module_info['AdaptedArch']]) == mod.arch.to_set
+  end
+  protected :compatible_payload_arch?
 
   def payload_type
     return Msf::Payload::Type::Adapter
@@ -38,13 +48,13 @@ module Msf::Payload::Adapter
   # isn't placed into the final object. The current implementation requires that AdaptedArch/AdaptedPlatform are single
   # entries and not arrays of entries like the normal Arch/Platform info keys are.
   def merge_info_adapted(key, info, opt)
-    if info[key] && !info[key].kind_of?(Array)
+    if info[key] && !info[key].is_a?(Array)
       info[key] = [ info[key] ]
     elsif !info[key]
       info[key] = []
     end
 
-    if opt.kind_of?(Array)
+    if opt.is_a?(Array)
       opt.each do |opt_val|
         next if info["Adapted#{key}"] == opt_val
         next if info[key].include?(opt_val)
