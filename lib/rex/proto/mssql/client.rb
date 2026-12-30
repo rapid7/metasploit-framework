@@ -192,10 +192,7 @@ module Rex
 
           pkt = mssql_prelogin_packet
 
-          resp = mssql_send_recv(pkt)
-
-          idx = 0
-          data = parse_prelogin_response(resp)
+          data = mssql_prelogin_exchange(pkt)
 
           unless data[:encryption]
             framework_module.print_error("Unable to parse encryption req " \
@@ -230,8 +227,7 @@ module Rex
             framework_module.print_status("TLS encryption has " \
               "been enabled based on server response.")
 
-            resp = mssql_send_recv(pkt)
-            data = parse_prelogin_response(resp)
+            data = mssql_prelogin_exchange(pkt)
 
             unless data[:encryption]
               framework_module.print_error("Unable to parse encryption req " \
@@ -240,6 +236,21 @@ module Rex
             end
           end
           data
+        end
+
+        # Without a pre-login reply there is nothing to negotiate from, so stop
+        # here instead of going on to send credentials.
+        #
+        # @param pkt [String] The pre-login packet to send
+        # @return [Hash] The parsed pre-login response
+        # @raise [Rex::ConnectionError] If there is no valid reply
+        def mssql_prelogin_exchange(pkt)
+          resp = mssql_send_recv(pkt)
+          unless resp
+            raise ::Rex::ConnectionError.new(rhost, rport, reason: 'No valid pre-login reply received, this may not be a MSSQL server')
+          end
+
+          parse_prelogin_response(resp)
         end
 
         def query(sqla, doprint=false, opts={})
@@ -423,7 +434,9 @@ module Rex
 
           return false if not info
 
-          info[:login_ack] ? true : false
+          # A real success requires a well-formed LOGINACK and no ERROR (0xAA)
+          # token; otherwise this is a failed login or not an MSSQL server.
+          (info[:login_ack] && info[:errors].to_a.empty?) ? true : false
         end
 
         def login_ntlm(user, pass, db, domain_name)
@@ -465,6 +478,14 @@ module Rex
           # is set to STATUS_NORMAL and not STATUS_END_OF_MESSAGE, then internally it waits for the ntlm_authentication
           resp = mssql_send_recv(pkt, 15, false)
 
+          # A rejected or non-MSSQL reply comes back as false; bail out instead
+          # of slicing it (false[3..-1] would raise).
+          unless resp
+            self.initial_connection_info = mssql_parse_reply(resp)
+            self.initial_connection_info[:prelogin_data] = prelogin_data
+            return false
+          end
+
           # Strip the TDS header
           resp = resp[3..-1]
           type3 = ntlm_client.init_context([resp].pack('m'))
@@ -487,7 +508,10 @@ module Rex
           self.initial_connection_info[:prelogin_data] = prelogin_data
 
           return false if not info
-          info[:login_ack] ? true : false
+
+          # A real success requires a well-formed LOGINACK and no ERROR (0xAA)
+          # token; otherwise this is a failed login or not an MSSQL server.
+          (info[:login_ack] && info[:errors].to_a.empty?) ? true : false
         end
 
         def login_sql(user, pass, db, _domain_name)
@@ -518,7 +542,10 @@ module Rex
           self.initial_connection_info[:prelogin_data] = prelogin_data
 
           return false if not info
-          info[:login_ack] ? true : false
+
+          # A real success requires a well-formed LOGINACK and no ERROR (0xAA)
+          # token; otherwise this is a failed login or not an MSSQL server.
+          (info[:login_ack] && info[:errors].to_a.empty?) ? true : false
         end
       end
 

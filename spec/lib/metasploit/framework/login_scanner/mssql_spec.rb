@@ -51,7 +51,7 @@ RSpec.describe Metasploit::Framework::LoginScanner::MSSQL do
   end
 
   context '#attempt_login' do
-    let(:client) { instance_double(Rex::Proto::MSSQL::Client) }
+    let(:client) { instance_double(Rex::Proto::MSSQL::Client, initial_connection_info: { errors: [] }) }
 
     before(:each) do
       allow(Rex::Proto::MSSQL::Client).to receive(:new).and_return(client)
@@ -67,6 +67,19 @@ RSpec.describe Metasploit::Framework::LoginScanner::MSSQL do
 
         expect(result.status).to eq Metasploit::Model::Login::Status::UNABLE_TO_CONNECT
         expect(result.proof).to be(connection_error)
+      end
+    end
+
+    context 'when the server does not answer the login' do
+      it 'does not report the credential as incorrect' do
+        allow(client).to receive(:mssql_login).and_return(false)
+        allow(client).to receive(:initial_connection_info).and_return({ errors: ['no reply'], no_reply: true })
+        allow(client).to receive(:disconnect)
+
+        result = login_scanner.attempt_login(pub_blank)
+
+        expect(result.status).to eq Metasploit::Model::Login::Status::UNABLE_TO_CONNECT
+        expect(result.proof).to eq('no reply')
       end
     end
 
