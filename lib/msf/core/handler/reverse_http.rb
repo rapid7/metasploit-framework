@@ -238,13 +238,14 @@ module ReverseHttp
     # Start the HTTPS server service on this host/port
     bind_addresses.each do |ip|
       begin
+        server_comm = comm || _determine_server_comm(ip, '')
         self.service = Rex::ServiceManager.start(Rex::Proto::Http::Server,
           local_port, ip, ssl?,
           {
             'Msf'        => framework,
             'MsfExploit' => self,
           },
-          comm,
+          server_comm,
           (ssl?) ? datastore['HandlerSSLCert'] : nil, nil, nil, datastore['SSLVersion']
         )
         local_addr = ip
