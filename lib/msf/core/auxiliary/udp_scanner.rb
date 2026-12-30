@@ -118,7 +118,8 @@ module Auxiliary::UDPScanner
     close_pcap
   end
 
-  # Send a packet to a given host and port
+  # Send a packet to a given host and port. +data+ can be a Proc, which is
+  # called with the socket for probes that need to know its local port.
   def scanner_send(data, ip, port)
 
     # flatten any bindata objects
@@ -128,18 +129,20 @@ module Auxiliary::UDPScanner
 
     begin
       addrinfo = Addrinfo.ip(ip)
-      unless addrinfo.ipv4_multicast? || addrinfo.ipv6_multicast?
-        sock = udp_socket(ip, port, bind_peer: true)
-        sock.send(data, 0)
+      multicast = addrinfo.ipv4_multicast? || addrinfo.ipv6_multicast?
+      sock = udp_socket(ip, port, bind_peer: !multicast)
+      # retries can get a new socket, so this has to be done for each attempt
+      probe = data.is_a?(Proc) ? data.call(sock) : data
+      if multicast
+        sock.send(probe, 0, ip, port)
       else
-        sock = udp_socket(ip, port, bind_peer: false)
-        sock.send(data, 0, ip, port)
+        sock.send(probe, 0)
       end
 
     rescue ::Errno::ENOBUFS
       resend_count += 1
       if resend_count > datastore['ScannerMaxResends']
-        vprint_error("#{ip}:#{port} Max resend count hit sending #{data.length}")
+        vprint_error("#{ip}:#{port} Max resend count hit sending #{probe&.length}")
         return false
       end
 

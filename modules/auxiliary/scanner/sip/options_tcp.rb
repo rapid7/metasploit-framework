@@ -29,7 +29,7 @@ class MetasploitModule < Msf::Auxiliary
   def run_host(ip)
     begin
       connect
-      sock.put(create_probe(ip, 'tcp'))
+      sock.put(create_probe(ip, 'tcp', sock))
       res = sock.get_once(-1, 5)
       report_response(res, rhost, 'tcp') if res
     rescue ::Interrupt
