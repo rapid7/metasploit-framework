@@ -311,7 +311,7 @@ module Rex::Proto::Kerberos::Pac
 
     # @!attribute [rw] flags
     #   @return [Integer] Attribute flags
-    uint32 :flags, initial_value: PAC_WAS_GIVEN_IMPLICITLY
+    uint32 :flags, initial_value: PAC_WAS_REQUESTED
   end
 
   class PacAttributesFlags < BinData::Record
@@ -321,13 +321,13 @@ module Rex::Proto::Kerberos::Pac
       bit1 :"_reserved_#{self.fields.length}"
     end
 
-    # @!attribute [rw] pac_was_requested
-    #   @return [BinData::Bit1] The client requested the PAC
-    bit1 :pac_was_requested
-
     # @!attribute [rw] pac_was_given_implicitly
-    #   @return [BinData::Bit1] The client did not request or decline a PAC and was given one implicitly
+    #   @return [BinData::Bit1] The client did not request or decline a PAC and was given one implicitly (0x00000002)
     bit1 :pac_was_given_implicitly
+
+    # @!attribute [rw] pac_was_requested
+    #   @return [BinData::Bit1] The client requested the PAC (0x00000001)
+    bit1 :pac_was_requested
   end
 
   class Krb5SignatureType < BinData::Uint32le
