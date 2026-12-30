@@ -541,6 +541,23 @@ RSpec.describe Msf::Auxiliary::Mikrotik do
     end
   end
 
+  context 'RouterOS deals with disabled=yes from a verbose export' do
+    before(:example) do
+      allow(aux_mikrotik).to receive(:myworkspace).and_return(workspace)
+      allow(aux_mikrotik).to receive(:report_host)
+      allow(aux_mikrotik).to receive(:store_loot)
+      allow(aux_mikrotik).to receive(:create_credential_and_login)
+    end
+
+    { 'pppoe' => 'PPPoE', 'l2tp' => 'L2TP', 'pptp' => 'PPTP' }.each do |type, label|
+      it "prints #{label} clients as disabled" do
+        expect(aux_mikrotik).to receive(:print_good).with(/ disabled #{label} Client /)
+        aux_mikrotik.mikrotik_routeros_config_eater('192.0.2.1', 161,
+                                                    "/interface #{type}-client\nadd connect-to=192.0.2.2 disabled=yes name=client password=123 user=user")
+      end
+    end
+  end
+
   context 'RouterOS deals with SNMP details' do
     before(:example) do
       expect(aux_mikrotik).to receive(:myworkspace).at_least(:once).and_return(workspace)
