@@ -424,7 +424,7 @@ module Metasploit::Framework
       File.open(userpass_file, 'r:binary') do |userpass_fd|
         userpass_fd.each_line do |line|
           user, pass = line.split(" ", 2)
-          pass = pass.blank? ? '' : pass.chomp!
+          pass = pass.blank? ? '' : pass.chomp
 
           yield [user, pass]
         end

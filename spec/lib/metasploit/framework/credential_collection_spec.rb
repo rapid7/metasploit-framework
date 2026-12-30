@@ -100,6 +100,34 @@ RSpec.describe Metasploit::Framework::CredentialCollection do
       end
     end
 
+    context 'when given userpass_file content' do
+      let(:username) { nil }
+      let(:password) { nil }
+      let(:userpass_file) { 'foo' }
+
+      {
+        'a trailing newline' => ["asdf jkl\nfoo bar\n", [%w[asdf jkl], %w[foo bar]]],
+        'no trailing newline' => ["asdf jkl\nfoo bar", [%w[asdf jkl], %w[foo bar]]],
+        'CRLF line endings' => ["asdf jkl\r\nfoo bar\r\n", [%w[asdf jkl], %w[foo bar]]],
+        'CRLF line endings and no trailing newline' => ["asdf jkl\r\nfoo bar", [%w[asdf jkl], %w[foo bar]]],
+        'a last user without a password' => ["asdf jkl\nfoo", [%w[asdf jkl], ['foo', '']]],
+        'a password containing spaces' => ["asdf jkl\nfoo bar baz", [%w[asdf jkl], ['foo', 'bar baz']]],
+        'one line and no trailing newline' => ['foo bar', [%w[foo bar]]]
+      }.each do |description, (content, expected)|
+        [false, true].each do |spray|
+          context "with #{description} and password_spray #{spray}" do
+            let(:password_spray) { spray }
+
+            it 'yields every username and password' do
+              allow(File).to receive(:open).with(userpass_file, /^r/).and_yield(StringIO.new(content))
+
+              expect(collection.enum_for(:each).map { |credential| [credential.public, credential.private] }).to eq(expected)
+            end
+          end
+        end
+      end
+    end
+
     context "when given a pass_file and user_file" do
       let(:password) { nil }
       let(:username) { nil }
