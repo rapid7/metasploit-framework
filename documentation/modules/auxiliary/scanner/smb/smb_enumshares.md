@@ -11,6 +11,19 @@ The `smb_enumshares` module, as would be expected, enumerates any SMB shares tha
 The module can also recursively go through each directory in each share and gather information about the files inside them.
 On some systems such as Windows 7, it can also iterate over user directories and `%appdata%`.
 
+#### Legacy SMB1 hosts (Windows 95/98/ME)
+
+Legacy hosts that do not implement SRVSVC are enumerated through the RAP `NetShareEnum` call over `IPC$`,
+which the module falls back to automatically. When spidering these hosts, directory listings are requested
+with the `SMB_INFO_STANDARD` information level; this level carries no change time, so the `Changed` column
+is left empty.
+
+Windows 9x hosts using share-level security check the share password (the "Read-Only"/"Full" access
+password) at Tree Connect rather than at login. When a share rejects the connection with `ERRbadpw` and
+`SMBPass` is set, the module retries the Tree Connect with `SMBPass` as the share password. Only one password
+can be given, so shares protected by different passwords are listed but only those matching `SMBPass` are
+spidered.
+
 ## Options
 
 ```
