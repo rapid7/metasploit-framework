@@ -1,5 +1,5 @@
 # -*- coding: binary -*-
-
+require 'msf/core/payload_generator'
 
 module Msf
 
