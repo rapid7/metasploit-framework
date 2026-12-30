@@ -656,7 +656,7 @@ class RPC_Module < RPC_Base
   #  result = rpc.call('module.encode', 'AAAA', 'x86/shikata_ga_nai', {'format'=>'c'})
   #  puts result['encoded']
   def rpc_encode(data, encoder, options = {})
-    options ||= {}
+    options = {} if options.nil?
     error(500, 'Encoding options must be a Hash') unless options.is_a?(Hash)
 
     # Load supported formats

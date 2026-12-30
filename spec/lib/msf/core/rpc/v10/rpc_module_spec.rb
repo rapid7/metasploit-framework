@@ -611,6 +611,14 @@ RSpec.describe Msf::RPC::RPC_Module, 'compatibility, options, formats, and encod
         .to raise_error(Msf::RPC::Exception) { |error| expect(error.code).to eq(500) }
     end
 
+    it 'raises Msf::RPC::Exception (500) when options is false' do
+      expect { rpc.rpc_encode('AAAA', 'x86/shikata_ga_nai', false) }
+        .to raise_error(Msf::RPC::Exception) do |error|
+          expect(error.code).to eq(500)
+          expect(error.message).to eq('Encoding options must be a Hash')
+        end
+    end
+
     it 'defaults options to an empty Hash when nil is passed' do
       allow(encoder).to receive(:encode).with('AAAA', '', nil, nil).and_return('ENCODED')
       allow(Msf::Util::EXE).to receive(:to_executable_fmt).and_return(nil)
@@ -646,11 +654,17 @@ RSpec.describe Msf::RPC::RPC_Module, 'compatibility, options, formats, and encod
       expect(result).to eq('encoded' => "\x7fELF")
     end
 
-    it 'raises Msf::RPC::Exception (500) when encoder execution fails' do
-      allow(encoder).to receive(:encode).and_raise(RuntimeError, 'encoding failed')
+    it 'raises Msf::RPC::Exception (500) and logs the exception when encoder execution fails' do
+      failure = RuntimeError.new('encoding failed')
+      allow(encoder).to receive(:encode).and_raise(failure)
+      allow(rpc).to receive(:elog)
 
       expect { rpc.rpc_encode('AAAA', 'x86/shikata_ga_nai', { 'format' => 'c' }) }
-        .to raise_error(Msf::RPC::Exception) { |error| expect(error.code).to eq(500) }
+        .to raise_error(Msf::RPC::Exception) do |error|
+          expect(error.code).to eq(500)
+          expect(error.message).to eq('x86/shikata_ga_nai failed: encoding failed')
+        end
+      expect(rpc).to have_received(:elog).with('Module encoding failed for x86/shikata_ga_nai', error: failure)
     end
   end
 end
