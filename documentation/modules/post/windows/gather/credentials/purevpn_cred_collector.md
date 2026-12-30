@@ -16,6 +16,7 @@ Download links are provided for reference only and are not maintained by the pro
 
 You may manually set the `RPATH` datastore option to allow the post module to find the installed
 directory of PureVPN.
+Both the installation directory and its `config` subdirectory are accepted, for example `D:\PureVPN`.
 
 # Demo
 

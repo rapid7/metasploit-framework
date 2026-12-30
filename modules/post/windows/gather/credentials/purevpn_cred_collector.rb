@@ -61,6 +61,13 @@ class MetasploitModule < Msf::Post
   def get_locations
     progfiles_env = session.sys.config.getenvs('ProgramData')
     locations = []
+
+    # Accept either the installation directory or its config directory
+    if datastore['RPATH'].present?
+      rpath = datastore['RPATH'].chomp('\\')
+      locations << "#{rpath}\\config\\" << "#{rpath}\\"
+    end
+
     progfiles_env.each_value do |v|
       vprint_status("Searching PureVPN Client installation at #{v}")
       if session.fs.dir.entries(v).include? 'purevpn'
@@ -73,10 +80,6 @@ class MetasploitModule < Msf::Post
       # 'HKLM\\SOFTWARE\\OpenVPN' # 32 bit
     ]
 
-    if datastore['RPATH'].nil?
-      locations << datastore['RPATH']
-    end
-
     keys.each do |key|
       begin
         root_key, base_key = session.sys.registry.splitkey(key)
@@ -87,8 +90,7 @@ class MetasploitModule < Msf::Post
       end
       locations << value.data + '\\'
     end
-    locations.compact.uniq!
-    return locations
+    locations.uniq
   end
 
   def get_content(locations)
