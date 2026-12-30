@@ -26,7 +26,7 @@ module Evasion
       end
 
       # Verify the options
-      evasion.options.validate(evasion.datastore)
+      evasion.validate
 
       # Start it up
       driver = EvasionDriver.new(evasion.framework, job_listener: job_listener)
@@ -55,7 +55,7 @@ module Evasion
       driver.payload.share_datastore(driver.evasion.datastore)
 
       # Verify the payload options
-      driver.payload.options.validate(driver.payload.datastore)
+      driver.payload.validate
 
       # Set the target and then work some magic to derive index
       evasion.datastore['TARGET'] = opts['Target'] if opts['Target']

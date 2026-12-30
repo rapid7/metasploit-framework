@@ -57,12 +57,12 @@ class EvasionDriver
 
     # Finally, validate options on the evasion module to ensure that things
     # are ready to operate as they should.
-    evasion.options.validate(evasion.datastore)
+    evasion.validate
 
     # Validate the payload's options.  The payload's datastore is
     # most likely shared against the evasion's datastore, but in case it
     # isn't.
-    payload.options.validate(payload.datastore)
+    payload.validate
 
     return true
   end

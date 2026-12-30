@@ -134,7 +134,7 @@ class MetasploitModule < Msf::Post
       mul.datastore['EXITFUNC'] = 'thread'
       mul.datastore['ExitOnSession'] = false
       # Validate module options
-      mul.options.validate(mul.datastore)
+      mul.validate
       # Execute showing output
       mul.exploit_simple(
         'Payload' => mul.datastore['PAYLOAD'],
