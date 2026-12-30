@@ -7,21 +7,31 @@ class MetasploitModule < Msf::Auxiliary
 
   include Msf::Exploit::Remote::Tcp
   include Msf::Auxiliary::Scanner
+  include Msf::Auxiliary::IbmMq
   include Msf::Auxiliary::Report
 
-  def initialize
+  def initialize(info = {})
     super(
-      'Name' => 'IBM WebSphere MQ Channel Name Bruteforce',
-      'Description' => 'This module uses a dictionary to bruteforce MQ channel names. For all identified channels it also returns if SSL is used and whether it is a server-connection channel.',
-      'Author' => 'Petros Koutroumpis',
-      'License' => MSF_LICENSE
+      update_info(
+        info,
+        'Name' => 'IBM WebSphere MQ Channel Name Bruteforce',
+        'Description' => 'This module uses a dictionary to bruteforce MQ channel names. For all identified channels it also returns if SSL is used and whether it is a server-connection channel.',
+        'Author' => [
+          'Petros Koutroumpis' # Original module implementation
+        ],
+        'License' => MSF_LICENSE,
+        'DefaultOptions' => { 'RPORT' => 1414 },
+        'Notes' => {
+          'Stability' => [CRASH_SAFE],
+          'SideEffects' => [IOC_IN_LOGS],
+          'Reliability' => []
+        }
+      )
     )
     register_options([
-      Opt::RPORT(1414),
-      OptInt.new('TIMEOUT', [true, "The socket connect timeout in seconds", 10]),
-      OptInt.new('CONCURRENCY', [true, "The number of concurrent channel names to check", 10]),
-      OptPath.new('CHANNELS_FILE',
-                  [ true, "The file that contains a list of channel names"])
+      OptInt.new('TIMEOUT', [true, 'The socket connect timeout in seconds', 10]),
+      OptInt.new('CONCURRENCY', [true, 'The number of concurrent channel names to check', 10]),
+      OptPath.new('CHANNELS_FILE', [true, 'The file that contains a list of channel names'])
     ])
   end
 
@@ -45,8 +55,8 @@ class MetasploitModule < Msf::Auxiliary
              "\x32\x00" +			# MaxMsgBtch
              "\xec\x7f\x00\x00" +		# MaxTrSize
              "\x00\x00\x40\x00" +		# MaxMsgSize
-             "\xff\xc9\x9a\x3b" +		# SegWrapVal
-             + chan +	# Channel name
+             "\xff\xc9\x9a\x3b" + # SegWrapVal
+             chan + # Channel name
              "\x20" +				# CapFlag2
              "\x20" +				# ECapFlag2
              "\x20\x20" +	# ccsid
@@ -78,96 +88,122 @@ class MetasploitModule < Msf::Auxiliary
              "\x00\x00\x00\x00\x00\x00"	# Unknown
   end
 
-  def run_host(ip)
+  def run_host(_ip)
+    if datastore['CONCURRENCY'].to_i < 1
+      fail_with(Failure::BadConfig, 'CONCURRENCY must be at least 1.', abort: true)
+    end
+
     @channels = []
     @unencrypted_mqi_channels = []
+    scan_completed = false
     begin
       channel_list
-    rescue ::Rex::ConnectionRefused
-      fail_with(Failure::Unreachable, "TCP Port closed.")
-    rescue ::Rex::ConnectionError, ::IOError, ::Timeout::Error, Errno::ECONNRESET
-      fail_with(Failure::Unreachable, "Connection Failed.")
-    rescue ::Exception => e
-      fail_with(Failure::Unknown, e)
+      scan_completed = true
+    rescue ::Msf::Auxiliary::Failed, ::Msf::Auxiliary::Scanner::AttemptFailed
+      raise
+    rescue ::Rex::ConnectionRefused => e
+      print_error("Connection failed (#{e.message}): TCP port #{rport} is closed or not listening.")
+      fail_with(Failure::Unreachable, 'TCP Port closed.')
+    rescue ::Rex::ConnectionError, ::IOError, ::Timeout::Error, Errno::ECONNRESET => e
+      print_error("Connection failed (#{e.message}): Check target reachability and TIMEOUT (#{datastore['TIMEOUT']}s).")
+      fail_with(Failure::Unreachable, 'Connection Failed.')
+    rescue StandardError => e
+      elog('Error running IBM MQ channel bruteforce', error: e)
+      fail_with(Failure::Unknown, e.message)
+    ensure
+      report_discovered_channels unless @channels.empty?
     end
-    if (@channels.empty?)
-      print_status("#{ip}:#{rport} No channels found.")
-    else
-      print_good("Channels found: #{@channels}")
-      print_good("Unencrypted MQI Channels found: #{@unencrypted_mqi_channels}")
-      report_note(
-        :host => rhost,
-        :port => rport,
-        :type => 'mq.channels'
-      )
-      print_line
-    end
+
+    print_status('No channels found.') if scan_completed && @channels.empty?
+  end
+
+  def report_discovered_channels
+    print_good("Channels found: #{@channels}")
+    print_good("Unencrypted MQI Channels found: #{@unencrypted_mqi_channels}")
+    report_service(host: rhost, port: rport, proto: 'tcp', name: 'ibm-mq')
+    report_note(
+      host: rhost,
+      port: rport,
+      type: 'mq.channels',
+      data: {
+        channels: @channels,
+        unencrypted_mqi_channels: @unencrypted_mqi_channels
+      }
+    )
+    print_line
   end
 
   def channel_list
     channel_data = get_channel_names
-    while (channel_data.length > 0)
-      t = []
-      r = []
-      begin
-        1.upto(datastore['CONCURRENCY']) do
-          this_channel = channel_data.shift
-          if this_channel.nil?
-            next
-          end
+    mutex = Mutex.new
+    until channel_data.empty?
+      threads = []
+      1.upto(datastore['CONCURRENCY']) do
+        this_channel = channel_data.shift
+        next if this_channel.nil?
 
-          t << framework.threads.spawn("Module(#{self.refname})-#{rhost}:#{rport}", false, this_channel) do |channel|
-            connect
-            vprint_status "#{Rex::Socket.to_authority(rhost, rport)} - Sending request for #{channel}..."
-            if channel.length.to_i > 20
-              print_error("Channel names cannot exceed 20 characters.  Skipping.")
-              next
-            end
-            chan = channel + "\x20" * (20 - channel.length.to_i)
+        if this_channel.length > 20
+          print_error("Channel name '#{this_channel}' exceeds 20 characters. Skipping.")
+          next
+        end
+
+        threads << framework.threads.spawn("Module(#{refname})-#{rhost}:#{rport}", false, this_channel) do |channel|
+          s = nil
+          begin
+            vprint_status("Sending request for #{channel}...")
+            chan = channel.ljust(20, "\x20")
             timeout = datastore['TIMEOUT'].to_i
-            s = connect(false,
-                        {
-                          'RPORT' => rport,
-                          'RHOST' => rhost,
-                        })
+            s = connect(false, { 'RPORT' => rport, 'RHOST' => rhost })
             s.put(create_packet(chan))
-            data = s.get_once(-1, timeout)
+            data = read_tsh_segment(s, timeout)
             if data.nil?
-              print_status("No response received. Try increasing timeout.")
-              next
-            end
-            if not data[0...3].include? 'TSH'
-              next
-            end
-            if data[-4..-1] == "\x01\x00\x00\x00" # NO_CHANNEL code
+              vprint_status("Incomplete or no TSH response received for #{channel}. Try increasing timeout.")
               next
             end
 
-            if data[-4..-1] == "\x18\x00\x00\x00" # CIPHER_SPEC code
-              print_status("Found channel: #{channel}, IsEncrypted: True, IsMQI: N/A")
-            elsif data[-4..-1] == "\x02\x00\x00\x00" # CHANNEL_WRONG_TYPE code
-              print_status("Found channel: #{channel}, IsEncrypted: False, IsMQI: False")
-            else
-              print_status("Found channel: #{channel}, IsEncrypted: False, IsMQI: True")
-              @unencrypted_mqi_channels << channel
+            status_code = data[-4..]
+            next if status_code == "\x01\x00\x00\x00" # NO_CHANNEL code
+
+            mutex.synchronize do
+              if status_code == "\x18\x00\x00\x00" # CIPHER_SPEC code
+                print_status("Found channel: #{channel}, IsEncrypted: True, IsMQI: N/A")
+              elsif status_code == "\x02\x00\x00\x00" # CHANNEL_WRONG_TYPE code
+                print_status("Found channel: #{channel}, IsEncrypted: False, IsMQI: False")
+              else
+                print_status("Found channel: #{channel}, IsEncrypted: False, IsMQI: True")
+                @unencrypted_mqi_channels << channel
+              end
+              @channels << channel
             end
-            @channels << channel
-            disconnect
+          ensure
+            disconnect(s) if s
           end
         end
-        t.each { |x| x.join }
       end
+      join_threads(threads)
     end
   end
 
-  def get_channel_names
-    if (!@common)
-      File.open(datastore['CHANNELS_FILE'], "rb") do |fd|
-        data = fd.read(fd.stat.size)
-        @common = data.split(/\n/).compact.uniq
-      end
+  def join_threads(threads)
+    first_error = nil
+    threads.each do |thr|
+      thr.join
+    rescue StandardError => e
+      first_error ||= e
     end
-    @common
+    raise first_error if first_error
+  end
+
+  def get_channel_names
+    path = datastore['CHANNELS_FILE']
+    if @common.nil? || @common_file != path
+      data = File.binread(path)
+      @common = data.split(/\r?\n/).reject(&:empty?).uniq
+      @common_file = path
+    end
+    @common.dup
+  rescue Errno::ENOENT, Errno::EACCES => e
+    fail_with(Failure::BadConfig, "Unable to read CHANNELS_FILE '#{path}': #{e.message}", abort: true)
   end
 
 end
