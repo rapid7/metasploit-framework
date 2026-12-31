@@ -1,6 +1,7 @@
 # -*- coding: binary -*-
 require 'openssl'
 require 'rex/post/meterpreter/command_mapper'
+require 'rex/post/meterpreter/migration'
 
 module Rex
 module Post
@@ -85,12 +86,16 @@ TLV_TYPE_TARGET_PATH         = TLV_META_TYPE_STRING | 401
 TLV_TYPE_MIGRATE_PID         = TLV_META_TYPE_UINT   | 402
 TLV_TYPE_MIGRATE_PAYLOAD     = TLV_META_TYPE_RAW    | 404
 TLV_TYPE_MIGRATE_ARCH        = TLV_META_TYPE_UINT   | 405
+TLV_TYPE_MIGRATE_TECHNIQUE = TLV_META_TYPE_UINT | 406 # rubocop:disable Layout/IndentationWidth
 TLV_TYPE_MIGRATE_BASE_ADDR   = TLV_META_TYPE_UINT   | 407
 TLV_TYPE_MIGRATE_ENTRY_POINT = TLV_META_TYPE_UINT   | 408
 TLV_TYPE_MIGRATE_SOCKET_PATH = TLV_META_TYPE_STRING | 409
 TLV_TYPE_MIGRATE_STUB        = TLV_META_TYPE_RAW    | 411
 TLV_TYPE_LIB_LOADER_NAME     = TLV_META_TYPE_STRING | 412
 TLV_TYPE_LIB_LOADER_ORDINAL  = TLV_META_TYPE_UINT   | 413
+
+# Linux fork migration with a controller stub and readiness/release pipes.
+MIGRATE_TECHNIQUE_LINUX_FORK_STUB = Migration::FORK_STUB # rubocop:disable Layout/IndentationWidth
 
 TLV_TYPE_MACHINE_ID          = TLV_META_TYPE_STRING | 460
 TLV_TYPE_UUID                = TLV_META_TYPE_RAW    | 461

@@ -14,6 +14,9 @@ class Rex::Payloads::Meterpreter::Config
 
   MET = Rex::Post::Meterpreter
 
+  # @param opts [Hash] Session settings and transports. Transports may be
+  #   configuration hashes or complete C2 GroupTlv objects from a session.
+  # @return [Config]
   def initialize(opts={})
     @opts = opts
     if opts[:ascii_str] == true
@@ -23,6 +26,7 @@ class Rex::Payloads::Meterpreter::Config
     end
   end
 
+  # @return [String] Serialized Meterpreter configuration packet
   def to_b
     config_block
   end
@@ -55,7 +59,10 @@ private
 
     # if no session guid is given then we'll just pass the blank
     # guid through. this is important for stageless payloads
-    if opts[:stageless] == true || opts[:null_session_guid] == true
+    if opts[:session_guid]
+      session_guid = opts[:session_guid]
+      raise ArgumentError, 'Session GUID must be 16 bytes' unless session_guid.bytesize == 16
+    elsif opts[:stageless] == true || opts[:null_session_guid] == true
       session_guid = "\x00" * 16
     else
       session_guid = [SecureRandom.uuid.gsub('-', '')].pack('H*')
@@ -172,7 +179,11 @@ private
 
     # then load up the transport configurations
     (@opts[:transports] || []).each do |t|
-      add_c2_tlv(config_packet, t)
+      if t.is_a?(MET::GroupTlv) && t.type == MET::TLV_TYPE_C2
+        config_packet.tlvs << t
+      else
+        add_c2_tlv(config_packet, t)
+      end
     end
 
     # Each runtime tells us which on-disk extension file matches the
