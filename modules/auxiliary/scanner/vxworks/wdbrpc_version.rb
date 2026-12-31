@@ -36,17 +36,23 @@ class MetasploitModule < Msf::Auxiliary
   # Operate on an entire batch of hosts at once
   def run_batch(batch)
     begin
-      udp_sock = nil
+      socks = {}
       idx = 0
 
-      udp_sock = Rex::Socket::Udp.create(
-        {
-          'Context' => { 'Msf' => framework, 'MsfExploit' => self }
-        }
-      )
-      add_socket(udp_sock)
-
       batch.each do |ip|
+        family = Rex::Socket.is_ipv6?(ip) ? :ipv6 : :ipv4
+        udp_sock = socks[family]
+        unless udp_sock
+          udp_sock = Rex::Socket::Udp.create(
+            {
+              'LocalHost' => family == :ipv6 ? '::' : '0.0.0.0',
+              'Context' => { 'Msf' => framework, 'MsfExploit' => self }
+            }
+          )
+          add_socket(udp_sock)
+          socks[family] = udp_sock
+        end
+
         begin
           udp_sock.send(create_probe(ip), 0, ip, datastore['RPORT'].to_i)
         rescue ::Interrupt
@@ -56,8 +62,10 @@ class MetasploitModule < Msf::Auxiliary
         end
 
         if (idx % 10 == 0)
-          while (r = udp_sock.timed_recvfrom(65535, 0.01))
-            parse_reply([r[0], r[1][3], r[1][1]])
+          socks.each_value do |sock|
+            while (r = sock.timed_recvfrom(65535, 0.01))
+              parse_reply([r[0], r[1][3], r[1][1]])
+            end
           end
         end
 
@@ -65,26 +73,43 @@ class MetasploitModule < Msf::Auxiliary
       end
 
       cnt = 0
-      del = 10
-      sts = Time.now.to_i
-      while (r = udp_sock.timed_recvfrom(65535, del))
-        parse_reply([r[0], r[1][3], r[1][1]])
+      del = 10.0
+      deadline = Time.now.to_f + 15.0
+      until socks.empty?
+        remaining = deadline - Time.now.to_f
+        break if remaining <= 0 || cnt > run_batch_size
 
-        # Prevent an indefinite loop if the targets keep replying
-        cnt += 1
+        wait = [del, remaining].min
+        fd_map = socks.values.to_h { |sock| [sock.fd, sock] }
+        ready, = ::IO.select(fd_map.keys, nil, nil, wait)
+        break unless ready
+
+        # Read one datagram per ready socket per round so one family cannot exhaust cnt.
+        ready.each do |fd|
+          sock = fd_map[fd]
+          r = sock.timed_recvfrom(65535, 0)
+          next unless r
+
+          parse_reply([r[0], r[1][3], r[1][1]])
+
+          # Prevent an indefinite loop if the targets keep replying
+          cnt += 1
+          break if cnt > run_batch_size
+
+          # Escape after 15 seconds regardless of batch size
+          break if Time.now.to_f >= deadline
+
+          del = 1.0
+        end
+
         break if cnt > run_batch_size
-
-        # Escape after 15 seconds regardless of batch size
-        break if ((sts + 15) < Time.now.to_i)
-
-        del = 1.0
       end
     rescue ::Interrupt
       raise $!
     rescue ::Exception => e
       print_status("Unknown error: #{e.class} #{e}")
     ensure
-      udp_sock.close if udp_sock
+      socks&.each_value(&:close)
     end
   end
 
