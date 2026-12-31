@@ -102,15 +102,28 @@ RSpec.describe Msf::RPC::Client do
       expect { client.call('core.version') }.to raise_error(RuntimeError)
     end
 
-    it 're-authenticates once and retries on invalid authentication token' do
+    it 're-authenticates once and retries with the refreshed token on invalid authentication token' do
+      sent_payloads = []
+      allow(http_client).to receive(:request_cgi) do |opts|
+        sent_payloads << MessagePack.unpack(opts['data'])
+        :req
+      end
+
+      initial_login_res = build_response(200, 'result' => 'success', 'token' => 'TOK1')
       invalid_token_res = build_response(401, 'error' => true, 'error_code' => 401, 'error_message' => 'Invalid Authentication Token', 'error_class' => 'Msf::RPC::Exception', 'error_backtrace' => [])
-      login_res = build_response(200, 'result' => 'success', 'token' => 'TOK2')
+      relogin_res = build_response(200, 'result' => 'success', 'token' => 'TOK2')
       ok_res = build_response(200, 'version' => '6.5')
-      allow(http_client).to receive(:send_recv).and_return(login_res, invalid_token_res, login_res, ok_res)
+      allow(http_client).to receive(:send_recv).and_return(initial_login_res, invalid_token_res, relogin_res, ok_res)
 
       expect(client.login('msf', 'secret')).to be(true)
       expect(client.call('core.version')).to eq('version' => '6.5')
       expect(client.token).to eq('TOK2')
+      expect(sent_payloads).to eq([
+        ['auth.login', 'msf', 'secret'],
+        ['core.version', 'TOK1'],
+        ['auth.login', 'msf', 'secret'],
+        ['core.version', 'TOK2']
+      ])
     end
 
     it 'clears cached credentials on auth.logout so subsequent invalid token does not re-login' do
@@ -121,6 +134,7 @@ RSpec.describe Msf::RPC::Client do
 
       client.login('msf', 'secret')
       client.call('auth.logout')
+      expect(client).not_to receive(:re_login)
 
       expect { client.call('core.version') }.to raise_error(Msf::RPC::ServerException)
     end

@@ -11,7 +11,11 @@ RSpec.describe Msf::RPC::JSON::V2_0::RpcTest do
   end
 
   describe '#get_instance_rand_num' do
-    it 'returns an integer within 0..100' do
+    it 'returns an Integer' do
+      expect(rpc_test.get_instance_rand_num).to be_a(Integer)
+    end
+
+    it 'returns a value within 0..100' do
       expect(rpc_test.get_instance_rand_num).to be_between(0, 100)
     end
   end
