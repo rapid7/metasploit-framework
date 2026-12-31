@@ -1,3 +1,5 @@
+require 'msf/core/db_manager/note_data_validator'
+
 module Msf::DBManager::Note
   #
   # This method iterates the notes table calling the supplied block with the
@@ -61,7 +63,11 @@ module Msf::DBManager::Note
   # +:workspace+::  the workspace to associate with this Note
   # +:host+::       an IP address or a Host object to associate with this Note
   # +:service+::    a Service object to associate with this Note
-  # +:data+::       whatever it is you're making a note of
+  # +:data+::       a Hash (or nil) of plain values to store with the note.
+  #                 Supported values are nil, booleans, numbers, strings,
+  #                 symbols, Time, Arrays, and Hashes. Ruby objects such as
+  #                 Regexp and Range are rejected because notes are exported
+  #                 with Marshal.
   # +:port+::       along with +:host+ and +:proto+, a service to associate with this Note
   # +:proto+::      along with +:host+ and +:port+, a service to associate with this Note
   # +:update+::     what to do in case a similar Note exists, see below
@@ -79,6 +85,9 @@ module Msf::DBManager::Note
   def report_note(opts)
     return if not active
   ::ApplicationRecord.connection_pool.with_connection {
+    data = opts[:data]
+    ::Msf::DBManager::NoteDataValidator.validate!(data)
+
     wspace = Msf::Util::DBManager.process_opts_workspace(opts, framework)
     opts = opts.clone()
     opts.delete(:workspace)
@@ -144,7 +153,7 @@ module Msf::DBManager::Note
 
     ntype  = opts.delete(:type) || opts.delete(:ntype) || (raise RuntimeError, "A note :type or :ntype is required")
 
-    has_valid_note_datatype = opts[:data].is_a?(Hash) || opts[:data].nil?
+    has_valid_note_datatype = data.is_a?(Hash) || data.nil?
     unless has_valid_note_datatype
       stack_trace = caller.map { |line| "[-]   #{line}" }.join("\n")
       message = "\n[-] [DEPRECATION] Using #{__method__} with a non-hash data value is deprecated, please raise a Github issue with this output.\n[-] Call stack:\n#{stack_trace}"
@@ -153,7 +162,6 @@ module Msf::DBManager::Note
       elog(message)
     end
 
-    data   = opts[:data]
     note   = nil
 
     conditions = { :ntype => ntype }
@@ -210,7 +218,7 @@ module Msf::DBManager::Note
   # Update the attributes of a note entry with the values in opts.
   # The values in opts should match the attributes to update.
   #
-  # @param opts [Hash] Hash containing the updated values. Key should match the attribute to update. Must contain :id of record to update.
+  # @param opts [Hash] Hash containing the updated values. Key should match the attribute to update. Must contain :id of record to update. When :data is set, it must contain only the values accepted by {#report_note}.
   # @return [Mdm::Note] The updated Mdm::Note object.
   def update_note(opts)
     ::ApplicationRecord.connection_pool.with_connection {
@@ -218,6 +226,9 @@ module Msf::DBManager::Note
       opts = opts.clone()
       opts.delete(:workspace)
       opts[:workspace] = wspace if wspace
+
+      ::Msf::DBManager::NoteDataValidator.validate!(opts[:data]) if opts.key?(:data)
+      ::Msf::DBManager::NoteDataValidator.validate!(opts['data']) if opts.key?('data')
 
       id = opts.delete(:id)
       note = Mdm::Note.find(id)
