@@ -311,4 +311,14 @@ RSpec.describe Rex::Proto::MsDtyp::MsDtypAce do
       end
     end
   end
+
+  describe 'round tripping through SDDL text' do
+    # access masks without an abbreviation are dumped as hex, and .from_sddl_text upcases the whole ACE string
+    %w[A;;0x00160089;;;WD A;;0x00100000;;;WD A;;FR;;;WD A;;CCSWLO;;;WD].each do |sddl_text|
+      it "parses and dumps #{sddl_text}" do
+        ace = described_class.from_sddl_text(sddl_text, domain_sid: domain_sid)
+        expect(ace.to_sddl_text(domain_sid: domain_sid)).to eq sddl_text
+      end
+    end
+  end
 end
