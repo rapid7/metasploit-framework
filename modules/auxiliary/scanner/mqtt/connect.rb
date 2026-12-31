@@ -45,21 +45,42 @@ class MetasploitModule < Msf::Auxiliary
     connect
     client = Rex::Proto::MQTT::Client.new(sock, client_opts)
     connect_res = client.connect
-    client.disconnect
+    disconnect_mqtt_client(client)
+    unless connect_res.respond_to?(:return_code) && !connect_res.return_code.nil?
+      vprint_error("Unexpected MQTT response: #{connect_res.class}")
+      return nil
+    end
+
     connect_res.return_code.zero?
+  rescue ::EOFError, Errno::ENOTCONN, Errno::EPIPE, Errno::ECONNRESET, Rex::ConnectionError, ::Timeout::Error, ::MQTT::ProtocolException => e
+    vprint_error(e.message)
+    nil
+  ensure
+    safe_disconnect
+  end
+
+  def disconnect_mqtt_client(client)
+    client.disconnect
+  rescue ::EOFError, Errno::ENOTCONN, Errno::EPIPE, Errno::ECONNRESET, ::IOError, Rex::ConnectionError => e
+    vprint_error(e.message)
+  end
+
+  def safe_disconnect
+    disconnect
+  rescue ::EOFError, Errno::ENOTCONN, Errno::EPIPE, Errno::ECONNRESET, ::IOError, Rex::ConnectionError => e
+    vprint_error(e.message)
   end
 
   def default_login
-    vprint_status("Testing without credentials")
-    if test_login('', '')
-      print_good("Does not require authentication")
-    end
+    vprint_status('Testing without credentials')
+    res = test_login('', '')
+    print_good('Does not require authentication') if res
+    res
   end
 
   def run_host(_ip)
-    unless default_login
-      brute
-    end
+    res = default_login
+    brute if res == false
   end
 
   def brute
