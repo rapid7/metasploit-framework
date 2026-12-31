@@ -74,29 +74,36 @@ class MetasploitModule < Msf::Auxiliary
       end
 
       cnt = 0
-      del = 10
-      sts = Time.now.to_i
-      loop do
-        received = false
-        socks.each_value do |sock|
-          while (r = sock.timed_recvfrom(65535, received ? 0.01 : del))
-            received = true
-            parse_reply([r[0], r[1][3], r[1][1]])
+      del = 10.0
+      deadline = Time.now.to_f + 15.0
+      until socks.empty?
+        remaining = deadline - Time.now.to_f
+        break if remaining <= 0 || cnt > run_batch_size
 
-            # Prevent an indefinite loop if the targets keep replying
-            cnt += 1
-            break if cnt > run_batch_size
+        wait = [del, remaining].min
+        fd_map = socks.values.to_h { |sock| [sock.fd, sock] }
+        ready, = ::IO.select(fd_map.keys, nil, nil, wait)
+        break unless ready
 
-            # Escape after 15 seconds regardless of batch size
-            break if ((sts + 15) < Time.now.to_i)
+        # Read one datagram per ready socket per round so one family cannot exhaust cnt.
+        ready.each do |fd|
+          sock = fd_map[fd]
+          r = sock.timed_recvfrom(65535, 0)
+          next unless r
 
-            del = 1.0
-          end
-          break if cnt > run_batch_size || ((sts + 15) < Time.now.to_i)
+          parse_reply([r[0], r[1][3], r[1][1]])
+
+          # Prevent an indefinite loop if the targets keep replying
+          cnt += 1
+          break if cnt > run_batch_size
+
+          # Escape after 15 seconds regardless of batch size
+          break if Time.now.to_f >= deadline
+
+          del = 1.0
         end
 
-        break unless received
-        break if cnt > run_batch_size || ((sts + 15) < Time.now.to_i)
+        break if cnt > run_batch_size
       end
     rescue ::Interrupt
       raise $!
