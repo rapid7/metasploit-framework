@@ -149,6 +149,15 @@ RSpec.describe Msf::Post::File do
       expect(subject.exists?(path)).to be(true)
     end
 
+    it 'avoids test -e on Solaris sessions in exist? and its exists? alias' do
+      allow(session).to receive(:platform).and_return('solaris')
+      expected_cmd = "(test -f #{escaped_path} || test -d #{escaped_path} || test -c #{escaped_path} || test -b #{escaped_path} || test -p #{escaped_path} || (test ! -h #{escaped_path} && ls -d -- #{escaped_path} >/dev/null 2>&1)) && echo true"
+      expect(subject).to receive(:cmd_exec).with(expected_cmd).twice.and_return('true')
+
+      expect(subject.exist?(path)).to be(true)
+      expect(subject.exists?(path)).to be(true)
+    end
+
     it 'POSIX-escapes the raw path passed to readable? at the final command boundary' do
       allow(subject).to receive(:exists?).with(path).and_return(true)
       allow(Rex::Text).to receive(:rand_text_alpha).with(8).and_return('ReadTest')
