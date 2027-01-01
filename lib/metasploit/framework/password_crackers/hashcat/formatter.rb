@@ -92,6 +92,16 @@ module Metasploit
               when /mysql-sha1/
                 # lowercase, and remove the first character if its a *
                 return "#{cred.id}:#{cred.private.data.downcase.sub('*', '')}"
+              when 'mysql-caching-sha2'
+                # hash-mode: 7401
+                # $A$<cost hex>$<20-byte salt><43-char digest> ->
+                # $mysql$A$<cost decimal>*<hex salt>*<hex digest>
+                if cred.private.data =~ %r{\A\$A\$([\da-fA-F]{3})\$([^$]{20})([./0-9A-Za-z]{43})\z}
+                  cost = Regexp.last_match(1).to_i(16)
+                  salt = Regexp.last_match(2).unpack1('H*').upcase
+                  digest = Regexp.last_match(3).unpack1('H*').upcase
+                  return "#{cred.id}:$mysql$A$#{format('%03d', cost)}*#{salt}*#{digest}"
+                end
               when /md5|des|bsdi|crypt|bf/, /mssql|mssql05|mssql12|mysql/, /sha256|sha-256/,
                   /sha512|sha-512/, /xsha|xsha512|PBKDF2-HMAC-SHA512/,
                   /mediawiki|phpass|PBKDF2-HMAC-SHA1/,

@@ -174,6 +174,7 @@ class Creds
     print_line "    MSSQL 2012/2014   : mssql12"
     print_line "    MySQL < 4.1       : mysql"
     print_line "    MySQL >= 4.1      : mysql-sha1"
+    print_line "    MySQL 8+ ($A$)    : mysql-caching-sha2"
     print_line "    Oracle            : des,oracle"
     print_line "    Oracle 11         : raw-sha1,oracle11"
     print_line "    Oracle 11 (H type): dynamic_1506"

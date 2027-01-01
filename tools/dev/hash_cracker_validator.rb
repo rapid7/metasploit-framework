@@ -209,7 +209,7 @@ def windows_hashes_and_regex_hashcat_compat
   return creds_command, creds_expected_output_regex
 end
 
-def sql_hashes_and_regex_hashcat_compat
+def sql_hashes_and_regex_common
   creds_command = ''
   creds_expected_output_regex = []
   creds_command << ' creds add user:mssql05_toto hash:0x01004086CEB6BF932BC4151A1AF1F13CD17301D70816A8886908 jtr:mssql05;'
@@ -240,18 +240,19 @@ def sql_hashes_and_regex_hashcat_compat
   return creds_command, creds_expected_output_regex
 end
 
+def sql_hashes_and_regex_hashcat_compat
+  creds_command, creds_expected_output_regex = sql_hashes_and_regex_common
+  creds_command << ' creds add user:mysql-caching-sha2_hashcat hash:\$A\$005\$MetasploitTestSalt012/9dFda.WeWrneqLyyFQj4Zv5QZPvTGKIdFa6uHxqYA jtr:mysql-caching-sha2;'
+  creds_expected_output_regex << %r{mysql-caching-sha2_hashcat\s+\$A\$005\$MetasploitTestSalt012/9dFda\.WeWrneqLyyFQj4Zv5QZPvTGKIdFa6uHxqYA\s+Nonreplayable hash\s+mysql-caching-sha2\s+hashcat$}
+  return creds_command, creds_expected_output_regex
+end
+
 def sql_hashes_and_regex_john_compat
-  creds_command = ''
-  creds_expected_output_regex = []
-  cred_temp, regex_temp = sql_hashes_and_regex_hashcat_compat
-  creds_command << cred_temp
-  creds_expected_output_regex += regex_temp
+  creds_command, creds_expected_output_regex = sql_hashes_and_regex_common
   creds_command << ' creds add user:simon hash:4F8BC1809CB2AF77 jtr:des,oracle;'
   creds_expected_output_regex << /simon\s+4F8BC1809CB2AF77\s+Nonreplayable hash\s+des,oracle\s+A$/
   creds_command << ' creds add user:SYSTEM hash:9EEDFA0AD26C6D52 jtr:des,oracle;'
   creds_expected_output_regex << /SYSTEM\s+9EEDFA0AD26C6D52\s+Nonreplayable hash\s+des,oracle\s+THALES$/
-  creds_command << cred_temp
-  creds_expected_output_regex += regex_temp
   return creds_command, creds_expected_output_regex
 end
 
@@ -401,6 +402,7 @@ File.open(pot_file, 'w') do |file|
 
     # --- sql hashes (hashcat format) ---
     '5ad8f88516bd021dd43f171e2c785c69f8e54adb:tere', # mysql-sha1 (hashcat format)
+    '$mysql$A$005*4D65746173706C6F69745465737453616C743031*322F39644664612E576557726E65714C797946516A345A7635515A507654474B4964466136754878715941:hashcat', # mysql-caching-sha2 (hashcat format)
 
     # --- osx hashes (hashcat format) ---
     '648742485c9b0acd786a233b2330197223118111b481abfa0ab8b3e8ede5f014fc7c523991c007db6882680b09962d16fd9c45568260531bdb34804a5e31c22b4cfeb32d:hashcat', # xsha512

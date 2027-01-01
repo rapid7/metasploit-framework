@@ -166,6 +166,18 @@ RSpec.describe Metasploit::Framework::Hashes do
     end
   end
 
+  describe 'identify_mysql_caching_sha2' do
+    it 'returns mysql-caching-sha2' do
+      hash = described_class.identify_hash('$A$005$MetasploitTestSalt012/9dFda.WeWrneqLyyFQj4Zv5QZPvTGKIdFa6uHxqYA')
+      expect(hash).to eq('mysql-caching-sha2')
+    end
+
+    it 'returns mysql-caching-sha2 for a salt that contains non-printable bytes' do
+      hash = "$A$005$(bJ5F;]J\x1FO[&#\x01\x1EF\x1C]T[FxJsWHiQcBQPbGDesC8iICji9hNZasSeG6JhAFrTSX8".b
+      expect(described_class.identify_hash(hash)).to eq('mysql-caching-sha2')
+    end
+  end
+
   describe 'identify_lanman' do
     it 'returns lm' do
       hash = described_class.identify_hash('E52CAC67419A9A224A3B108F3FA6CB6D:8846F7EAEE8FB117AD06BDD830B7586C')

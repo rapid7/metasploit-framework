@@ -21,10 +21,13 @@ class MetasploitModule < Msf::Auxiliary
         Due to the complexity of some of the hash types, they can be very slow.  Setting the
         ITERATION_TIMEOUT is highly recommended.
         MSSQL is 131, 132, and 1731 in hashcat.
-        MYSQL is 200, and 300 in hashcat.
+        MYSQL is 200, 300, and 7401 in hashcat (7401 is hashcat only).
         ORACLE is 112, and 12300 in hashcat.
         POSTGRES is 12 in hashcat.
       ),
+      # theLightCosine - module implementation
+      # hdm - module implementation
+      # h00die - hashcat integration (research)
       'Author' => [
         'theLightCosine',
         'hdm',
@@ -39,8 +42,8 @@ class MetasploitModule < Msf::Auxiliary
       'DefaultAction' => 'auto',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
-        'SideEffects' => [],
-        'Reliability' => []
+        'SideEffects' => [ARTIFACTS_ON_DISK],
+        'Reliability' => [REPEATABLE_SESSION]
       }
     )
 
@@ -129,6 +132,8 @@ class MetasploitModule < Msf::Auxiliary
     if datastore['MYSQL']
       hash_types_to_crack << 'mysql'
       hash_types_to_crack << 'mysql-sha1'
+      # John the Ripper has no format for MySQL 8 caching_sha2_password hashes
+      hash_types_to_crack << 'mysql-caching-sha2' if @cracker_type == 'hashcat'
     end
     if datastore['ORACLE']
       # dynamic_1506 is oracle 11/12's H field, MD5.

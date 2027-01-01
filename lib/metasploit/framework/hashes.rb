@@ -86,6 +86,8 @@ module Metasploit
           return 'mysql' # mysql323 (pre 4.1)
         when hash.start_with?('*') && hash.length == 41
           return 'mysql-sha1' # mysql 4.1+
+        when hash.start_with?('$A$') && hash.length == 70 && hash =~ %r{\A\$A\$[\da-fA-F]{3}\$[^$]{20}[./0-9A-Za-z]{43}\z}
+          return 'mysql-caching-sha2' # mysql 8 caching_sha2_password
         when hash.start_with?('md5') && hash.length == 35
           return 'postgres'
         when hash =~ /^[\da-fA-F]{16}$/

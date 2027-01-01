@@ -62,6 +62,10 @@ RSpec.describe Metasploit::Framework::PasswordCracker::Cracker do
     it 'returns 1000 for nt' do
       expect(cracker.jtr_format_to_hashcat_format('nt')).to eq '1000'
     end
+
+    it 'returns 7401 for mysql-caching-sha2' do
+      expect(cracker.jtr_format_to_hashcat_format('mysql-caching-sha2')).to eq '7401'
+    end
   end
 
   describe '#john_nolog_format' do

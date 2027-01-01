@@ -16,8 +16,14 @@ class MetasploitModule < Msf::Auxiliary
           This module extracts the usernames and encrypted password
         hashes from a MySQL server and stores them for later cracking.
       ),
+      # theLightCosine - module implementation
       'Author' => ['theLightCosine'],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [ARTIFACTS_ON_DISK],
+        'Reliability' => [REPEATABLE_SESSION]
+      }
     )
   end
 
@@ -90,7 +96,6 @@ class MetasploitModule < Msf::Auxiliary
 
     credential_data = {
       origin_type: :service,
-      jtr_format: 'mysql,mysql-sha1',
       module_fullname: self.fullname,
       private_type: :nonreplayable_hash
     }
@@ -99,9 +104,19 @@ class MetasploitModule < Msf::Auxiliary
 
     if res.size > 0
       res.each do |row|
-        credential_data[:username] = row[0]
-        credential_data[:private_data] = row[1]
-        print_good("Saving HashString as Loot: #{row[0]}:#{row[1]}")
+        username = row[0]
+        hash_string = row[1].to_s
+        jtr_format = Metasploit::Framework::Hashes.identify_hash(hash_string)
+
+        if jtr_format.empty?
+          vprint_status("Skipping #{username}: unsupported or empty password hash")
+          next
+        end
+
+        credential_data[:username] = username
+        credential_data[:private_data] = hash_string
+        credential_data[:jtr_format] = jtr_format
+        print_good("Saving HashString as Loot: #{username}:#{printable_hash(hash_string)}")
         credential_core = create_credential(credential_data)
         login_data = {
           core: credential_core,
@@ -111,5 +126,13 @@ class MetasploitModule < Msf::Auxiliary
         create_credential_login(login_data)
       end
     end
+  end
+
+  private
+
+  # Renders non-printable bytes in a hash as escapes so control characters
+  # from a MySQL salt do not corrupt console output.
+  def printable_hash(hash)
+    hash.each_byte.map { |byte| byte.between?(0x20, 0x7e) ? byte.chr : format('\\x%02x', byte) }.join
   end
 end
