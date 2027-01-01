@@ -85,6 +85,7 @@ This section will cover the differences between the two crackers.  This is not a
 | postgres                    | dynamic_1034                                           | 12                                                          
 | mysql                       | mysql                                                  | 200                                                         
 | mysql-sha1                  | mysql-sha1                                             | 300                                                         
+| mysql-caching-sha2          |                                                        | 7401
 | sha512($p.$s) - vmware ldap | dynamic_82                                             | 1710                                                        
 | md5 (raw, unicode)          | Raw-MD5u                                               | 30 (with an empty salt)                                     
 | NetNTLMv1                   | netntlm                                                | 5500                                                        

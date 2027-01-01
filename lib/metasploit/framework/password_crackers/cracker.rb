@@ -188,6 +188,8 @@ module Metasploit
             '200'
           when 'mysql-sha1'
             '300'
+          when 'mysql-caching-sha2'
+            '7401'
           when 'PBKDF2-HMAC-SHA512' # osx 10.8+
             '7100'
           # osx
