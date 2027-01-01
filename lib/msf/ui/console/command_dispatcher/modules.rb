@@ -1421,8 +1421,18 @@ module Msf
               end
             end
 
-            return dangerzone_modules_to_codenames(res.sort) if dangerzone_active?
-            return res.uniq.sort
+            res = dangerzone_modules_to_codenames(res) if dangerzone_active?
+            prefix = str.downcase
+            matches = res.filter_map do |name|
+              next unless name.downcase.start_with?(prefix)
+
+              separator = name.index('/', str.length)
+              separator ? name[0..separator] : name
+            end.uniq.sort
+
+            # Leave the cursor at the end of a directory so the next Tab can descend into it.
+            ::Readline.completion_append_character = nil if matches.one? && matches.first.end_with?('/')
+            matches
           end
 
           def print_april_fools_module_use
