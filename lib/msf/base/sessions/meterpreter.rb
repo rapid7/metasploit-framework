@@ -492,7 +492,7 @@ class Meterpreter < Rex::Post::Meterpreter::Client
     # Meterpreter returns UTF-8 text in binary strings. Keep printable
     # characters while replacing invalid bytes and terminal control characters.
     info = "#{username.to_s.b} @ #{sysinfo['Computer'].to_s.b}"
-    self.info = info.force_encoding(Encoding::UTF_8).scrub('_').gsub(/[[:cntrl:]]+/, '_')
+    self.info = info.force_encoding(::Encoding::UTF_8).scrub('_').gsub(/[[:cntrl:]]+/, '_')
   end
 
   def guess_target_platform(os)
