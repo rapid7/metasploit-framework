@@ -9,6 +9,33 @@ RSpec.describe Msf::Sessions::Meterpreter do
 
   subject(:meterpreter) { described_class.new(StringIO.new(""), skip_ssl: true) }
 
+  describe '#update_session_info' do
+    let(:username) { 'AUTORITE NT\\Système'.b }
+    let(:computer) { 'Hôte'.b }
+
+    before do
+      config = double('system configuration', getuid: username, sysinfo: { 'Computer' => computer })
+      meterpreter.register_extension_alias('sys', double('system extension', config: config))
+    end
+
+    it 'preserves printable UTF-8 in the session label' do
+      meterpreter.update_session_info
+
+      expect(meterpreter.info).to eq('AUTORITE NT\Système @ Hôte')
+    end
+
+    context 'with malformed UTF-8 and control characters' do
+      let(:username) { "caf\xC3\xA9\xFF".b }
+      let(:computer) { "host\e\n".b }
+
+      it 'replaces unsafe characters while preserving valid UTF-8' do
+        meterpreter.update_session_info
+
+        expect(meterpreter.info).to eq('café_ @ host_')
+      end
+    end
+  end
+
   let(:v6_gateway) { "2607:f8b0:4004:0802::1014" }
   let(:v4_gateway) { "192.168.3.1" }
 
