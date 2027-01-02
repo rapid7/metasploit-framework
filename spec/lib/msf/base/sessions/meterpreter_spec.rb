@@ -223,4 +223,32 @@ RSpec.describe Msf::Sessions::Meterpreter do
     end
   end
 
+  describe '#run_cmd' do
+    let(:console) { subject.console }
+    let(:original_output) { Rex::Ui::Text::Output::Buffer.new }
+    let(:temporary_output) { Rex::Ui::Text::Output::Buffer.new }
+
+    before do
+      console.send(:output=, original_output)
+    end
+
+    it 'temporarily attaches output_object and restores console.output on completion' do
+      seen_output = nil
+      allow(console).to receive(:run_single).with('sysinfo') do
+        seen_output = console.output
+        true
+      end
+
+      expect(subject.run_cmd('sysinfo', temporary_output)).to be(true)
+      expect(seen_output).to eq(temporary_output)
+      expect(console.output).to eq(original_output)
+    end
+
+    it 'restores console.output even when run_single raises an error' do
+      allow(console).to receive(:run_single).and_raise(RuntimeError, 'boom')
+
+      expect { subject.run_cmd('sysinfo', temporary_output) }.to raise_error(RuntimeError, 'boom')
+      expect(console.output).to eq(original_output)
+    end
+  end
 end
