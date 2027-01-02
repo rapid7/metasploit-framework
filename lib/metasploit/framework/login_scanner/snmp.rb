@@ -17,6 +17,8 @@ module Metasploit
         DEFAULT_PROTOCOL = 'udp'.freeze
         DEFAULT_VERSION = '1'.freeze
         DEFAULT_QUEUE_SIZE = 100
+        SYS_DESCR_OID = '1.3.6.1.2.1.1.1.0'.freeze
+        SNMP_GET_RESPONSE_TAG = 2
         LIKELY_PORTS = [ 161, 162 ].freeze
         LIKELY_SERVICE_NAMES = [ 'snmp' ].freeze
         PRIVATE_TYPES = [ :password ].freeze
@@ -138,12 +140,13 @@ module Metasploit
               version: result[:snmp_version],
               community: result[:community],
               type: 'write',
-              data: result[:proof]
+              data: result[:proof],
+              write_probe: true
             )
           end
 
           # Catch any stragglers
-          process_logins(final: true)
+          process_logins(final: true, write_probe: true)
 
           # Mark any results from our write scan as read-write in our found credentials
           queued_results.select { |r| [0, 17].include? r[:snmp_error] }.map { |r| r[:community] }.uniq.each do |c|
@@ -187,7 +190,7 @@ module Metasploit
 
           return if self.queued_credentials.empty?
 
-          process_responses(0.01)
+          process_responses(0.01, write_probe: opts[:write_probe])
 
           until self.queued_credentials.empty?
             action, community, version, data = self.queued_credentials.pop
@@ -199,7 +202,7 @@ module Metasploit
             end
             sleep_between_attempts
           end
-          process_responses(1.0)
+          process_responses(1.0, write_probe: opts[:write_probe])
         end
 
         def recv_wrapper(sock, max_size, timeout)
@@ -219,9 +222,16 @@ module Metasploit
           res
         end
 
-        # Process any responses on the UDP socket and queue the results
-        def process_responses(timeout = 1.0)
-          queue = []
+        # Process any responses on the socket and queue matching login results.
+        # When +write_probe+ is false (read phase), responses with a non-zero
+        # error status or blank sysDescr.0 proof are ignored; when true (write
+        # probe phase), error responses such as noWritable (17) are kept so
+        # callers can distinguish read-write access.
+        #
+        # @param timeout [Float] Socket receive timeout in seconds.
+        # @param write_probe [Boolean] Whether responses come from a write probe.
+        # @return [void]
+        def process_responses(timeout = 1.0, write_probe: false)
           while (res = recv_wrapper(sock, 65535, timeout))
 
             # Ignore invalid responses
@@ -230,11 +240,9 @@ module Metasploit
             # Ignore empty responses
             next if !(res[0] && !res[0].empty?)
 
-            # Trim the IPv6-compat prefix off if needed
-            shost = res[1].sub(/^::ffff:/, '')
-
             response = parse_snmp_response(res[0])
             next unless response
+            next if !write_probe && (response[:error] != 0 || response[:proof].strip.empty?)
 
             self.queued_results << {
               community: response[:community],
@@ -307,7 +315,7 @@ module Metasploit
               OpenSSL::ASN1::Integer(0),
               OpenSSL::ASN1::Sequence([
                 OpenSSL::ASN1::Sequence([
-                  OpenSSL::ASN1.ObjectId('1.3.6.1.2.1.1.1.0'),
+                  OpenSSL::ASN1.ObjectId(SYS_DESCR_OID),
                   OpenSSL::ASN1.Null(nil)
                 ])
               ]),
@@ -327,7 +335,7 @@ module Metasploit
               OpenSSL::ASN1::Integer(0),
               OpenSSL::ASN1::Sequence([
                 OpenSSL::ASN1::Sequence([
-                  OpenSSL::ASN1.ObjectId('1.3.6.1.2.1.1.1.0'),
+                  OpenSSL::ASN1.ObjectId(SYS_DESCR_OID),
                   OpenSSL::ASN1::OctetString(data)
                 ])
               ]),
@@ -335,51 +343,56 @@ module Metasploit
           ]).to_der
         end
 
-        # Parse a SNMP reply from a packet and return a response hash or nil
+        # Parse an SNMPv1/v2c GetResponse message (RFC 1157 / RFC 1901 / RFC 3416)
+        # for sysDescr.0 and return a normalized response hash or nil.
+        #
+        # @param pkt [String] Raw DER-encoded SNMP packet bytes.
+        # @return [Hash, nil] Parsed fields (+:error+, +:community+, +:proof+, +:version+), or nil if invalid.
         def parse_snmp_response(pkt)
-          asn = begin
-            OpenSSL::ASN1.decode(pkt)
-          rescue StandardError
-            nil
-          end
-          return if !asn
+          asn = OpenSSL::ASN1.decode(pkt)
+          return unless asn.is_a?(OpenSSL::ASN1::Sequence)
 
-          snmp_vers = begin
-            asn.value[0].value.to_i
-          rescue StandardError
-            nil
-          end
-          snmp_comm = begin
-            asn.value[1].value
-          rescue StandardError
-            nil
-          end
-          snmp_error = begin
-            asn.value[2].value[1].value.to_i
-          rescue StandardError
-            nil
-          end
-          snmp_data = begin
-            asn.value[2].value[3].value[0]
-          rescue StandardError
-            nil
-          end
-          snmp_oid = begin
-            snmp_data.value[0].value
-          rescue StandardError
-            nil
-          end
-          snmp_info = begin
-            snmp_data.value[1].value.to_s
-          rescue StandardError
-            nil
-          end
+          # SNMP Message: SEQUENCE { version INTEGER, community OCTET STRING, data ANY } (RFC 1157 / RFC 1901)
+          version_asn = asn.value[0]
+          comm_asn = asn.value[1]
+          pdu = asn.value[2]
+          return unless version_asn.is_a?(OpenSSL::ASN1::Integer) && comm_asn.is_a?(OpenSSL::ASN1::OctetString)
+          # GetResponse-PDU / Response-PDU uses context-specific tag [2] (RFC 1157 Sec. 4.1 / RFC 3416 Sec. 3)
+          return unless pdu&.tag_class == :CONTEXT_SPECIFIC && pdu.tag == SNMP_GET_RESPONSE_TAG
+          return unless pdu.value.is_a?(Array)
 
-          return if !(snmp_error && snmp_comm && snmp_data && snmp_oid && snmp_info)
+          error_asn = pdu.value[1]
+          varbind_list = pdu.value[3]&.value
+          return unless error_asn.is_a?(OpenSSL::ASN1::Integer) && varbind_list.is_a?(Array)
 
-          snmp_vers = snmp_vers == 0 ? '1' : '2c'
+          snmp_data = varbind_list.first
+          return unless snmp_data.is_a?(OpenSSL::ASN1::Sequence) && snmp_data.value.is_a?(Array)
+          return unless snmp_data.value[0].is_a?(OpenSSL::ASN1::ObjectId)
 
-          { error: snmp_error, community: snmp_comm, proof: snmp_info, version: snmp_vers }
+          snmp_oid = snmp_data.value[0].value
+          snmp_val = snmp_data.value[1]
+          return unless snmp_oid == SYS_DESCR_OID && valid_sys_descr_asn1?(snmp_val)
+
+          snmp_vers = version_asn.value.to_i == 0 ? '1' : '2c'
+
+          {
+            error: error_asn.value.to_i,
+            community: comm_asn.value.to_s,
+            proof: snmp_val.value.to_s,
+            version: snmp_vers
+          }
+        rescue StandardError
+          nil
+        end
+
+        # Validate that a decoded sysDescr.0 varbind value is an ASN.1 OCTET STRING.
+        # RFC 3418 defines sysDescr as DisplayString (an OCTET STRING per RFC 2579),
+        # so Null, SNMPv2c context-specific exceptions, OIDs, and APPLICATION tags are rejected.
+        #
+        # @param asn_value [OpenSSL::ASN1::ASN1Data, nil] Decoded ASN.1 varbind value.
+        # @return [Boolean] True if +asn_value+ is an +OpenSSL::ASN1::OctetString+ with universal tag class.
+        def valid_sys_descr_asn1?(asn_value)
+          asn_value.is_a?(OpenSSL::ASN1::OctetString) && asn_value.tag_class == :UNIVERSAL
         end
 
         # Create a new socket for this scanner
