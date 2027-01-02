@@ -121,6 +121,15 @@ RSpec.describe Rex::Proto::X11::Extension do
         expect(reparsed.extension).to eq('BIG-REQUESTS')
         expect(reparsed.extension_length).to eq(12)
       end
+
+      it 'aligns padding using extension_length when the name includes trailing NUL bytes' do
+        packet = [98, 0, 5, 10, 0].pack('CCvvv') + "XKEYBOARD\0" + "\x00\x00"
+        io = StringIO.new(packet)
+        request = Rex::Proto::X11::Extension::X11QueryExtensionRequest.read(io)
+        expect(request.extension).to eq('XKEYBOARD')
+        expect(request.extension_length).to eq(10)
+        expect(io.pos).to eq(20)
+      end
     end
   end
 

@@ -29,7 +29,7 @@ module Rex::Proto::X11::Extension
     uint16 :extension_length, initial_value: -> { extension.to_s.gsub(/\x00+\z/, '').length } # cut off the \x00 padding
     uint16 :pad1, initial_value: 0 # seems to possibly be a counter for how many times this has been called
     string :extension, read_length: :extension_length, trim_padding: true
-    string :pad2, length: -> { (4 - (extension.length % 4)) % 4 }
+    string :pad2, length: -> { (4 - (extension_length % 4)) % 4 }
 
     def do_write(io)
       trimmed = extension.to_s.gsub(/\x00+\z/, '')
