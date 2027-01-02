@@ -82,6 +82,8 @@ class MetasploitModule < Msf::Auxiliary
     @read_timeout = datastore['READ_TIMEOUT'] || 600
 
     entries_returned = 0
+    @ldap_search_failed = false
+    @ldap_search_timed_out = false
 
     ldap_connect do |ldap|
       validate_bind_success!(ldap)
@@ -117,7 +119,9 @@ class MetasploitModule < Msf::Auxiliary
     end
 
     # Safe if server did not return anything
-    unless (entries_returned > 0)
+    unless entries_returned > 0
+      fail_with(Failure::UnexpectedReply, 'LDAP search failed') if @ldap_search_failed
+      fail_with(Failure::TimeoutExpired, 'The timeout expired while searching directory') if @ldap_search_timed_out
       fail_with(Failure::NotVulnerable, 'Server did not return any data, seems to be safe')
     end
   rescue Timeout::Error
@@ -129,11 +133,14 @@ class MetasploitModule < Msf::Auxiliary
   def ldap_search(ldap, base_dn, args)
     entries_returned = 0
     creds_found = 0
+    search_completed = false
     def_args = {
       return_result: false,
       scope: Net::LDAP::SearchScope_WholeSubtree,
-      # build a filter that searches for any object that contains at least one of the attributes we're interested in
-      filter: "(|#{password_attributes.map { "(#{_1}=*)" }.join})"
+      # build a filter that searches for any object that contains at least one of the attributes we're interested in.
+      # msds-managedpassword must be excluded here because AD rejects (msds-managedpassword=*) with WRONG_MATCH_OPER;
+      # it is queried separately via (objectClass=msDS-GroupManagedServiceAccount).
+      filter: "(|#{(password_attributes - ['msds-managedpassword']).map { "(#{_1}=*)" }.join})"
     }
 
     begin
@@ -147,15 +154,23 @@ class MetasploitModule < Msf::Auxiliary
             end
           end
         end
+        search_completed = true
       end
     rescue Timeout::Error
+      @ldap_search_timed_out = true
       print_error("Host timeout reached while searching '#{base_dn}'")
       return entries_returned
     ensure
       if entries_returned > 0
         print_status("Found #{entries_returned} entries and #{creds_found} credentials in '#{base_dn}'.")
-      elsif ldap.get_operation_result.code == 0
-        print_error("No entries returned for '#{base_dn}'.")
+      elsif search_completed
+        op_result = ldap.get_operation_result
+        if op_result.code == 0
+          print_error("No entries returned for '#{base_dn}'.")
+        else
+          @ldap_search_failed = true
+          print_error("LDAP search failed for '#{base_dn}': #{op_result.message} (code #{op_result.code})#{op_result.error_message.present? ? " - #{op_result.error_message}" : ''}")
+        end
       end
     end
 
