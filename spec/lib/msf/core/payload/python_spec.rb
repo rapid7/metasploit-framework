@@ -71,5 +71,45 @@ RSpec.describe Msf::Payload::Python do
         expect(stub.lines).to all(start_with("\t\t"))
       end
     end
+
+    context 'when ssl_version is TLS1.2' do
+      subject(:stub) { described_class.ssl_wrap_socket_stub('so', 's', ssl_version: 'TLS1.2') }
+
+      it 'returns exactly three lines' do
+        expect(stub.lines.length).to eq(3)
+      end
+
+      it 'passes ssl.PROTOCOL_TLSv1_2 to the legacy ssl.wrap_socket call' do
+        expect(stub.lines[1]).to include('ssl.wrap_socket(so,ssl_version=ssl.PROTOCOL_TLSv1_2)')
+      end
+
+      it 'pins minimum_version and maximum_version to ssl.TLSVersion.TLSv1_2 on SSLContext' do
+        expect(stub.lines.last).to include("setattr(c,'minimum_version',ssl.TLSVersion.TLSv1_2)")
+        expect(stub.lines.last).to include("setattr(c,'maximum_version',ssl.TLSVersion.TLSv1_2)")
+      end
+
+      it 'sets check_hostname before verify_mode' do
+        expect(stub.index('check_hostname')).to be < stub.index('verify_mode')
+      end
+    end
+
+    context 'when ssl_version is TLS1.1' do
+      subject(:stub) { described_class.ssl_wrap_socket_stub('so', 's', ssl_version: 'TLS1.1') }
+
+      it 'pins TLSv1_1 on both legacy and SSLContext paths' do
+        expect(stub.lines[1]).to include('ssl_version=ssl.PROTOCOL_TLSv1_1')
+        expect(stub.lines.last).to include("setattr(c,'minimum_version',ssl.TLSVersion.TLSv1_1)")
+        expect(stub.lines.last).to include("setattr(c,'maximum_version',ssl.TLSVersion.TLSv1_1)")
+      end
+    end
+
+    context 'when ssl_version is Auto' do
+      subject(:stub) { described_class.ssl_wrap_socket_stub('so', 's', ssl_version: 'Auto') }
+
+      it 'does not pin a specific TLS version' do
+        expect(stub).not_to include('TLSVersion')
+        expect(stub).not_to include('ssl_version=')
+      end
+    end
   end
 end

