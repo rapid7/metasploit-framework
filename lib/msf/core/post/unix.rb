@@ -35,10 +35,16 @@ module Msf::Post::Unix
         break
       end
     }
-    cmd_out = read_file(etc_passwd).split("\n")
-    cmd_out.each do |l|
+    return users unless etc_passwd
+
+    content = read_file(etc_passwd)
+    return users unless content
+
+    content.split("\n").each do |l|
+      next if l.strip.empty? || l.start_with?('#')
+
       entry = {}
-      user_field = l.split(":")
+      user_field = l.split(':')
       entry[:name] = user_field[0]
       entry[:uid] = user_field[2]
       entry[:gid] = user_field[3]
@@ -47,7 +53,7 @@ module Msf::Post::Unix
       entry[:shell] = user_field[6]
       users << entry
     end
-    return users
+    users
   end
 
   #
@@ -58,17 +64,21 @@ module Msf::Post::Unix
     groups = []
     group = '/etc/group'
     if file_exist?(group)
-      cmd_out = read_file(group).split("\n")
-      cmd_out.each do |l|
+      content = read_file(group)
+      return groups unless content
+
+      content.split("\n").each do |l|
+        next if l.strip.empty? || l.start_with?('#')
+
         entry = {}
-        user_field = l.split(":")
+        user_field = l.split(':')
         entry[:name] = user_field[0]
         entry[:gid] = user_field[2]
         entry[:users] = user_field[3]
         groups << entry
       end
     end
-    return groups
+    groups
   end
 
   #
@@ -80,18 +90,20 @@ module Msf::Post::Unix
     # get all user directories from /etc/passwd
     passwd = '/etc/passwd'
     if file_exist?(passwd)
-      read_file(passwd).each_line do |passwd_line|
-        user_dirs << passwd_line.split(':')[5]
+      read_file(passwd).to_s.each_line do |passwd_line|
+        home_dir = passwd_line.split(':')[5]
+        user_dirs << home_dir unless home_dir.nil? || home_dir.strip.empty?
       end
     end
 
     # also list other common places for home directories in the event that
     # the users aren't in /etc/passwd (LDAP, for example)
-    case session.platform
-    when 'osx'
-      user_dirs << cmd_exec('ls /Users').each_line.map { |l| "/Users/#{l.chomp}" }
-    else
-      user_dirs << cmd_exec('ls /home').each_line.map { |l| "/home/#{l.chomp}" }
+    base_dir = session.platform == 'osx' ? '/Users' : '/home'
+    if directory?(base_dir)
+      cmd_exec("ls #{base_dir}").to_s.each_line do |l|
+        name = l.chomp
+        user_dirs << "#{base_dir}/#{name}" unless name.empty?
+      end
     end
 
     user_dirs.flatten!
@@ -103,28 +115,36 @@ module Msf::Post::Unix
 
   #
   # It returns the username of the current user
-  # @return [String] with username
+  # @return [String, nil] with username
   #
   def whoami
-    shellpid = get_session_pid()
-    status = read_file("/proc/#{shellpid}/status")
-    status.each_line do |line|
-      split = line.split(":")
-      if split[0] == "Uid"
-        regex = /.*\s(.*)\s/
-        useridtmp = split[1]
-        userid = useridtmp[regex, 1]
-        uid = userid.to_s
-        passwd = read_file("/etc/passwd")
-        passwd.each_line do |line|
-          parts = line.split(":")
-          uid_passwd = parts[2].to_s
-          user = parts[0].to_s
-          if uid_passwd == uid
-            return user
+    shellpid = get_session_pid.to_s.strip
+    status = shellpid.empty? ? nil : read_file("/proc/#{shellpid}/status")
+    if status
+      status.each_line do |line|
+        split = line.split(':')
+        next unless split[0] == 'Uid'
+
+        uid_fields = split[1].to_s.split
+        uid = uid_fields[1] || uid_fields[0]
+        next unless uid&.match?(/\A\d+\z/)
+
+        passwd = read_file('/etc/passwd')
+        if passwd
+          passwd.each_line do |passwd_line|
+            parts = passwd_line.split(':')
+            return parts[0].to_s if parts[2].to_s == uid
           end
         end
       end
     end
+
+    %w[id\ -un whoami].each do |cmd|
+      output, success = cmd_exec_with_result(cmd)
+      user = output.to_s.strip
+      return user if success && !user.empty?
+    end
+
+    nil
   end
 end
