@@ -353,10 +353,10 @@ module Msf::DBManager::Import
     elsif (firstline.index("<NessusClientData>"))
       @import_filedata[:type] = "Nessus XML (v1)"
       return :nessus_xml
-    elsif firstline.starts_with?('{"template":')
+    elsif firstline.starts_with?('{"template":', '{"template-id":')
       @import_filedata[:type] = "Nuclei JSONL"
       return :nuclei_jsonl
-    elsif firstline.starts_with?('[{"template":')
+    elsif firstline.starts_with?('[{"template":', '[{"template-id":')
       @import_filedata[:type] = "Nuclei JSON"
       return :nuclei_json
     elsif (firstline.index("<SecScan ID="))
