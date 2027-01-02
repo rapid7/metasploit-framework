@@ -55,7 +55,7 @@ class MetasploitModule < Msf::Auxiliary
     datastore['WP_PASS']
   end
 
-  def check
+  def check_host(_ip)
     check_plugin_version_from_readme('subscribe-to-comments', '2.3')
   end
 

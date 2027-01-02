@@ -45,7 +45,7 @@ class MetasploitModule < Msf::Auxiliary
     )
   end
 
-  def check
+  def check_host(_ip)
     check_plugin_version_from_readme('duplicator_download', '1.3.27', '1.3.24')
   end
 
