@@ -905,4 +905,94 @@ RSpec.describe Rex::Proto::X11::Xkeyboard do
       end
     end
   end
+
+  describe 'X11LatchLockStateRequest' do
+    let(:latch_lock_state) do
+      "\x88\x05\x04\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+    end
+
+    context '#read' do
+      it 'reads LatchLockState request fields' do
+        request = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.read(latch_lock_state)
+        expect(request.xkeyboard_id).to eq(136)
+        expect(request.extension_minor).to eq(5)
+        expect(request.request_length).to eq(4)
+        expect(request.device_spec).to eq(256)
+        expect(request.lock_group).to eq(1)
+      end
+    end
+
+    context '#initialize' do
+      it 'serializes to the expected XKEYBOARD LatchLockState packet' do
+        request = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.new(xkeyboard_id: 136)
+        expect(request.to_binary_s).to eq(latch_lock_state)
+      end
+
+      it 'serializes and parses nonzero latch_group and group_latch at the expected XCB offsets' do
+        expected_bytes = "\x88\x05\x04\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x01\x01\x00".b
+        request = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.new(
+          xkeyboard_id: 136,
+          latch_group: 1,
+          group_latch: 1
+        )
+        expect(request.to_binary_s).to eq(expected_bytes)
+
+        parsed = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.read(expected_bytes)
+        expect(parsed.pad1).to eq(0)
+        expect(parsed.latch_group).to eq(1)
+        expect(parsed.group_latch).to eq(1)
+      end
+
+      it 'serializes and decodes negative group_latch values as signed int16' do
+        expected_bytes = "\x88\x05\x04\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\xff\xff".b
+        request = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.new(
+          xkeyboard_id: 136,
+          group_latch: -1
+        )
+        expect(request.to_binary_s).to eq(expected_bytes)
+
+        parsed = Rex::Proto::X11::Xkeyboard::X11LatchLockStateRequest.read(expected_bytes)
+        expect(parsed.group_latch).to eq(-1)
+      end
+    end
+  end
+
+  describe 'KEYCODES, SPECIAL_KEYS, and lookup helpers' do
+    it 'maps key names and characters to 8-bit X11 keycodes' do
+      expected = {
+        'a' => 0x26,
+        'A' => 0x26,
+        '5' => 0x0e,
+        '-' => 0x14,
+        '!' => 0x0a,
+        '*' => 0x11,
+        'f2' => 0x44,
+        'F12' => 0x60,
+        'enter' => 0x24,
+        'esc' => 0x09,
+        'lshift' => 0x32,
+        'alt' => 0x40,
+        'KEY_VOLUMEUP' => 0x7b,
+        'up' => 0x6f
+      }
+      expected.each do |input, code|
+        expect(described_class.keycode_for(input)).to eq(code)
+      end
+    end
+
+    it 'returns nil for unknown or nil inputs' do
+      expect(described_class.key_name_for(nil)).to be_nil
+      expect(described_class.keycode_for('nonexistent')).to be_nil
+    end
+
+    it 'keeps all KEYCODES within the 8-bit X11 range' do
+      expect(described_class::KEYCODES.values).to all(be_between(8, 255))
+    end
+
+    it 'maps all shifted symbols in KB_SHIFT_KEYS to valid keycodes' do
+      described_class::KB_SHIFT_KEYS.each do |ch|
+        expect(described_class.keycode_for(ch)).to be_a(Integer)
+      end
+    end
+  end
 end
