@@ -105,20 +105,23 @@ RSpec.describe Msf::RPC::RPC_Session do
 
   shared_examples 'interactive write' do
     let(:test_command) { 'help' }
+    let(:console) { instance_double(Rex::Ui::Text::DispatcherShell, run_single: true) }
+
+    before do
+      # The command runs on a background thread, so the console must always be stubbed
+      allow(session).to receive(:console).and_return(console)
+    end
 
     context 'when UI is not initialized' do
-      let(:console) do
-        instance_double(Rex::Ui::Text::DispatcherShell)
-      end
-
       before do
         allow(session).to receive(:user_output).once.and_return(nil)
         allow(session).to receive(:init_ui).and_invoke(init_ui_handler)
         allow(session).to receive(:interacting).and_return(false)
       end
 
-      it 'returns result: success' do
+      it 'returns result: success and runs the command on the console' do
         expect(response).to eq({ 'result' => 'success' })
+        wait_for_expect { expect(console).to have_received(:run_single).with(test_command) }
       end
     end
 
@@ -151,8 +154,9 @@ RSpec.describe Msf::RPC::RPC_Session do
           allow(session).to receive(:interacting).and_return(false)
         end
 
-        it 'returns result: success and pushes command to user_input' do
+        it 'returns result: success and runs the command on the console' do
           expect(response).to eq({ 'result' => 'success' })
+          wait_for_expect { expect(console).to have_received(:run_single).with(test_command) }
         end
       end
     end
