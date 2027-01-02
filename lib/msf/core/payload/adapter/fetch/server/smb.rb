@@ -17,18 +17,20 @@ module Msf::Payload::Adapter::Fetch::Server::SMB
       service_name: 'SMB'
     )
 
-    fetch_service = Rex::ServiceManager.start(
-      Rex::Proto::SMB::Server,
-      srvport,
-      srvhost,
-      {
-        'Msf'        => framework,
-        'MsfExploit' => self,
-      },
-      _determine_server_comm(srvhost),
-      gss_provider: ntlm_provider,
-      logger: logger
-    )
+    fetch_service = with_fetch_bind_error_handling(srvhost, srvport) do
+      Rex::ServiceManager.start(
+        Rex::Proto::SMB::Server,
+        srvport,
+        srvhost,
+        {
+          'Msf'        => framework,
+          'MsfExploit' => self,
+        },
+        _determine_server_comm(srvhost),
+        gss_provider: ntlm_provider,
+        logger: logger
+      )
+    end
 
     fetch_service.on_client_connect_proc = Proc.new { |client|
       on_client_connect(client)
