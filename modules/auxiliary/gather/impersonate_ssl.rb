@@ -62,6 +62,35 @@ class MetasploitModule < Msf::Auxiliary
     cert
   end
 
+  # OpenSSL refuses to serve certificates with smaller RSA keys at its default security level
+  MIN_RSA_BITS = 2048
+
+  # Generate a key of the same type and size as the one in the target certificate
+  def generate_matching_key(public_key)
+    case public_key
+    when OpenSSL::PKey::EC
+      OpenSSL::PKey::EC.generate(public_key.group.curve_name)
+    when OpenSSL::PKey::RSA
+      OpenSSL::PKey::RSA.new([public_key.n.num_bits, MIN_RSA_BITS].max)
+    else
+      print_warning("Unsupported key type in the target certificate, using a #{MIN_RSA_BITS} bit RSA key")
+      OpenSSL::PKey::RSA.new(MIN_RSA_BITS)
+    end
+  end
+
+  # Only the public half of a key, for any key type. Assigning the whole key to a
+  # certificate would make cert.public_key return the private key.
+  def public_key_of(key)
+    OpenSSL::PKey.read(key.public_to_der)
+  end
+
+  # Find the hash used to sign the target certificate, e.g. sha256WithRSAEncryption or ecdsa-with-SHA256.
+  # Uses SHA-256 when the name has no SHA-2 hash in it, such as SHA-1 or RSASSA-PSS signatures.
+  # SHA-512/224 and SHA-512/256 become SHA-512, because OpenSSL can't use them with EC keys.
+  def signature_hash(cert)
+    cert.signature_algorithm[/sha(?:224|256|384|512)/i]&.downcase || 'sha256'
+  end
+
   def run
     if !datastore['SSLServerNameIndication'].nil?
       sni = datastore['SSLServerNameIndication']
@@ -74,9 +103,13 @@ class MetasploitModule < Msf::Auxiliary
     if !datastore['PRIVKEY'].nil? && !datastore['CA_CERT'].nil?
       print_status('Signing generated certificate with provided PRIVATE KEY and CA Certificate')
       if !datastore['PRIVKEY_PASSWORD'].nil? && !datastore['PRIVKEY_PASSWORD'].empty?
-        ca_key = OpenSSL::PKey::RSA.new(File.read(datastore['PRIVKEY']), datastore['PRIVKEY_PASSWORD'])
+        ca_key = OpenSSL::PKey.read(File.read(datastore['PRIVKEY']), datastore['PRIVKEY_PASSWORD'])
       else
-        ca_key = OpenSSL::PKey::RSA.new(File.read(datastore['PRIVKEY']))
+        ca_key = OpenSSL::PKey.read(File.read(datastore['PRIVKEY']))
+      end
+      unless ca_key.is_a?(OpenSSL::PKey::RSA) || ca_key.is_a?(OpenSSL::PKey::EC)
+        print_error("PRIVKEY must be an RSA or EC key, not #{ca_key.oid}")
+        return
       end
       ca = OpenSSL::X509::Certificate.new(File.read(datastore['CA_CERT']))
     elsif !datastore['PRIVKEY'].nil? || !datastore['CA_CERT'].nil?
@@ -101,17 +134,7 @@ class MetasploitModule < Msf::Auxiliary
     print_status("Copying certificate from #{Rex::Socket.to_authority(rhost, rport)}\n#{cert.subject} ")
     vprint_status("Original Certificate Details\n\n#{cert.to_text}")
 
-    begin
-      keylength = /Key: \((\d+)/i.match(cert.signature_algorithm)[1] # Grab keylength from target cert
-    rescue StandardError
-      keylength = 1024
-    end
-
-    begin
-      hashtype = /Algorithm: (\w+)With/i.match(cert.to_text)[1] # Grab hashtype from target cert
-    rescue StandardError
-      hashtype = 'sha1'
-    end
+    hashtype = signature_hash(cert)
 
     new_cert = OpenSSL::X509::Certificate.new
     ef = OpenSSL::X509::ExtensionFactory.new
@@ -163,14 +186,14 @@ class MetasploitModule < Msf::Auxiliary
     end
 
     if !datastore['PRIVKEY'].nil? && !datastore['PRIVKEY'].empty?
-      new_cert.public_key = ca_key.public_key
+      new_cert.public_key = public_key_of(ca_key)
       ef.subject_certificate = ca
       ef.issuer_certificate = ca
       new_cert.issuer = ca.subject
       print_status("Using private key #{datastore['PRIVKEY']}")
     else
-      new_key = OpenSSL::PKey::RSA.new(keylength.to_i)
-      new_cert.public_key = new_key.public_key
+      new_key = generate_matching_key(cert.public_key)
+      new_cert.public_key = public_key_of(new_key)
       ef.subject_certificate = new_cert
       ef.issuer_certificate = new_cert
       if !datastore['ADD_CN'].nil? && !datastore['ADD_CN'].empty?
