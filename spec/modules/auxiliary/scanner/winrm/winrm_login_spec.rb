@@ -44,6 +44,47 @@ RSpec.describe 'WinRM Login Scanner' do
     end
   end
 
+  describe '#check_winrm_parameters' do
+    it 'requires PASSWORD by default when not using Kerberos' do
+      mod.datastore['PASSWORD'] = ''
+
+      expect { mod.check_winrm_parameters }.to raise_error(Msf::Auxiliary::Scanner::AttemptFailed, /PASSWORD/)
+    end
+
+    it 'allows blank PASSWORD when require_password is false' do
+      mod.datastore['PASSWORD'] = ''
+
+      expect { mod.check_winrm_parameters(require_password: false) }.not_to raise_error
+    end
+
+    it 'still requires Winrm::Rhostname for Kerberos when require_password is false' do
+      mod.datastore['Winrm::Auth'] = Msf::Exploit::Remote::AuthOption::KERBEROS
+      mod.datastore['Winrm::Rhostname'] = ''
+
+      expect { mod.check_winrm_parameters(require_password: false) }.to raise_error(
+        Msf::Auxiliary::Scanner::AttemptFailed,
+        /Winrm::Rhostname/
+      )
+    end
+  end
+
+  describe '#run' do
+    it 'allows running with USERPASS_FILE and blank PASSWORD' do
+      mod.datastore['PASSWORD'] = ''
+      mod.datastore['USERPASS_FILE'] = '/tmp/userpass.txt'
+      allow(Msf::RhostsWalker).to receive(:new).and_return([])
+
+      expect { mod.run }.not_to raise_error
+    end
+
+    it 'requires Winrm::Rhostname when using Kerberos authentication' do
+      mod.datastore['Winrm::Auth'] = Msf::Exploit::Remote::AuthOption::KERBEROS
+      mod.datastore['Winrm::Rhostname'] = ''
+
+      expect { mod.run }.to raise_error(Msf::Auxiliary::Scanner::AttemptFailed, /Winrm::Rhostname/)
+    end
+  end
+
   describe '#create_winrm_session' do
     before do
       allow(mod).to receive(:wlog)

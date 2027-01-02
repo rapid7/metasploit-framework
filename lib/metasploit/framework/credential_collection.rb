@@ -435,7 +435,7 @@ module Metasploit::Framework
     #
     # @return [Boolean]
     def empty?
-      prepended_creds.empty? && !has_users? && !anonymous_login || (has_users? && !has_privates?)
+      prepended_creds.empty? && !anonymous_login && (!has_users? || !has_privates?)
     end
 
     # Returns true when there are any user values set

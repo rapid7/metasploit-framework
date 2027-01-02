@@ -58,7 +58,7 @@ class MetasploitModule < Msf::Auxiliary
   end
 
   def run
-    check_winrm_parameters
+    check_winrm_parameters(require_password: false)
     super
   end
 
