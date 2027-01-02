@@ -22,17 +22,23 @@ module Rex::Proto::X11::Extension
 
   # https://xcb.freedesktop.org/manual/structxcb__query__extension__request__t.html
   class X11QueryExtensionRequest < BinData::Record
+    MAX_EXTENSION_LENGTH = 0xffff
+
     endian :little
     uint8 :opcode, value: 98 # QueryExtension
     uint8 :pad0, value: 0
     uint16 :request_length, value: -> { num_bytes / 4 }
-    uint16 :extension_length, initial_value: -> { extension.to_s.gsub(/\x00+\z/, '').length } # cut off the \x00 padding
+    uint16 :extension_length, initial_value: -> { extension.to_s.b.sub(/\x00+\z/n, '').bytesize } # cut off the \x00 padding
     uint16 :pad1, initial_value: 0 # seems to possibly be a counter for how many times this has been called
     string :extension, read_length: :extension_length, trim_padding: true
     string :pad2, length: -> { (4 - (extension_length % 4)) % 4 }
 
     def do_write(io)
-      trimmed = extension.to_s.gsub(/\x00+\z/, '')
+      trimmed = extension.to_s.b.sub(/\x00+\z/n, '')
+      if trimmed.bytesize > MAX_EXTENSION_LENGTH
+        raise ::ArgumentError, "X11 extension name exceeds #{MAX_EXTENSION_LENGTH} bytes"
+      end
+
       self.extension = trimmed
       self.extension_length = trimmed.bytesize
       super

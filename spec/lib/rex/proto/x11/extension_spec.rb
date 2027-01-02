@@ -130,6 +130,11 @@ RSpec.describe Rex::Proto::X11::Extension do
         expect(request.extension_length).to eq(10)
         expect(io.pos).to eq(20)
       end
+
+      it 'rejects extension names longer than 65,535 bytes' do
+        request = Rex::Proto::X11::Extension::X11QueryExtensionRequest.new(extension: 'A' * 65_536)
+        expect { request.to_binary_s }.to raise_error(ArgumentError, /exceeds 65535 bytes/)
+      end
     end
   end
 

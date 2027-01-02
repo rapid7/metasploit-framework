@@ -1,4 +1,3 @@
-# -*- coding: binary -*-
 # frozen_string_literal: true
 
 #
