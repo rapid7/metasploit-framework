@@ -5,7 +5,6 @@
 #
 # Wireshark dissector: https://wiki.wireshark.org/X11
 #
-
 module Rex::Proto::X11
   include Rex::Proto::X11::Connect
   include Rex::Proto::X11::Extension
@@ -53,14 +52,18 @@ module Rex::Proto::X11
 
   # https://xcb.freedesktop.org/manual/structxcb__get__property__request__t.html
   class X11GetPropertyRequestBody < BinData::Record
+    # Bound default long-length (in 4-byte units) so a GetProperty reply plus its
+    # 32-byte header fits within Msf::Exploit::Remote::X11::Read::MAX_RESPONSE_LENGTH (1 MiB).
+    MAX_CONTENT_LENGTH = (1_048_576 - 32) / 4
+
     endian :little
     uint8 :delete_field, initial_value: 0 # \x00 false, assuming \x01 true?
     uint16 :request_length, value: -> { (num_bytes / 4) + 1 } # +1 for header opcode
     uint32 :window # X11ConnectionResponse.screen_root
     uint32 :property, initial_value: 23 # "\x17\x00\x00\x00" RESOURCE_MANAGER
     uint32 :get_property_type, initial_value: 31 # "\x1f\x00\x00\x00" # get-property-type (31 = string)
-    uint32 :long_offset, value: 0
-    uint32 :content_length, value: 100_000_000 # "\x00\xe1\xf5\x05"
+    uint32 :long_offset, initial_value: 0
+    uint32 :content_length, initial_value: MAX_CONTENT_LENGTH # "\xf8\xff\x03\x00"
   end
 
   # https://xcb.freedesktop.org/manual/structxcb__create__gc__request__t.html

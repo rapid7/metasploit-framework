@@ -29,6 +29,11 @@ RSpec.describe Rex::Proto::X11 do
     "\x00\x00\x00\x00\x00\xe1\xf5\x05"
   end
 
+  let(:bounded_get_property) do
+    "\x14\x00\x06\x00\x28\x05\x00\x00\x17\x00\x00\x00\x1f\x00\x00\x00" \
+    "\x00\x00\x00\x00\xf8\xff\x03\x00"
+  end
+
   let(:creategc) do
     "\x37\x00\x05\x00\x00\x00\x00\x01\x28\x05\x00\x00\x08\x00\x00\x00\xff\xff\xff\x00"
   end
@@ -63,19 +68,22 @@ RSpec.describe Rex::Proto::X11 do
 
   describe 'X11GetPropertyRequest' do
     context '#initialize' do
-      it do
+      it 'serializes a GetProperty request bounded within the 1 MiB X11 reply limit' do
         header = Rex::Proto::X11::X11RequestHeader.new(opcode: 20)
         body = Rex::Proto::X11::X11GetPropertyRequestBody.new(window: 1320)
-        expect(header.to_binary_s + body.to_binary_s).to eq(get_property)
+        expect(header.to_binary_s + body.to_binary_s).to eq(bounded_get_property)
+      end
+
+      it 'keeps the maximum GetProperty reply and 32-byte header within MAX_RESPONSE_LENGTH' do
+        body = Rex::Proto::X11::X11GetPropertyRequestBody.new(window: 1320)
+        expect((body.content_length * 4) + 32).to eq(Msf::Exploit::Remote::X11::Read::MAX_RESPONSE_LENGTH)
       end
     end
 
     context '#read' do
-      it do
+      it 'reads the opcode, window, and content length from a captured GetProperty request' do
         request = Rex::Proto::X11::X11Request.read(get_property)
-        expect(request.header.opcode).to eq(20)
-        expect(request.body.content_length).to eq(100_000_000)
-        expect(request.body.window).to eq(1320)
+        expect([request.header.opcode, request.body.content_length, request.body.window]).to eq([20, 100_000_000, 1320])
       end
     end
   end
