@@ -26,6 +26,7 @@ class MetasploitModule < Msf::Auxiliary
         ['GHSA', 'rj88-6mr5-rcw8', 'OpenPrinting/cups-browsed'],
         ['URL', 'https://www.evilsocket.net/2024/09/26/Attacking-UNIX-systems-via-CUPS-Part-I/' ],
       ],
+      'DisclosureDate' => '2024-09-26',
       'DefaultOptions' => { 'RPORT' => 631 },
     )
     deregister_options('URIPATH')

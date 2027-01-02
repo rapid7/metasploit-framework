@@ -32,6 +32,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'EDB', '41205']
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2017-01-17',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
           'Stability' => UNKNOWN_STABILITY,

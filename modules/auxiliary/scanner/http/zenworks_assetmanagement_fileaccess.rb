@@ -22,6 +22,7 @@ class MetasploitModule < Msf::Auxiliary
           Management 7.5.
         },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2012-10-15',
         'Author' => [
           'juan vazquez' # Also the discoverer
         ],

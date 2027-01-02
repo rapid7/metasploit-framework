@@ -23,6 +23,7 @@ class MetasploitModule < Msf::Auxiliary
         ],
         'Author' => [ 'Gregory Man <man.gregory[at]gmail.com>' ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2011-03-15',
         'Notes' => {
           'Stability' => [CRASH_SERVICE_DOWN],
           'SideEffects' => [],

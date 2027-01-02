@@ -32,6 +32,7 @@ class MetasploitModule < Msf::Auxiliary
         [ 'URL', 'https://github.com/RiskSense-Ops/CVE-2016-6366'],
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2016-08-17',
       'Actions' => [
         ['PASS_DISABLE', { 'Description' => 'Disable password authentication.' } ],
         ['PASS_ENABLE', { 'Description' => 'Enable password authentication.' } ]

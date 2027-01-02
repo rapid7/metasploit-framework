@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Auxiliary
           'h00die' # msf module
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2020-07-28',
         'References' => [
           [ 'URL', 'https://jeffs.sh/CVEs/CVE-2020-13699.txt' ],
           [ 'CVE', '2020-13699' ],

@@ -23,6 +23,7 @@ class MetasploitModule < Msf::Auxiliary
       ],
       'License' => MSF_LICENSE,
       'DefaultOptions' => { 'SSL' => true },
+      'DisclosureDate' => '1999-01-01',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],

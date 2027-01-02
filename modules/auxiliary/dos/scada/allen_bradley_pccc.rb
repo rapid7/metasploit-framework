@@ -31,6 +31,7 @@ class MetasploitModule < Msf::Auxiliary
         [ 'URL', 'https://www.cisa.gov/uscert/ics/advisories/ICSA-17-138-03' ],
         [ 'URL', 'https://web.archive.org/web/20250116210051/https://dl.acm.org/doi/10.1145/3174776.3174780']
       ],
+      'DisclosureDate' => '2017-05-18',
       'Notes' => {
         'Stability' => [CRASH_SERVICE_DOWN],
         'SideEffects' => [],

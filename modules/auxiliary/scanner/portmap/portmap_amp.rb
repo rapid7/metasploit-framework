@@ -18,10 +18,15 @@ class MetasploitModule < Msf::Auxiliary
       'Author' => ['xistence <xistence[at]0x90.nl>'],
       'License' => MSF_LICENSE,
       'References' => [
-        ['CVE', '2013-5211'], # see also scanner/ntp/ntp_monlist.rb
         ['URL', 'https://www.cisa.gov/uscert/ncas/alerts/TA14-017A'],
         ['URL', 'http://blog.level3.com/security/a-new-ddos-reflection-attack-portmapper-an-early-warning-to-the-industry/']
       ],
+      'DisclosureDate' => '2015-08-17',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS],
+        'Reliability' => []
+      }
     )
 
     register_options([

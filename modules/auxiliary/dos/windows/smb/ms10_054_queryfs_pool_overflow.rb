@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Auxiliary
         ],
         'Author' => [ 'Laurent Gaffie <laurent.gaffie[at]gmail.com>', 'jduck' ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2010-08-10',
         'Notes' => {
           'Stability' => [CRASH_SERVICE_DOWN],
           'SideEffects' => [],

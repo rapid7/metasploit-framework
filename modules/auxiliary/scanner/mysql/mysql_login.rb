@@ -26,6 +26,7 @@ class MetasploitModule < Msf::Auxiliary
         'References' => [
           [ 'CVE', '1999-0502'] # Weak password
         ],
+        'DisclosureDate' => '1999-01-01',
         # some overrides from authbrute since there is a default username and a blank password
         'DefaultOptions' => {
           'USERNAME' => 'root',
@@ -33,9 +34,9 @@ class MetasploitModule < Msf::Auxiliary
           'CreateSession' => false
         },
         'Notes' => {
-          'Reliability' => UNKNOWN_RELIABILITY,
-          'Stability' => UNKNOWN_STABILITY,
-          'SideEffects' => UNKNOWN_SIDE_EFFECTS
+          'Stability' => [CRASH_SAFE],
+          'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],
+          'Reliability' => []
         }
       )
     )
@@ -138,15 +139,15 @@ class MetasploitModule < Msf::Auxiliary
             end
           else
             invalidate_login(credential_data)
-            vprint_error "#{ip}:#{rport} - LOGIN FAILED: #{result.credential} (#{result.status}: #{result.proof})"
+            vprint_error "LOGIN FAILED: #{result.credential} (#{result.status}: #{result.proof})"
           end
         end
 
       else
-        vprint_error "#{target} - Unsupported target version of MySQL detected. Skipping."
+        vprint_error 'Unsupported target version of MySQL detected. Skipping.'
       end
     rescue ::Rex::ConnectionError, ::EOFError => e
-      vprint_error "#{target} - Unable to connect: #{e.to_s}"
+      vprint_error "Unable to connect: #{e}"
     end
     { successful_logins: successful_logins, successful_sessions: successful_sessions }
   end
@@ -164,7 +165,7 @@ class MetasploitModule < Msf::Auxiliary
     rescue ::Rex::ConnectionError, ::EOFError => e
       raise e
     rescue ::Exception => e
-      vprint_error("#{Rex::Socket.to_authority(rhost, rport)} error checking version #{e.class} #{e}")
+      vprint_error("error checking version #{e.class} #{e}")
       return false
     end
     offset = 0
@@ -184,7 +185,7 @@ class MetasploitModule < Msf::Auxiliary
     version = data[offset..-1].unpack('Z*')[0]
     report_service(:host => rhost, :port => rport, :name => "mysql", :info => version)
     short_version = version.split('-')[0]
-    vprint_good "#{Rex::Socket.to_authority(rhost, rport)} - Found remote MySQL version #{short_version}"
+    vprint_good "Found remote MySQL version #{short_version}"
     int_version(short_version) >= int_version(target)
   end
 

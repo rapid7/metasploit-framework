@@ -112,7 +112,7 @@ module Rex
             return nil
           end
 
-          # Return a integer value for the given encryption const name
+          # Return an integer value for the given encryption const name
           #
           # @param [String] const_name
           def self.value_for(const_name)

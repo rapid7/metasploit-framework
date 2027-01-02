@@ -165,7 +165,7 @@ class Client
       'LocalPort' => local_port,
       'Context'   => context
     )
-    self.client_sock.sendto(rrq_packet, peer_host, peer_port)
+    self.client_sock.send(rrq_packet, 0, peer_host, peer_port)
     self.threads << Rex::ThreadFactory.spawn("TFTPClientMonitor", false) {
       if block_given?
         monitor_client_sock {|msg| yield msg}
@@ -195,7 +195,12 @@ class Client
       res = self.server_sock.timed_recvfrom(65535)
       res = res ? [res[0], res[1][3], res[1][1]] : ['', nil, nil]
       if res and res[0]
-        code, block_num, current_block = parse_tftp_response(res[0])
+        code, block_num, data = parse_tftp_response(res[0])
+        if code == 3 && block_num != ((recvd_blocks + 1) & 0xffff) # retransmission of an earlier block, just re-ACK it
+          server_sock.send(ack_packet(block_num), 0, host, port)
+          next
+        end
+        current_block = data
         if code == 3
           if block_given?
             write_and_ack_data(current_block,block_num,host,port) {|msg| yield msg}
@@ -226,7 +231,7 @@ class Client
     self.recv_tempfile.write(data)
     self.recv_tempfile.flush
     req = ack_packet(blocknum)
-    self.server_sock.sendto(req, host, port)
+    self.server_sock.send(req, 0, host, port)
     yield "Received and acknowledged #{data.size} in block #{blocknum}" if block_given?
   end
 
@@ -274,7 +279,7 @@ class Client
       'LocalPort' => local_port,
       'Context'   => context
     )
-    self.client_sock.sendto(wrq_packet, peer_host, peer_port)
+    self.client_sock.send(wrq_packet, 0, peer_host, peer_port)
     self.threads << Rex::ThreadFactory.spawn("TFTPClientMonitor", false) {
       if block_given?
         monitor_client_sock {|msg| yield msg}
@@ -307,7 +312,7 @@ class Client
     data_blocks.each_with_index do |data_block,idx|
       loop do
         req = [Constants::OpData, (idx + 1), data_block].pack("nnA*")
-        if self.server_sock.sendto(req, host, port) <= 0
+        if self.server_sock.send(req, 0, host, port) <= 0
           send_retries += 1
           if send_retries > 100
             break

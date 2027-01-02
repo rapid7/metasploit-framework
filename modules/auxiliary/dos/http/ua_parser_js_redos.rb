@@ -27,6 +27,7 @@ class MetasploitModule < Msf::Auxiliary
         'Nick Starke, Sonatype Security Research',
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2018-04-26',
       'Notes' => {
         'Stability' => [CRASH_SERVICE_DOWN],
         'SideEffects' => [],

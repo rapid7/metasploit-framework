@@ -27,6 +27,7 @@ class MetasploitModule < Msf::Auxiliary
         [ 'CVE', '1999-0502'] # Weak password
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2000-02-04',
       # See https://github.com/rapid7/metasploit-framework/issues/3811
       # 'DefaultOptions' => {
       #  'USERPASS_FILE' => File.join(Msf::Config.data_directory, "wordlists", "http_default_userpass.txt"),

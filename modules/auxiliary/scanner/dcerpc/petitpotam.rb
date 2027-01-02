@@ -65,6 +65,7 @@ class MetasploitModule < Msf::Auxiliary
         ['ATT&CK', Mitre::Attack::Technique::T1187_FORCED_AUTHENTICATION],
         ['ATT&CK', Mitre::Attack::Technique::T1212_EXPLOITATION_FOR_CREDENTIAL_ACCESS]
       ],
+      'DisclosureDate' => '2021-07-18',
       'License' => MSF_LICENSE
     )
 
@@ -173,8 +174,8 @@ class MetasploitModule < Msf::Auxiliary
     super
   end
 
-  def efs_call(name, **kwargs)
-    request = RubySMB::Dcerpc::Efsrpc.const_get("#{name}Request").new(**kwargs)
+  def efs_call(name, **)
+    request = RubySMB::Dcerpc::Efsrpc.const_get("#{name}Request").new(**)
 
     begin
       raw_response = @pipe.dcerpc_request(

@@ -24,7 +24,8 @@ class MetasploitModule < Msf::Auxiliary
         ['URL', 'https://www.slideshare.net/chrisgates/lares-fromlowtopwned']
       ],
       'Author' => 'Matteo Cantoni <goony[at]nothink.org>',
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2008-08-05',
     )
 
     register_options([

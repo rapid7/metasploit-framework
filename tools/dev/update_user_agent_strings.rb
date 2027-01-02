@@ -50,7 +50,7 @@ def warning(txt)
 end
 
 #
-# Display a info message, given some text
+# Display an info message, given some text
 #
 def info(txt)
   puts "[#{'INFO'.cyan}] #{cleanup_text(txt)}"

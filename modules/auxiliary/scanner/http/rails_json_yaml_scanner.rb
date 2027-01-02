@@ -21,6 +21,7 @@ class MetasploitModule < Msf::Auxiliary
           'hdm'	# CVE-2013-0156 scanner, basis of this technique.
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2013-01-29',
         'References' => [
           ['CVE', '2013-0333']
         ],

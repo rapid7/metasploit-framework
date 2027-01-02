@@ -52,6 +52,12 @@ class MetasploitModule < Msf::Auxiliary
         'BLANK_PASSWORDS' => false,
         'USER_AS_PASS' => false,
         'CreateSession' => false
+      },
+      'DisclosureDate' => '1999-01-01',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],
+        'Reliability' => []
       }
     )
 

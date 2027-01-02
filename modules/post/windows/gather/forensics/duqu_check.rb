@@ -14,6 +14,7 @@ class MetasploitModule < Msf::Post
         'Name' => 'Windows Gather Forensics Duqu Registry Check',
         'Description' => %q{ This module searches for CVE-2011-3402 (Duqu) related registry artifacts.},
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2011-11-03',
         'Author' => [ 'Marcus J. Carey <mjc[at]threatagent.com>'],
         'Platform' => [ 'win' ],
         'SessionTypes' => [ 'meterpreter' ],

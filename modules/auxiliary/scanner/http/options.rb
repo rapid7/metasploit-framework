@@ -18,6 +18,7 @@ class MetasploitModule < Msf::Auxiliary
       'Description' => 'Display available HTTP options for each system',
       'Author' => ['CG'],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2005-10-26',
       'References' => [
         ['CVE', '2005-3398'], # HTTP Trace related
         ['CVE', '2005-3498'], # HTTP Trace related

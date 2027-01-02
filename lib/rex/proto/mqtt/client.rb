@@ -30,6 +30,8 @@ module Rex
           connect = ::MQTT::Packet::Connect.new(connect_opts).to_s
           @sock.put(connect)
           res = @sock.get_once(-1, @opts[:read_timeout])
+          raise ::Timeout::Error, 'No CONNACK received from MQTT server' if res.nil?
+
           ::MQTT::Packet.parse(res)
         end
 

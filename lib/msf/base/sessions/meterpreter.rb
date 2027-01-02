@@ -97,6 +97,12 @@ class Meterpreter < Rex::Post::Meterpreter::Client
 
   def exit
     begin
+      # Stop the async worker so no queued work is left dangling, then wait
+      # for shutdown delivery at the next configured target check-in.
+      if respond_to?(:async_mode_enabled?) && async_mode_enabled?
+        print_status("Async mode is on - waiting for the implant's next configured check-in to deliver shutdown...")
+        async_store.stop_worker if respond_to?(:async_store)
+      end
       self.core.shutdown
     rescue StandardError
       nil
@@ -159,6 +165,30 @@ class Meterpreter < Rex::Post::Meterpreter::Client
     }
   end
 
+  # Builds the list of Meterpreter extensions to auto-load for this session,
+  # removing case-insensitive duplicates. The +load+ command lowercases the
+  # extension name internally, so an operator-supplied name such as "Stdapi"
+  # and the auto-added "stdapi" refer to the same extension and must not be
+  # loaded twice.
+  #
+  # @param datastore [Msf::DataStore] the session/module datastore
+  # @return [Array<String>] de-duplicated extension names to auto-load
+  def auto_load_extensions(datastore)
+    extensions = datastore['AutoLoadExtensions']
+    extensions = extensions.split(',') if extensions.is_a?(String)
+    extensions = Array(extensions).map(&:strip).reject(&:empty?)
+
+    # This should be removed on MSF 7. The unhook extension is broken, so it is
+    # intentionally not auto-loaded (see
+    # https://github.com/rapid7/metasploit-framework/pull/20514):
+    # extensions.push('unhook') if datastore['AutoUnhookProcess'] && platform == 'windows'
+    extensions.push('stdapi') if datastore['AutoLoadStdapi']
+    extensions.push('priv') if datastore['AutoLoadStdapi'] && platform == 'windows'
+    extensions.push('android') if platform == 'android'
+
+    extensions.uniq(&:downcase)
+  end
+
   def bootstrap(datastore = {}, handler = nil)
     session = self
 
@@ -208,29 +238,14 @@ class Meterpreter < Rex::Post::Meterpreter::Client
 
     load_embedded_extensions(datastore)
 
-    extensions = datastore['AutoLoadExtensions']
-    if extensions.is_a?(String)
-      extensions = extensions.split(',')
-    end
-    extensions = Array(extensions).map(&:strip).reject(&:empty?)
-
-    # BEGIN: This should be removed on MSF 7
-    # Unhook the process prior to loading stdapi to reduce logging/inspection by any AV/PSP (by default unhook is first, see meterpreter_options/windows.rb)
-    # The unhook extension is broken. reference: https://github.com/rapid7/metasploit-framework/pull/20514
-
-    #extensions.push('unhook') if datastore['AutoUnhookProcess'] && session.platform == 'windows'
-    extensions.push('stdapi') if datastore['AutoLoadStdapi']
-    extensions.push('priv') if datastore['AutoLoadStdapi'] && session.platform == 'windows'
-    extensions.push('android') if session.platform == 'android'
-    extensions = extensions.uniq
-    # END
-    # TODO: abstract this a little, perhaps a "post load" function that removes
-    # platform-specific stuff?
-    extensions.each do |extension|
+    auto_load_extensions(datastore).each do |extension|
       begin
         console.run_single("load #{extension}")
         # console.run_single('unhook_pe') if extension == 'unhook'
-        session.load_session_info if extension == 'stdapi' && datastore['AutoSystemInfo']
+        # Compare case-insensitively: auto_load_extensions keeps the operator's
+        # spelling (e.g. "Stdapi"), and the load command lowercases it anyway,
+        # so a case-sensitive check here would skip AutoSystemInfo collection.
+        session.load_session_info if extension.casecmp?('stdapi') && datastore['AutoSystemInfo']
       rescue => e
         print_warning("Failed loading extension #{extension}")
       end
@@ -510,6 +525,14 @@ class Meterpreter < Rex::Post::Meterpreter::Client
     begin
       ::Timeout.timeout(60) do
         update_session_info
+        begin
+          sample = core.get_target_time
+          self.target_time_sample = sample if sample
+        rescue ::Rex::Post::Meterpreter::RequestError => e
+          dlog("Payload does not support get_target_time: #{e.message}")
+        rescue ::StandardError => e
+          dlog("get_target_time sampling failed: #{e.message}")
+        end
 
         hobj = nil
 

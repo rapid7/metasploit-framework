@@ -27,7 +27,7 @@ outfile = nil
 help = 0
 
 ################## Function Declarations ##################
-# Function for running a list of commands stored in a array, returns string
+# Function for running a list of commands stored in an array, returns string
 def list_exec(session,cmdlst)
   print_status("Running Command List ...")
   tmpout = ""

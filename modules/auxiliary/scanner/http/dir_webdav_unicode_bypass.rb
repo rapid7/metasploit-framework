@@ -24,6 +24,7 @@ class MetasploitModule < Msf::Auxiliary
         },
         'Author' => [ 'aushack' ],
         'License'	=> MSF_LICENSE,
+        'DisclosureDate' => '2009-05-15',
         'References' => [
           [ 'MSB', 'MS09-020' ],
           [ 'CVE', '2009-1535' ],

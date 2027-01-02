@@ -30,8 +30,11 @@ on:
     branches:
       - '*'
     paths:
-      - 'metasploit-framework.gemspec'
+      - '.ruby-version'
+      - 'Gemfile'
       - 'Gemfile.lock'
+      - 'metasploit-framework.gemspec'
+      - 'Dockerfile'
       - '**/**mssql**'
       - 'spec/acceptance/**'
       - 'spec/support/acceptance/**'
@@ -40,6 +43,10 @@ on:
 #   Example of running as a cron, to weed out flaky tests
 #  schedule:
 #    - cron: '*/15 * * * *'
+
+env:
+  # gnu.org has frequent downtime, so use the mirror at nokogiri.org
+  NOKOGIRI_USE_MIRRORED_GNU_SOURCE: "t"
 
 jobs:
   mssql:
@@ -77,7 +84,9 @@ jobs:
     name: ${{ matrix.docker_image }} - ${{ matrix.os }} - Ruby ${{ matrix.ruby }}
     steps:
       - name: Install system dependencies
-        run: sudo apt-get install -y --no-install-recommends libpcap-dev graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpcap-dev graphviz
 
       - name: Checkout code
         uses: actions/checkout@v4
@@ -91,7 +100,7 @@ jobs:
         env:
           # Nokogiri doesn't release pre-compiled binaries for preview versions of Ruby; So force compilation with BUNDLE_FORCE_RUBY_PLATFORM
           BUNDLE_FORCE_RUBY_PLATFORM: "${{ contains(matrix.ruby, 'preview') && 'true' || 'false' }}"
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@14594264cd68ce8a2345dd349bc3d138a4ef85c8 # v1
         with:
           ruby-version: '${{ matrix.ruby }}'
           bundler-cache: true
@@ -141,7 +150,9 @@ jobs:
 
       - name: Install system dependencies (Linux)
         if: always()
-        run: sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install libpcap-dev graphviz
 
       # https://github.com/orgs/community/discussions/26952
       - name: Support longpaths
@@ -152,7 +163,7 @@ jobs:
         if: always()
         env:
           BUNDLE_FORCE_RUBY_PLATFORM: true
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1
         with:
           ruby-version: '${{ matrix.ruby }}'
           bundler-cache: true

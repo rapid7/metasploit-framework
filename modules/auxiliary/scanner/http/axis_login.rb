@@ -28,7 +28,8 @@ class MetasploitModule < Msf::Auxiliary
         [ 'CVE', '2010-0219' ],
         [ 'OSVDB', '68662'],
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2010-10-13'
     )
 
     register_options([

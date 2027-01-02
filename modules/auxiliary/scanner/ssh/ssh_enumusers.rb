@@ -61,6 +61,7 @@ class MetasploitModule < Msf::Auxiliary
           ]
         ],
         'DefaultAction' => 'Malformed Packet',
+        'DisclosureDate' => '2018-08-15',
         'Notes' => {
           'Stability' => [
             CRASH_SERVICE_DOWN # possible that a malformed packet may crash the service

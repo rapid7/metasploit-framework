@@ -31,6 +31,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'BID', '58455' ],
           [ 'EDB', '24744']
         ],
+        'DisclosureDate' => '2013-03-13',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
           'Stability' => UNKNOWN_STABILITY,

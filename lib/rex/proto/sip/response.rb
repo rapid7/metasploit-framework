@@ -17,6 +17,9 @@ module Rex
         # Returns a list of all values from all +name+ headers, regardless of case,
         # or nil if no matching header is found
         def header(name)
+          # nil.select would call Kernel#select and block forever
+          return nil unless @headers
+
           matches = @headers.select { |k, _| k.downcase == name.downcase }
           return nil if matches.empty?
           matches.values.flatten

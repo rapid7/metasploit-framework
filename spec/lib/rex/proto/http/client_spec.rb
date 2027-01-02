@@ -700,4 +700,38 @@ Content-Length: 1000
       expect(resp.headers['Content-Length']).to eq('1000')
     end
   end
+
+  describe '#read_response' do
+    let(:conn) do
+      double.tap do |connection|
+        allow(connection).to receive(:closed?).and_return(false)
+      end
+    end
+
+    before do
+      allow(cli).to receive(:conn).and_return(conn)
+    end
+
+    it 'does not fold a pipelined response into the body of a 204 response' do
+      following_response = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi"
+      allow(conn).to receive(:get_once).and_return("HTTP/1.1 204 No Content\r\n\r\n#{following_response}")
+
+      response = cli.read_response(1)
+
+      expect(response.code).to eq(204)
+      expect(response.body).to eq('')
+      expect(response.bufq).to eq(following_response)
+    end
+
+    it 'does not read further for an HTML body on a 304 response' do
+      allow(conn).to receive(:get_once).once.and_return(
+        "HTTP/1.1 304 Not Modified\r\nContent-Type: text/html\r\n\r\n"
+      )
+
+      response = cli.read_response(1)
+
+      expect(response.code).to eq(304)
+      expect(response.body).to eq('')
+    end
+  end
 end

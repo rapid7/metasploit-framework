@@ -31,6 +31,7 @@ class MetasploitModule < Msf::Auxiliary
       },
       'Author' => [ 'CG', 'nebulus' ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2010-08-10',
       'References' => [
         [ 'CVE', '2010-2861' ],
         [ 'BID', '42342' ],
@@ -98,7 +99,7 @@ class MetasploitModule < Msf::Auxiliary
   def run_host(ip)
     trav = datastore['FILE']
 
-    if (trav == '' or datastore['FINGERPINT'])
+    if (trav == '' or datastore['FINGERPRINT'])
       # the user did not specify what they wanted, fingerprint, go after password.properties
 
       url = '/CFIDE/administrator/index.cfm'

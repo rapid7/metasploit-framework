@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Auxiliary
           ['MSB', 'MS09-050'],
           ['URL', 'https://seclists.org/fulldisclosure/2009/Sep/39']
         ],
+        'DisclosureDate' => '2009-09-07',
         'Notes' => {
           'AKA' => ['EDUCATEDSCHOLAR'],
           'Stability' => [CRASH_SERVICE_DOWN],

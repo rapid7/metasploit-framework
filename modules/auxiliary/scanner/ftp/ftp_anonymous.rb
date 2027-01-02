@@ -19,6 +19,7 @@ class MetasploitModule < Msf::Auxiliary
         ['URL', 'https://en.wikipedia.org/wiki/File_Transfer_Protocol#Anonymous_FTP'],
         ['CVE', '1999-0497'],
       ],
+      'DisclosureDate' => '1999-01-01',
       'Author' => [
         'Matteo Cantoni <goony[at]nothink.org>',
         'g0tmi1k' # @g0tmi1k - additional features

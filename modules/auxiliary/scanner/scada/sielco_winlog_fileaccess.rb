@@ -31,10 +31,11 @@ class MetasploitModule < Msf::Auxiliary
           [ 'EDB', '19409'],
           [ 'URL', 'http://aluigi.altervista.org/adv/winlog_2-adv.txt' ]
         ],
+        'DisclosureDate' => '2012-06-26',
         'Notes' => {
-          'Reliability' => UNKNOWN_RELIABILITY,
-          'Stability' => UNKNOWN_STABILITY,
-          'SideEffects' => UNKNOWN_SIDE_EFFECTS
+          'Stability' => [CRASH_SAFE],
+          'SideEffects' => [IOC_IN_LOGS],
+          'Reliability' => []
         }
       )
     )

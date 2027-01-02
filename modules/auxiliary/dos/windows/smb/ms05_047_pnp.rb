@@ -30,6 +30,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'BID', '15065' ],
           [ 'OSVDB', '18830' ]
         ],
+        'DisclosureDate' => '2005-10-11',
         'Notes' => {
           'Stability' => [CRASH_OS_RESTARTS],
           'SideEffects' => [],

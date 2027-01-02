@@ -25,6 +25,12 @@ class MetasploitModule < Msf::Auxiliary
       'References' => [
         [ 'CVE', '1999-0506'] # Weak password
       ],
+      'DisclosureDate' => '1999-01-01',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],
+        'Reliability' => []
+      },
       'License' => MSF_LICENSE,
       # some overrides from authbrute since there is a default username and a blank password
       'DefaultOptions' => {

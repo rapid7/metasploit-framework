@@ -15,7 +15,7 @@ plugin and connected to a database this module will record successful logins and
 
 ## Options
 
-### BLANK_PASSWORD
+### BLANK_PASSWORDS
 
 Boolean value on if an additional login attempt should be attempted with an empty password for every user.
 

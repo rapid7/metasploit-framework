@@ -34,6 +34,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'ATT&CK', Mitre::Attack::Technique::T1021_REMOTE_SERVICES ],
           [ 'ATT&CK', Mitre::Attack::Technique::T1110_001_PASSWORD_GUESSING ]
         ],
+        'DisclosureDate' => '1999-01-01',
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'SideEffects' => [ARTIFACTS_ON_DISK, IOC_IN_LOGS, ACCOUNT_LOCKOUTS],

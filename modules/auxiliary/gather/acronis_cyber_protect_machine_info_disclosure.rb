@@ -47,6 +47,7 @@ class MetasploitModule < Msf::Auxiliary
           ['URL', 'https://attackerkb.com/topics/27RudJXbN4/cve-2022-30995']
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2022-11-08',
         'Privileged' => true,
         'DefaultOptions' => {
           'RPORT' => 9877,

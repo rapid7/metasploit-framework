@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Auxiliary
           'Dillon Beresford'
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2012-07-02',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
           'Stability' => UNKNOWN_STABILITY,

@@ -49,7 +49,7 @@ class Channel_Auth_Reply < BinData::Record
   bit6   :ipmi_conn_reserved1     ,label: "IPMI Connection Compatibility: Reserved 1"
   bit1   :ipmi_conn_20            ,label: "IPMI Connection Compatibility: 2.0"
   bit1   :ipmi_conn_15            ,label: "IPMI Connection Compatibility: 1.5"
-  bit24  :ipmi_oem_id             ,label: "IPMI OEM ID"
+  uint24 :ipmi_oem_id             ,label: "IPMI OEM ID"
 
   rest :ipm_oem_data              ,label: "IPMI OEM Data + Checksum Byte"
 

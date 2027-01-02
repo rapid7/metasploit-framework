@@ -35,5 +35,9 @@ RSpec.describe Rex::Proto::Kademlia::Pong do
     it 'does not decode overly large pongs' do
       expect(described_class.from_data("\xE4\x61\x01\x02\x03")).to eq(nil)
     end
+
+    it 'does not decode data that is not a valid message' do
+      expect(described_class.from_data("X")).to eq(nil)
+    end
   end
 end

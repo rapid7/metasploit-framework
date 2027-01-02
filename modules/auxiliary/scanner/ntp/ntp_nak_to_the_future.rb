@@ -37,10 +37,11 @@ class MetasploitModule < Msf::Auxiliary
           [ 'URL', 'https://support.ntp.org/bin/view/Main/NtpBug2941' ],
           [ 'CVE', '2015-7871' ]
         ],
+        'DisclosureDate' => '2015-10-21',
         'Notes' => {
-          'Reliability' => UNKNOWN_RELIABILITY,
-          'Stability' => UNKNOWN_STABILITY,
-          'SideEffects' => UNKNOWN_SIDE_EFFECTS
+          'Stability' => [CRASH_SAFE],
+          'SideEffects' => [CONFIG_CHANGES, IOC_IN_LOGS],
+          'Reliability' => []
         }
       )
     )

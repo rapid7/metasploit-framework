@@ -26,7 +26,9 @@ class MetasploitModule < Msf::Auxiliary
       'Author' => [
         'Tiago Ferreira <tiago.ccna[at]gmail.com>',
       ],
-      'License' => MSF_LICENSE)
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2010-06-11'
+    )
 
     register_options(
       [

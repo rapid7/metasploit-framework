@@ -20,6 +20,7 @@ class MetasploitModule < Msf::Auxiliary
           on HP Intelligent Management Center 5.2_E0401 with SOM 5.2 E0401 over Windows 2003 SP2.
         },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2013-10-08',
         'Author' => [
           'rgod <rgod[at]autistici.org>', # Vulnerability Discovery
           'juan vazquez' # Metasploit module

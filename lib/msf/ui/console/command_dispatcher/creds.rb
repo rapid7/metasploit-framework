@@ -221,7 +221,7 @@ class Creds
     login_keys = params.slice('address','port','protocol','service-name')
     if login_keys.any? and login_keys.length < 3
       missing_login_keys = ['host','port','proto','service-name'] - login_keys.keys
-      print_error("Creating a login requires a address, a port, and a protocol. Missing params: #{missing_login_keys}")
+      print_error("Creating a login requires an address, a port, and a protocol. Missing params: #{missing_login_keys}")
       return
     end
 

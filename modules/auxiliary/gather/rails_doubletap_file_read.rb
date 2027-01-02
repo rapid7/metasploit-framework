@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'CVE', '2019-5418'],
           [ 'EDB', '46585' ]
         ],
+        'DisclosureDate' => '2019-03-13',
         'Notes' => {
           'AKA' => ['DoubleTap'],
           'Stability' => UNKNOWN_STABILITY,

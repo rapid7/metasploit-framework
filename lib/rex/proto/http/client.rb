@@ -605,6 +605,11 @@ module Rex
               # This is a dirty hack for broken HTTP servers
               next unless rv == Packet::ParseCode::Completed
 
+              # 204 and 304 responses have no body, so any buffered bytes belong
+              # to the next response on this connection. Folding them into the
+              # body, or reading further for an HTML body, would corrupt both.
+              next if [204, 304].include?(resp.code)
+
               rbody = resp.body
               rbufq = resp.bufq
 

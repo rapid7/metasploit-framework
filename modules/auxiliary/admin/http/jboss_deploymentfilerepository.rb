@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Auxiliary
       ],
       'DefaultAction' => 'Deploy',
       'License' => BSD_LICENSE,
+      'DisclosureDate' => '2010-04-26',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [IOC_IN_LOGS, CONFIG_CHANGES, ARTIFACTS_ON_DISK],

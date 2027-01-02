@@ -14,6 +14,7 @@ require 'zeitwerk'
 #   require 'msf/util/dot_net_deserialization/types/record_values'
 ###
 
+# Configures Zeitwerk for Framework namespaces and legacy constant names.
 class MsfAutoload
   include Singleton
 
@@ -23,6 +24,7 @@ class MsfAutoload
     finalize_loader(@loader)
   end
 
+  # Resolves path-specific names before applying the shared inflection rules.
   class TempInflector < Zeitwerk::Inflector
     def camelize(basename, abspath)
       if basename == 'osx' && abspath.end_with?("#{__dir__}/msf/core/payload/osx", "#{__dir__}/msf/core/payload/osx.rb")
@@ -293,6 +295,7 @@ class MsfAutoload
       'rakp2' => 'RAKP2',
       'pjl' => 'PJL',
       'dhcp' => 'DHCP',
+      'dhcpv6' => 'DHCPv6',
       'addp' => 'ADDP',
       'rfb' => 'RFB',
       'io' => 'IO',
@@ -308,6 +311,7 @@ class MsfAutoload
       'smb_hash_capture' => 'SMBHashCapture',
       'rex_ntlm' => 'RexNTLM',
       'teamcity' => 'TeamCity',
+      'fortiweb' => 'FortiWeb',
       'nist_sp_800_38f' => 'NIST_SP_800_38f',
       'nist_sp_800_108' => 'NIST_SP_800_108',
       'sccm' => 'SCCM',
@@ -361,7 +365,11 @@ autoload :Metasm, 'metasm'
 autoload :Recog, 'recog'
 autoload :RubySMB, 'ruby_smb'
 autoload :MetasploitPayloads, 'metasploit-payloads'
-autoload :PacketFu, 'packetfu'
+if defined?(PacketFu)
+  require 'msf/core/packet_fu_compat'
+else
+  autoload :PacketFu, 'msf/core/packet_fu_compat'
+end
 autoload :Zip, 'zip'
 autoload :DidYouMean, 'did_you_mean'
 

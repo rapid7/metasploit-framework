@@ -20,6 +20,7 @@ class MetasploitModule < Msf::Auxiliary
           successfully on ActiveMQ 5.3.1 and 5.3.2 over Windows 2003 SP2.
         },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2010-04-22',
         'Author' => [
           'AbdulAziz Hariri', # Vulnerability discovery
           'juan vazquez' # Metasploit module

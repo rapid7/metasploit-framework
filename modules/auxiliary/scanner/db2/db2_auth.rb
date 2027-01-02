@@ -24,6 +24,7 @@ class MetasploitModule < Msf::Auxiliary
       'References' => [
         [ 'CVE', '1999-0502'] # Weak password
       ],
+      'DisclosureDate' => '1999-01-01',
       'License' => MSF_LICENSE,
       'Notes' => {
         'Stability' => [CRASH_SAFE],
@@ -91,10 +92,10 @@ class MetasploitModule < Msf::Auxiliary
         credential_data[:core] = credential_core
         create_credential_login(credential_data)
 
-        print_good "#{ip}:#{rport} - Login Successful: #{result.credential}"
+        print_good "Login Successful: #{result.credential}"
       else
         invalidate_login(credential_data)
-        vprint_error "#{ip}:#{rport} - LOGIN FAILED: #{result.credential} (#{result.status}: #{result.proof})"
+        vprint_error "LOGIN FAILED: #{result.credential} (#{result.status}: #{result.proof})"
       end
     end
   end

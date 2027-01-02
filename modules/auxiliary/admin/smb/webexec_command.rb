@@ -33,6 +33,7 @@ class MetasploitModule < Msf::Auxiliary
           ['CVE', '2018-15442'],
           ['ATT&CK', Mitre::Attack::Technique::T1021_002_SMB_WINDOWS_ADMIN_SHARES]
         ],
+        'DisclosureDate' => '2018-10-24',
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'SideEffects' => [IOC_IN_LOGS],

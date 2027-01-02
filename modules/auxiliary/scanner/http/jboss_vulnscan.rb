@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'CVE', '2017-12149' ] # deserialization: "/invoker/readonly"
         ],
         'License' => BSD_LICENSE,
+        'DisclosureDate' => '2008-08-05',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
           'Stability' => UNKNOWN_STABILITY,

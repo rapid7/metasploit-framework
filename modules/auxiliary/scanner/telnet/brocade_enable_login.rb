@@ -33,7 +33,13 @@ class MetasploitModule < Msf::Auxiliary
       'References' => [
         [ 'CVE', '1999-0502'] # Weak password
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '1999-01-01',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],
+        'Reliability' => []
+      }
     )
     register_options(
       [
@@ -129,11 +135,11 @@ class MetasploitModule < Msf::Auxiliary
           credential_core = create_credential(credential_data)
           credential_data[:core] = credential_core
           create_credential_login(credential_data)
-          print_good("#{ip}:#{rport} - Login Successful: #{result.credential}")
+          print_good("Login Successful: #{result.credential}")
           start_telnet_session(ip, rport, result.credential.public, result.credential.private, scanner)
         else
           invalidate_login(credential_data)
-          print_error("#{ip}:#{rport} - LOGIN FAILED: #{result.credential} (#{result.status}: #{result.proof})")
+          print_error("LOGIN FAILED: #{result.credential} (#{result.status}: #{result.proof})")
         end
       end
     end

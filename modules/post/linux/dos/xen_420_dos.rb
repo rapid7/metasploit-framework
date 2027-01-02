@@ -20,6 +20,7 @@ class MetasploitModule < Msf::Post
         },
         'References' => [ ['CVE', '2012-5525'] ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2012-12-03',
         'Author' => [
           'Christoph Sendner <christoph.sendner[at]stud-mail.uni-wuerzburg.de>',
           'Aleksandar Milenkoski  <aleksandar.milenkoski[at]uni-wuerzburg.de>'

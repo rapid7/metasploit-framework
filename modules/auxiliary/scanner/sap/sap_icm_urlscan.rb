@@ -22,6 +22,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'CVE', '2010-0738' ] # VERB auth bypass
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2010-04-26',
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'SideEffects' => [],

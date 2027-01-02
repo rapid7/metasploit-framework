@@ -32,10 +32,11 @@ class MetasploitModule < Msf::Auxiliary
           [ 'CVE', '1999-0502'], # Weak password CVE
           [ 'URL', 'https://nmap.org/nsedoc/scripts/oracle-brute.html']
         ],
+        'DisclosureDate' => '1999-01-01',
         'Notes' => {
-          'Reliability' => UNKNOWN_RELIABILITY,
-          'Stability' => UNKNOWN_STABILITY,
-          'SideEffects' => UNKNOWN_SIDE_EFFECTS
+          'Stability' => [CRASH_SAFE, SERVICE_RESOURCE_LOSS],
+          'SideEffects' => [IOC_IN_LOGS, ACCOUNT_LOCKOUTS],
+          'Reliability' => []
         }
       )
     )

@@ -44,10 +44,13 @@ module Msf
       pass = opts['Pass'] || ::Rex::Text.rand_text_alphanumeric(8)
       uri = opts['URI'] || '/api'
       timeout = opts['TokenTimeout'] || 300
+      max_request_size = Integer(opts['MaxRequestSize'], exception: false) if opts['MaxRequestSize']
+      max_request_size = ::Msf::RPC::Service::DEFAULT_MAX_REQUEST_SIZE if max_request_size.nil? || max_request_size <= 0
 
       print_status("MSGRPC Service:  #{host}:#{port} #{ssl ? ' (SSL)' : ''}")
       print_status("MSGRPC Username: #{user}")
       print_status("MSGRPC Password: #{pass}")
+      print_status("MSGRPC Max request size: #{max_request_size} bytes")
 
       self.server	= ::Msf::RPC::Service.new(framework, {
         host: host,
@@ -56,7 +59,8 @@ module Msf
         cert: cert,
         uri: uri,
         tokens: {},
-        token_timeout: timeout
+        token_timeout: timeout,
+        max_request_size: max_request_size
       })
 
       server.add_user(user, pass)

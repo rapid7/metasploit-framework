@@ -63,12 +63,10 @@ module Msf
       end
 
       if regex_temp
-        # convert to string
-        regex_temp = regex_temp.to_s if regex_temp.is_a? Regexp
-        # remove start and end character, they will be added later
-        regex_temp = regex_temp.sub(/^\^/, '').sub(/\$$/, '')
-        # Add start and end marker to match the whole regex
-        regex_temp = "^#{regex_temp}$"
+        # Convert Regexp to string (preserving flags as inline modifiers)
+        regex_temp = regex_temp.to_s if regex_temp.is_a?(Regexp)
+        # Anchor the pattern to the whole string and group alternations
+        regex_temp = "\\A(?:#{regex_temp})\\z"
         begin
           Regexp.compile(regex_temp)
           self.regex = regex_temp

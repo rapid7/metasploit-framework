@@ -24,6 +24,7 @@ class MetasploitModule < Msf::Auxiliary
         ],
         'Author' => ['Nixawk'],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2016-02-15',
         'Notes' => {
           'Reliability' => UNKNOWN_RELIABILITY,
           'Stability' => UNKNOWN_STABILITY,

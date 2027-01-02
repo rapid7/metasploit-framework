@@ -25,6 +25,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'CVE', '2005-0771' ],
           [ 'URL', 'https://web.archive.org/web/20110801042138/http://labs.idefense.com/intelligence/vulnerabilities/display.php?id=269'],
         ],
+        'DisclosureDate' => '2005-06-23',
         'Actions' => [
           ['System Information', { 'Description' => 'Dump system info (user, owner, OS, CPU...)' }],
           ['Create Logon Notice', { 'Description' => 'Add a logon notice' }]

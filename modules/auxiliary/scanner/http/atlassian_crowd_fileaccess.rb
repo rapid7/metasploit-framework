@@ -30,7 +30,8 @@ class MetasploitModule < Msf::Auxiliary
         'Thaddeus Bogner', # Metasploit module
         'juan vazquez' # Metasploit module help
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2012-05-17'
     )
 
     register_options(

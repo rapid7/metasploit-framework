@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Auxiliary
           'Christian Mehlmauer' # metasploit module
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2015-01-27',
         'References' => [
           [ 'CVE', '2015-0235' ],
           [ 'URL', 'https://www.trustwave.com/en-us/resources/blogs/spiderlabs-blog/ghost-gethostbyname-heap-overflow-in-glibc-cve-2015-0235/'],

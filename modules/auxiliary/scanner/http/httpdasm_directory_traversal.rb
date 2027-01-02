@@ -19,6 +19,7 @@ class MetasploitModule < Msf::Auxiliary
           'Shelby Pace' # Metasploit Module
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2010-12-29',
         'References' => [
           ['CVE', '2010-10012'],
           ['EDB', '15861']

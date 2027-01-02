@@ -29,7 +29,7 @@ By default, pfSense comes with a built-in account named ```admin``` with the pas
 
 ## Options
 
-### BLANK_PASSWORD
+### BLANK_PASSWORDS
 
 Set to `true` if an additional login attempt should be made with an empty password for every user.
 

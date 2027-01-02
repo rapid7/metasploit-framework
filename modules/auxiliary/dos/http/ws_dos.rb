@@ -15,7 +15,6 @@ class MetasploitModule < Msf::Auxiliary
         By sending a specially crafted value of the Sec-WebSocket-Extensions header on the initial WebSocket upgrade request, the ws component will crash.
       },
       'References' => [
-        ['CVE', '2016-10542'],
         ['URL', 'https://nodesecurity.io/advisories/550'],
         ['CWE', '400'],
       ],
@@ -24,6 +23,7 @@ class MetasploitModule < Msf::Auxiliary
         'Nick Starke, Sonatype Security Research',
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2017-11-08',
       'Notes' => {
         'Stability' => [CRASH_SERVICE_DOWN],
         'SideEffects' => [],

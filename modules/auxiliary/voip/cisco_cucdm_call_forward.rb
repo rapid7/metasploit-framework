@@ -25,6 +25,7 @@ class MetasploitModule < Msf::Auxiliary
           ['BID', '68331']
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2014-07-02',
         'Actions' => [
           [ 'Forward', { 'Description' => 'Enabling the call forwarding for the MAC address' } ],
           [ 'Info', { 'Description' => 'Retrieving the call forwarding information for the MAC address' } ]

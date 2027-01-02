@@ -18,6 +18,7 @@ class MetasploitModule < Msf::Post
           which will reveal root's hash for cracking.
         },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2021-02-25',
         'Author' => [
           'Julien (jvoisin) Voisin', # metasploit module
           'Ike Broflovski' # discovery

@@ -32,6 +32,7 @@ class MetasploitModule < Msf::Auxiliary
         ['ATT&CK', Mitre::Attack::Technique::T1649_STEAL_OR_FORGE_AUTHENTICATION_CERTIFICATES]
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2026-01-13',
       'Actions' => [[ 'Relay', { 'Description' => 'Run SMB ESC8 Kerberos relay server' } ]],
       # The relayed connection is already authenticated by the AP-REQ, so
       # follow-up enrollment requests must not attempt to re-authenticate.

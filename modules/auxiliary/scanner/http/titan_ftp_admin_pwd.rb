@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Auxiliary
         'Spencer McIntyre'
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2013-02-08',
       'References' => [
         [ 'CVE', '2013-1625' ]
       ]

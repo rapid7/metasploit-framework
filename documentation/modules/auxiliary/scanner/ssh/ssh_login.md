@@ -58,7 +58,7 @@ made, the connection will fail with the `administratively prohibited` error.
 
 ## Options
 
-### BLANK_PASSWORD
+### BLANK_PASSWORDS
 
 Boolean value on if an additional login attempt should be attempted with an empty password for every user.
 

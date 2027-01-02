@@ -32,7 +32,13 @@ class MetasploitModule < Msf::Auxiliary
         [ 'URL', 'http://www.pentestgeek.com/2012/11/05/finding-logged-in-users-metasploit-module/' ],
         [ 'URL', 'https://docs.microsoft.com/en-us/sysinternals/downloads/psexec' ]
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '1999-01-01',
+      'Notes' => {
+        'Stability' => [CRASH_SAFE],
+        'SideEffects' => [ARTIFACTS_ON_DISK, CONFIG_CHANGES, IOC_IN_LOGS],
+        'Reliability' => []
+      }
     )
 
     register_options([

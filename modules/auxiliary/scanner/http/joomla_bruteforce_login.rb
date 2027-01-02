@@ -17,7 +17,8 @@ class MetasploitModule < Msf::Auxiliary
       'References' => [
         ['CVE', '1999-0502'] # Weak password Joomla
       ],
-      'License' => MSF_LICENSE
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2000-02-04',
     )
 
     register_options(
@@ -166,7 +167,7 @@ class MetasploitModule < Msf::Auxiliary
     vprint_status("#{target_url} - Searching Joomla Login Response...")
     res = login_response
 
-    unless res && res.code = 200 && !res.get_cookies.blank?
+    unless res && res.code == 200 && !res.get_cookies.blank?
       vprint_error("#{target_url} - Failed to find Joomla Login Response")
       return nil
     end

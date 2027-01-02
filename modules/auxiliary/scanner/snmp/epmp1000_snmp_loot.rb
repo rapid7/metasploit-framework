@@ -30,6 +30,7 @@ class MetasploitModule < Msf::Auxiliary
       ],
       'Author' => ['Karn Ganeshen'],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2017-04-06',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [],

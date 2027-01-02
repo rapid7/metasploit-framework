@@ -35,8 +35,9 @@ module Auxiliary::RServices
       begin
         sd = connect(true, { 'CPORT' => cport })
 
-      rescue Rex::BindFailed
-        # Ignore and try again
+      rescue Rex::BindFailed, Rex::InvalidDestination
+        # Ignore and try again. InvalidDestination (EADDRNOTAVAIL/EADDRINUSE on connect)
+        # means this source port is still tied up from a previous attempt.
         #vprint_error("Unable to connect: #{$!}")
 
       rescue Rex::ConnectionError => e
@@ -51,7 +52,7 @@ module Auxiliary::RServices
     end
 
     if not sd
-      print_error("#{target_host}:#{rport} - Unable to bind to privileged port")
+      print_error('Unable to bind to privileged port')
       return :bind_error
     end
 

@@ -23,6 +23,7 @@ class MetasploitModule < Msf::Auxiliary
         [ 'EDB', '44103' ],
         [ 'URL', 'https://www.cisa.gov/uscert/ics/advisories/ICSA-15-202-01' ]
       ],
+      'DisclosureDate' => '2015-07-17',
       'Notes' => {
         'Stability' => [CRASH_SERVICE_DOWN],
         'SideEffects' => [],

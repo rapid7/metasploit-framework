@@ -122,7 +122,7 @@ class MetasploitModule < Msf::Auxiliary
           print_error("[SAP] #{ip}:#{rport} - #{error.join.chomp}")
         else
           print_good("[SAP] #{ip}:#{rport} - User '#{datastore['BAPI_USER']}' with password '#{datastore['BAPI_PASSWORD']}' created")
-          report_auth(
+          report_cred(
             ip: ip,
             port: rport,
             service_name: 'sap',

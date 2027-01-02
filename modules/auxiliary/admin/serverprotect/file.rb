@@ -28,6 +28,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'OSVDB', '44318' ],
           [ 'ZDI', '07-077' ],
         ],
+        'DisclosureDate' => '2007-12-17',
         'Actions' => [
           [ 'delete', { 'Description' => 'Delete a file' } ],
           [ 'download', { 'Description' => 'Download a file' } ],

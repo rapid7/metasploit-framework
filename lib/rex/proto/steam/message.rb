@@ -84,8 +84,7 @@ module Steam::Message
       server_env = 'Linux'
     when 119 # w
       server_env = 'Windows'
-    when 109 # m
-    when 111 # o
+    when 109, 111 # m, o
       server_env = 'Mac'
     else
       server_env = "Unknown (#{env})"

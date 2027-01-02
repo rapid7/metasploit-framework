@@ -25,7 +25,9 @@ class MetasploitModule < Msf::Auxiliary
         'Kingcope', # initial disclosure
         'xanda' # Metasploit module
       ],
-      'License' => MSF_LICENSE)
+      'License' => MSF_LICENSE,
+      'DisclosureDate' => '2010-06-13'
+    )
 
     register_options(
       [

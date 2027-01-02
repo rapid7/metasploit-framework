@@ -310,7 +310,7 @@ class Kiwi < Extension
     while lines.length > 0 do
       line = lines.shift
 
-      # search for an kerberos line
+      # search for a kerberos line
       next if line !~ /\skerberos\s:/
 
       line = lines.shift

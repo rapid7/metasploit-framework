@@ -27,6 +27,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'BID', '14510' ],
           [ 'OSVDB', '18650' ]
         ],
+        'DisclosureDate' => '2005-08-08',
         'Notes' => {
           'Stability' => [SERVICE_RESOURCE_LOSS],
           'SideEffects' => [],

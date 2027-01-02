@@ -10,6 +10,7 @@ RSpec.describe 'Rex::Proto::SIP::Response parsing' do
       expect(r.code).to eq('123')
       expect(r.message).to eq('Sure, OK')
       expect(r.headers).to be_nil
+      expect(r.header('Server')).to be_nil
     end
 
     specify do

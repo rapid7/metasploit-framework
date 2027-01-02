@@ -31,6 +31,7 @@ class MetasploitModule < Msf::Auxiliary
           [ 'EDB', '43141' ],
           [ 'CVE', '2017-16806' ]
         ],
+        'DisclosureDate' => '2017-11-13',
         'Notes' => {
           'Stability' => [CRASH_SAFE],
           'SideEffects' => [IOC_IN_LOGS],

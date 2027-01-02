@@ -154,7 +154,7 @@ class MetasploitModule < Msf::Auxiliary
 
   def unlock_check
     checkpacket = "HAP\xe6\x01\x6e\x68\x0d\x00\x1a\x00\x09\x00\x01\x50\x01\x02\x00\x01\x00\x17\x52"
-    @udp_sock.sendto(checkpacket, rhost, rport.to_i)
+    @udp_sock.send(checkpacket, 0, rhost, rport.to_i)
 
     recvpacks = 0
     # TODO: Since the packet count is critical, consider using Capture instead,
@@ -184,7 +184,7 @@ class MetasploitModule < Msf::Auxiliary
     header += [data.length].pack("v")
     authpacket = header + data
 
-    @udp_sock.sendto(authpacket, rhost, rport.to_i)
+    @udp_sock.send(authpacket, 0, rhost, rport.to_i)
 
     2.times { @udp_sock.get(recv_timeout) } # talk to the hand
 

@@ -34,7 +34,7 @@ run pass_file=data/wordlists/default_pass_for_services_unhash.txt \
 
 ## Options
 
-### BLANK_PASSWORD
+### BLANK_PASSWORDS
 
 Set to `true` if an additional login attempt should be made with an empty password for every user.
 

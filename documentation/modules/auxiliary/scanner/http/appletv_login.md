@@ -18,7 +18,7 @@ The Password mode is more complex, therefore the usual online bruteforce strateg
 
 ## Options
 
-### BLANK_PASSWORD
+### BLANK_PASSWORDS
 
 Set to `true` if an additional login attempt should be made with an empty password for every user.
 

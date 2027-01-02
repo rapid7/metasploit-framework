@@ -33,10 +33,11 @@ class MetasploitModule < Msf::Auxiliary
           [ 'CVE', '2025-34119' ],
           [ 'EDB', '39102' ]
         ],
+        'DisclosureDate' => '2015-12-26',
         'Notes' => {
-          'Reliability' => UNKNOWN_RELIABILITY,
-          'Stability' => UNKNOWN_STABILITY,
-          'SideEffects' => UNKNOWN_SIDE_EFFECTS
+          'Stability' => [CRASH_SAFE],
+          'SideEffects' => [IOC_IN_LOGS, SCREEN_EFFECTS],
+          'Reliability' => []
         }
       )
     )

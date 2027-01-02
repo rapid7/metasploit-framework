@@ -16,6 +16,7 @@ class MetasploitModule < Msf::Post
         'Name' => 'Windows Gather TeamViewer Passwords',
         'Description' => %q{ This module will find and decrypt stored TeamViewer passwords },
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2020-02-02',
         'References' => [
           ['CVE', '2019-18988'], [ 'URL', 'https://whynotsecurity.com/blog/teamviewer/'],
           [ 'URL', 'https://www.cnblogs.com/Kali-Team/p/12468066.html' ]

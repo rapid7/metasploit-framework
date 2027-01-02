@@ -33,6 +33,7 @@ class MetasploitModule < Msf::Auxiliary
         ['ATT&CK', Mitre::Attack::Technique::T1021_002_SMB_WINDOWS_ADMIN_SHARES]
       ],
       'License' => MSF_LICENSE,
+      'DisclosureDate' => '2010-02-04',
       'Notes' => {
         'Stability' => [CRASH_SAFE],
         'SideEffects' => [IOC_IN_LOGS, ARTIFACTS_ON_DISK],

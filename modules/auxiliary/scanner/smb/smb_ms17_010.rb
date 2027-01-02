@@ -30,7 +30,7 @@ class MetasploitModule < Msf::Auxiliary
           configurations. It can log on as the user "\" and connect to IPC$.
         },
         'Author' => [
-          'Sean Dillon <sean.dillon@risksense.com>', # @zerosum0x0
+          'Sean Dillon <sean.dillon@risksense.com>', # Metasploit module (@zerosum0x0)
           'Luke Jennings' # DoublePulsar detection Python code
         ],
         'References' => [
@@ -46,14 +46,15 @@ class MetasploitModule < Msf::Auxiliary
           [ 'URL', 'https://web.archive.org/web/20170513050203/https://technet.microsoft.com/en-us/library/security/ms17-010.aspx']
         ],
         'License' => MSF_LICENSE,
+        'DisclosureDate' => '2017-03-14',
         'Notes' => {
           'AKA' => [
             'DOUBLEPULSAR',
             'ETERNALBLUE'
           ],
-          'Stability' => UNKNOWN_STABILITY,
-          'Reliability' => UNKNOWN_RELIABILITY,
-          'SideEffects' => UNKNOWN_SIDE_EFFECTS
+          'Stability' => [CRASH_SAFE],
+          'Reliability' => [],
+          'SideEffects' => [IOC_IN_LOGS]
         }
       )
     )
