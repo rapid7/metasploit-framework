@@ -55,6 +55,7 @@ class MetasploitModule < Msf::Auxiliary
       return
     end
 
+    @connection_error_reported = false
     each_user_pass do |user, pass|
       do_login(user, pass)
     end
@@ -105,8 +106,20 @@ class MetasploitModule < Msf::Auxiliary
     rescue Rex::ConnectionRefused => e
       print_error("Connection refused : #{e}")
       return :abort
-    rescue => e
-      vprint_status("#{peer} - Bad login")
+    rescue Rex::ConnectionError, EOFError, Timeout::Error, Errno::ECONNRESET => e
+      msg = "Connection failed during login: #{e.class}: #{e}"
+      if @connection_error_reported
+        vprint_error(msg)
+      else
+        print_error(msg)
+        @connection_error_reported = true
+      end
+      return :connection_error
+    rescue Msf::RPC::ServerException => e
+      vprint_status("Bad login: #{e.error_message}")
+      return :skip_pass
+    rescue StandardError => e
+      vprint_status("Bad login: #{e.message}")
       return :skip_pass
     end
   ensure
