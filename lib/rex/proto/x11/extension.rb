@@ -32,7 +32,9 @@ module Rex::Proto::X11::Extension
     string :pad2, length: -> { (4 - (extension.length % 4)) % 4 }
 
     def do_write(io)
-      self.extension_length = extension.to_s.gsub(/\x00+\z/, '').length
+      trimmed = extension.to_s.gsub(/\x00+\z/, '')
+      self.extension = trimmed
+      self.extension_length = trimmed.bytesize
       super
     end
   end
